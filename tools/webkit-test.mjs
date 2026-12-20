@@ -19,7 +19,7 @@ try {
   // launch splash: wait for the animated logo, then tap it like a player would
   await new Promise((r) => setTimeout(r, 2600));
   await shot('wk-00-splash');
-  const sp = await S('POST', '/element', { using: 'css selector', value: '#splash' });
+  const sp = await S('POST', '/element', { using: 'css selector', value: '.splash-start' });
   await S('POST', `/element/${Object.values(sp)[0]}/click`, {});
   await new Promise((r) => setTimeout(r, 300));
   console.log('splash tap', await js('return document.getElementById("splash").className'));
@@ -74,7 +74,7 @@ try {
   // reload: saved build restored?
   await S('POST', '/refresh', {});
   await new Promise((r2) => setTimeout(r2, 2600));
-  const sp2 = await S('POST', '/element', { using: 'css selector', value: '#splash' });
+  const sp2 = await S('POST', '/element', { using: 'css selector', value: '.splash-start' });
   await S('POST', `/element/${Object.values(sp2)[0]}/click`, {});
   const t1 = Date.now();
   while (Date.now() - t1 < 120000) { if (await js('return document.documentElement.dataset.ready === "1"')) break; await new Promise((r2) => setTimeout(r2, 1000)); }

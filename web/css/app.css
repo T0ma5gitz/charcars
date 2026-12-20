@@ -28,61 +28,71 @@ svg{display:block}
 .wordmark.small{font-size:17px}
 .wordmark.big{font-size:clamp(40px,12vw,76px)}
 
-/* splash: the gauge builds itself, waits for a tap (so iPhone lets it play sound), then punches
-   and zooms into the app */
-#splash{position:fixed;inset:0;z-index:50;background:var(--bg);display:grid;place-items:center;cursor:pointer;outline:none}
-#splash .splash-mark{display:flex;flex-direction:column;align-items:center;gap:14px;will-change:transform,opacity}
-#splash .emblem{width:clamp(78px,22vw,120px);height:auto;overflow:visible}
-#splash .tagline{font-family:Manrope;font-weight:800;font-size:11px;letter-spacing:.42em;color:var(--mut);margin-left:.42em}
-#splash .wordmark span{display:inline-block}
+/* splash: a single Start button. Its tap (which is what lets iPhone play sound) builds the gauge
+   logo, lands a bass hit with a punch as the name arrives, then zooms the logo into the app */
+#splash{position:fixed;inset:0;z-index:50;background:var(--bg);display:grid;place-items:center}
+#splash .splash-mark{grid-area:1/1;display:flex;flex-direction:column;align-items:center;gap:14px;will-change:transform,opacity;pointer-events:none}
+#splash .emblem{width:clamp(78px,22vw,120px);height:auto;overflow:visible;opacity:0}
+#splash .wordmark span{display:inline-block;opacity:0}
 .em-arc,.em-glow{stroke-dashoffset:207}
 .em-glow{opacity:0;filter:blur(6px)}
 .em-tick{opacity:0;transform-box:fill-box;transform-origin:center}
 .em-needle{transform-box:view-box;transform-origin:60px 60px;transform:rotate(-118deg)}
 .em-hub{transform-box:fill-box;transform-origin:center;transform:scale(0)}
-#splash .wm-a,#splash .wm-b,#splash .tagline{opacity:0}
-.splash-tap{position:absolute;left:0;right:0;bottom:calc(var(--sab) + 13vh);text-align:center;font-weight:800;font-size:11px;letter-spacing:.34em;color:var(--tx);opacity:0;pointer-events:none}
 
-#splash.intro .emblem{animation:emIn .7s cubic-bezier(.2,.9,.25,1) both}
-#splash.intro .em-arc{animation:emArc .75s .08s cubic-bezier(.6,0,.2,1) forwards}
-#splash.intro .em-tick{animation:emTick .32s calc(.42s + var(--i) * .07s) cubic-bezier(.3,1.6,.6,1) forwards}
-#splash.intro .em-hub{animation:emHub .36s .3s cubic-bezier(.3,1.7,.6,1) forwards}
-#splash.intro .em-needle{animation:emNeedle .95s .5s cubic-bezier(.3,1.45,.5,1) forwards}
-#splash.intro .wm-a{animation:wmIn .55s .72s cubic-bezier(.2,.9,.25,1) forwards}
-#splash.intro .wm-b{animation:wmIn .55s .82s cubic-bezier(.2,.9,.25,1) forwards}
-#splash.intro .tagline{animation:tagIn .8s 1.0s ease-out forwards}
-#splash.ready .splash-tap{animation:tapIn .5s ease-out forwards,tapPulse 1.8s .5s ease-in-out infinite}
+.splash-start{grid-area:1/1;position:relative;display:inline-flex;align-items:center;gap:10px;height:58px;padding:0 34px 0 28px;border:0;border-radius:999px;
+  background:var(--acc);color:#1a0f06;font-family:Unbounded,system-ui;font-weight:800;font-size:16px;letter-spacing:.14em;text-transform:uppercase;
+  box-shadow:0 10px 30px rgba(255,132,43,.28),inset 0 1px 0 rgba(255,255,255,.35);cursor:pointer;-webkit-tap-highlight-color:transparent;
+  opacity:0;animation:startIn .5s .1s cubic-bezier(.2,.9,.25,1) forwards}
+.splash-start svg{width:20px;height:20px}
+.splash-start::before{content:"";position:absolute;inset:-1px;border-radius:inherit;border:2px solid var(--acc);opacity:0;animation:startRing 2s .7s ease-out infinite;pointer-events:none}
+.splash-start:active{transform:scale(.95)}
+.splash-start:focus-visible{outline:2px solid var(--tx);outline-offset:4px}
+@keyframes startIn{from{opacity:0;transform:scale(.85)}to{opacity:1;transform:none}}
+@keyframes startRing{0%{opacity:.7;transform:scale(1)}80%,100%{opacity:0;transform:scale(1.35,1.6)}}
+#splash.intro .splash-start{animation:startOut .26s cubic-bezier(.5,0,.9,.4) forwards;pointer-events:none}
+#splash.intro .splash-start::before{animation:none}
+@keyframes startOut{from{opacity:1;transform:none}to{opacity:0;transform:scale(.8)}}
+
+/* the logo builds in (about 1.1 s) */
+#splash.intro .emblem{animation:emIn .6s .12s cubic-bezier(.2,.9,.25,1) forwards}
+#splash.intro .em-arc{animation:emArc .62s .16s cubic-bezier(.6,0,.2,1) forwards}
+#splash.intro .em-tick{animation:emTick .28s calc(.42s + var(--i) * .06s) cubic-bezier(.3,1.6,.6,1) forwards}
+#splash.intro .em-hub{animation:emHub .32s .32s cubic-bezier(.3,1.7,.6,1) forwards}
+#splash.intro .em-needle{animation:emNeedle .62s .46s cubic-bezier(.3,1.3,.5,1) forwards}
+#splash.intro .wm-a{animation:wmIn .45s .6s cubic-bezier(.2,.9,.25,1) forwards}
+#splash.intro .wm-b{animation:wmIn .45s .68s cubic-bezier(.2,.9,.25,1) forwards}
 @keyframes emIn{from{transform:scale(.55) rotate(-25deg);opacity:0}to{transform:none;opacity:1}}
 @keyframes emArc{to{stroke-dashoffset:0}}
 @keyframes emTick{from{opacity:0;transform:scale(.2)}to{opacity:1;transform:none}}
 @keyframes emHub{to{transform:scale(1)}}
 @keyframes emNeedle{to{transform:rotate(0deg)}}
 @keyframes wmIn{from{opacity:0;transform:translateY(18px);filter:blur(6px)}to{opacity:1;transform:none;filter:none}}
-@keyframes tagIn{from{opacity:0;letter-spacing:.9em}to{opacity:1;letter-spacing:.42em}}
-@keyframes tapIn{to{opacity:.85}}
-@keyframes tapPulse{0%,100%{opacity:.85}50%{opacity:.3}}
 
-/* the tap: the needle flicks to the redline, the logo punches and glows ('dumm'), then flies in */
+/* the reveal ('dumm'): the needle flicks to the redline, the logo punches and glows */
 #splash.punch .em-needle{transform:rotate(0deg);animation:emRev .5s cubic-bezier(.2,.9,.3,1) forwards}
-#splash.punch .em-arc{stroke-dashoffset:0}
-#splash.punch .em-glow{stroke-dashoffset:0;animation:emGlow .7s ease-out forwards}
+#splash.punch .em-glow{stroke-dashoffset:0;animation:emGlow .8s ease-out forwards}
 #splash.punch .splash-mark{animation:punch .42s cubic-bezier(.2,1.6,.4,1)}
-#splash.punch .splash-tap{animation:none;opacity:0;transition:opacity .15s}
 @keyframes emRev{35%{transform:rotate(52deg)}100%{transform:rotate(14deg)}}
 @keyframes emGlow{0%{opacity:0}25%{opacity:.85}100%{opacity:.25}}
 @keyframes punch{0%{transform:scale(1)}30%{transform:scale(.93)}100%{transform:scale(1)}}
+
+/* the fly-in ('swwooosh') */
 #splash.go{animation:splashBg .42s .22s ease-in forwards;pointer-events:none}
 #splash.go .splash-mark{animation:splashZoom .55s cubic-bezier(.55,0,.85,.25) forwards}
 @keyframes splashZoom{0%{transform:scale(1);opacity:1}70%{opacity:.85}100%{transform:scale(9);opacity:0}}
 @keyframes splashBg{to{background:rgba(18,19,22,0)}}
-#splash.fade{transition:opacity .35s ease;opacity:0;pointer-events:none}
 #splash.gone{display:none}
-/* reduced motion: everything simply appears; the tap fades it out */
-#splash.still .emblem,#splash.still .wm-a,#splash.still .wm-b,#splash.still .tagline,#splash.still .em-tick{opacity:1;animation:none}
+
+/* reduced motion: the logo fades in, then the splash fades out */
+#splash.still .splash-start,#splash.still .splash-start::before{animation:none;opacity:1}
+#splash.still.intro .splash-start{opacity:0;transition:opacity .2s}
+#splash.still .emblem,#splash.still .wordmark span,#splash.still .em-tick{animation:none;opacity:0;transition:opacity .35s}
 #splash.still .em-arc{stroke-dashoffset:0}
-#splash.still .em-hub{transform:none}
-#splash.still .em-needle{transform:none}
-#splash.still.ready .splash-tap{animation:none;opacity:.85}
+#splash.still .em-hub,#splash.still .em-needle{transform:none}
+#splash.still.shown .emblem,#splash.still.shown .wordmark span,#splash.still.shown .em-tick{opacity:1}
+#splash.still .em-needle,#splash.still .em-hub,#splash.still .em-arc,#splash.still .em-glow{animation:none!important}
+#splash.fade{transition:opacity .35s ease;opacity:0;pointer-events:none}
 
 /* shared controls */
 .ui{transition:opacity .25s ease,transform .3s ease}

@@ -12,12 +12,12 @@ p.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') { e
 p.on('pageerror', (e) => errs.push('pageerror: ' + e.message));
 const t0 = Date.now();
 await p.goto(url);
-// launch splash: the logo animates in, then waits for a tap (that tap is what unlocks sound)
-await p.waitForTimeout(450); await p.screenshot({ path: `${out}/00-splash-intro.png` });
-await p.waitForSelector('#splash.ready', { timeout: 15000 });
-await p.screenshot({ path: `${out}/00-splash-tap.png` });
-await p.tap('#splash');
-await p.waitForTimeout(260); await p.screenshot({ path: `${out}/00-splash-punch.png` });
+// launch splash: a single Start button; its tap (which unlocks sound) plays the logo reveal
+await p.waitForSelector('.splash-start', { state: 'visible', timeout: 15000 }); await p.waitForTimeout(700);
+await p.screenshot({ path: `${out}/00-splash-start.png` });
+await p.tap('.splash-start');
+await p.waitForTimeout(600); await p.screenshot({ path: `${out}/00-splash-intro.png` });
+await p.waitForTimeout(550); await p.screenshot({ path: `${out}/00-splash-reveal.png` });
 await p.waitForFunction(() => document.documentElement.dataset.ready === '1', null, { timeout: 120000 });
 console.log('ready in', Date.now() - t0, 'ms');
 await p.waitForTimeout(1500);

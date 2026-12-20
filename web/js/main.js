@@ -37,14 +37,15 @@ audio.onUnlock = () => sfx.ready();
 // iOS only lets audio start inside a user gesture: unlock on the first touch, key or click
 const unlockAudio = () => audio.unlock().then((ok) => { if (ok) for (const ev of ['pointerup', 'touchend', 'click', 'keydown']) document.removeEventListener(ev, unlockAudio, true); });
 for (const ev of ['pointerup', 'touchend', 'click', 'keydown']) document.addEventListener(ev, unlockAudio, true);
-// launch: the splash tap unlocks audio, lands a bass hit, then whooshes into the app;
+// launch: the Start tap unlocks audio; the logo builds in, lands a bass hit, then whooshes into the app;
 // the music waits until the fly-in is over
 const splash = runSplash({
-  onTap: () => audio.unlock().then((ok) => { if (ok) sfx.launchBoom(); }),
+  onTap: () => audio.unlock(),
+  onReveal: () => sfx.launchBoom(),
   onZoom: () => sfx.launchWhoosh(0.75),
 });
 const splashDone = splash.finished;
-if (splash.shown) sfx.musicDelay = 1400;
+if (splash.shown) sfx.musicDelay = 2600;
 let dirty = true;
 const requestRender = () => { dirty = true; };
 let tab = 'parts';
@@ -884,7 +885,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
   const hadController = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     const sp = document.getElementById('splash');
-    if (hadController && sp && !sp.matches('.punch, .go, .fade, .gone')) location.reload();
+    if (hadController && sp && !sp.matches('.intro, .gone')) location.reload();
   });
   window.addEventListener('load', () => navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then((reg) => {
     // a Home Screen app is often resumed rather than relaunched: look for updates when it comes back
