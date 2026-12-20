@@ -353,11 +353,14 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
   .ph-dock{left:auto;width:min(400px,46vw)}
   .ph-panel{max-height:42vh}
 }
-#photoResult{position:fixed;inset:0;z-index:30;background:rgba(10,10,12,.82);display:grid;place-items:center;padding:calc(var(--sat) + 16px) 16px calc(var(--sab) + 16px)}
-.pr-card{width:min(560px,100%);background:var(--bg2);border:1px solid var(--line);border-radius:22px;padding:12px;display:flex;flex-direction:column;gap:10px}
-.pr-card img{width:100%;border-radius:14px;display:block;-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto}
-.pr-hint{font-size:12px;color:var(--mut);margin:0 4px}
-.pr-actions{display:flex;gap:8px;flex-wrap:wrap}
+#photoResult{position:fixed;inset:0;z-index:30;background:rgba(10,10,12,.86);display:flex;align-items:center;justify-content:center;padding:calc(var(--sat) + 64px) calc(var(--sar) + 14px) calc(var(--sab) + 14px) calc(var(--sal) + 14px);overflow:hidden;--pr-chrome:150px}
+/* the picture always fits: its height is capped to the screen minus the close button row, the card padding, the hint and the buttons */
+.pr-card{width:min(560px,100%);max-height:100%;background:var(--bg2);border:1px solid var(--line);border-radius:22px;padding:12px;display:flex;flex-direction:column;gap:10px;min-height:0}
+.pr-card img{display:block;align-self:center;width:auto;height:auto;max-width:100%;max-height:calc(100vh - var(--sat) - var(--sab) - 78px - var(--pr-chrome));max-height:calc(100dvh - var(--sat) - var(--sab) - 78px - var(--pr-chrome));object-fit:contain;border-radius:14px;-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto}
+.pr-hint{font-size:12px;color:var(--mut);margin:0 4px;flex:none}
+.pr-actions{display:flex;gap:8px;flex-wrap:nowrap;flex:none}
+.pr-close{position:absolute;top:calc(var(--sat) + 10px);right:calc(var(--sar) + 14px);z-index:1}
+@media (orientation:landscape) and (max-height:520px){#photoResult{padding-top:calc(var(--sat) + 14px);--pr-chrome:120px}.pr-hint{display:none}.pr-card{width:auto;max-width:min(560px,100%)}}
 .pr-actions .btn{flex:1}
 
 /* modal library */

@@ -97,6 +97,14 @@ try {
   })().catch(e => done({ error: String(e) }));`);
   console.log('photo', JSON.stringify(ph));
   await shot('wk-02-photo-fuji-night');
+  // the result viewer fits the screen and can be dismissed
+  const clickEl = async (sel) => { const e = await S('POST', '/element', { using: 'css selector', value: sel }); await S('POST', `/element/${Object.values(e)[0]}/click`, {}); };
+  await clickEl('#photoShutter'); await new Promise((r2) => setTimeout(r2, 4000));
+  await clickEl('#photoLast'); await new Promise((r2) => setTimeout(r2, 800));
+  console.log('result', JSON.stringify(await js('const r=(s)=>document.querySelector(s).getBoundingClientRect();const H=innerHeight;return {H,img:Math.round(r("#photoImg").bottom),done:Math.round(r("#photoClose").bottom),x:Math.round(r("#photoResultX").top),fits:r("#photoClose").bottom<=H&&r("#photoImg").top>=0}')));
+  await shot('wk-03-result');
+  await clickEl('#photoClose'); await new Promise((r2) => setTimeout(r2, 400));
+  console.log('result closed', await js('return document.getElementById("photoResult").hidden && document.body.classList.contains("photo")'));
   // reload: saved build restored?
   await S('POST', '/refresh', {});
   await new Promise((r2) => setTimeout(r2, 2600));

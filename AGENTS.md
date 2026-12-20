@@ -123,6 +123,10 @@ The build must print `fitment checks: N run, 0 failed`. Do not ship a GLB from a
 - Lamps: `car.setupLampLights()` adds real spot lights for the headlights and point lights for the
   taillights, at intensity 0, so toggling never recompiles shaders. `build.fx.tail` follows
   `build.fx.lights` until it is set on its own.
+- The result viewer (`#photoResult`) caps the picture's height to the screen minus its chrome, so
+  Done and the × always stay on screen on every phone and in landscape. Done, the ×, a backdrop
+  tap and Escape all close it. `tools/result-checks.mjs` checks this; run it at several sizes
+  (e.g. `VW=402 VH=874`, `375 667`, `874 402`).
 - Settings persist in `charcars.photo` and `charcars.light`. `tools/photo-checks.mjs` checks every
   tool and screenshots each effect.
 
