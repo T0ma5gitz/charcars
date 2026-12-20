@@ -1,34 +1,93 @@
-// Cold-launch splash: one Start button. Its tap unlocks sound (iOS needs a gesture), then the gauge
-// logo builds itself (arc draws, ticks pop, needle sweeps, name rises), lands a bass hit with a
-// punch as it is revealed, and zooms into the app with a whoosh.
-// Plays on every launch or reload; reduced motion gets the same steps with simple fades.
-// hooks (from main.js): onTap() unlocks audio, onReveal() the bass hit, onZoom() the whoosh.
+// Cold-launch splash: one Start button. Its tap unlocks sound (iOS needs a gesture), then:
+//   1. draw:  the dial's arc, ticks and hub, and each letter of the name traced then filled
+//   2. rev:   the needle appears at idle, blips, falls back, then revs to the limiter, in sync
+//             with a synthesised engine (the needle is drawn from the same rpm curve)
+//   3. thud:  a bass hit with a ripple off the dial
+//   4. swoosh: the logo zooms into the app
+// Music and ambience wait until it is over. Plays on every launch or reload; reduced motion
+// gets the same steps with fades. hooks (from main.js): onTap, onDraw, onRev, onThud, onZoom, onDone.
+
+// timeline, in seconds from the tap (matches the CSS delays in #splash.intro)
+export const LAUNCH = {
+  draw: { arc: [0.12, 0.7], trace: [0.2, 1.3], letters: [...Array(8)].map((_, i) => 0.58 + i * 0.075), ticks: [0, 1, 2, 3].map((i) => 0.5 + i * 0.07 + 0.1), hub: 0.84 },
+  needle: 1.42,       // the needle appears at idle
+  rev: 1.55,          // the rev starts
+  zoomAfterThud: 0.62,
+};
+// rpm against time into the rev: idle, a quick blip, fall back, then up to the limiter
+const KEYS = [[0, 900], [0.1, 950], [0.24, 4300], [0.42, 2700], [0.7, 7700], [0.76, 7300], [0.8, 7700], [0.85, 7300], [0.9, 7700], [1.05, 6400], [1.6, 3000]];
+export const REV = { dur: 1.6, thud: 0.9, cuts: [0.76, 0.85], max: 8000 };
+export function rpmAt(t) {
+  if (t <= 0) return KEYS[0][1];
+  for (let i = 1; i < KEYS.length; i++) {
+    const [t1, r1] = KEYS[i], [t0, r0] = KEYS[i - 1];
+    if (t <= t1) {
+      const x = (t - t0) / (t1 - t0);
+      // throttle snaps up (fast ease-out); revs fall away more softly
+      const e = r1 > r0 ? 1 - (1 - x) * (1 - x) * (1 - x) : x * x * (3 - 2 * x);
+      return r0 + (r1 - r0) * e;
+    }
+  }
+  return KEYS[KEYS.length - 1][1];
+}
+// the needle's rest angle in the artwork points up-right; the dial runs from 135° (bottom-left)
+// clockwise round to 45° (bottom-right), so 0 rpm is -189.5° from rest and the top is +80.5°
+const needleDeg = (rpm) => -189.5 + 270 * Math.min(1, rpm / REV.max);
+
 export function runSplash(hooks = {}) {
   let done; const finished = new Promise((r) => { done = r; });
   const el = document.getElementById('splash');
   const btn = el && el.querySelector('.splash-start');
-  if (!el || !btn) { if (el) el.classList.add('gone'); done(); return { finished, shown: false }; }
+  const needle = el && el.querySelector('.em-needle');
+  if (!el || !btn || !needle) { if (el) el.classList.add('gone'); done(); return { finished, shown: false }; }
   const reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (reduced) el.classList.add('still');
-  const call = (k) => { try { if (hooks[k]) hooks[k](); } catch (err) { /* sound is optional */ } };
+  const call = (k, ...a) => { try { return hooks[k] ? hooks[k](...a) : undefined; } catch (err) { return undefined; } };
+  const setNeedle = (rpm) => needle.setAttribute('transform', `rotate(${needleDeg(rpm).toFixed(2)} 60 60)`);
+  setNeedle(900);
 
-  let started = false;
+  let started = false, thudded = false, tap0 = 0;
+  const after = (s, fn) => setTimeout(fn, Math.max(0, s * 1000 - (performance.now() - tap0)));
+
+  const thud = () => {
+    if (thudded) return; thudded = true;
+    call('onThud');
+    if (!reduced) el.classList.add('thud');
+    after(LAUNCH.rev + REV.thud + LAUNCH.zoomAfterThud, () => {
+      call('onZoom');
+      el.classList.add(reduced ? 'fade' : 'go');
+      setTimeout(finish, reduced ? 420 : 700);
+    });
+  };
+
+  const rev = () => {
+    // the engine sound gives the clock when it is playing, so the needle matches what is heard
+    const clock = call('onRev', rpmAt, REV) || null;
+    const s0 = performance.now();
+    const now = () => (clock ? clock() : (performance.now() - s0) / 1000);
+    const step = () => {
+      const t = now();
+      setNeedle(rpmAt(t));
+      if (t >= REV.thud) thud();
+      if (t < REV.dur && !el.classList.contains('gone')) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+    // if frames stall (tab hidden), keep the sequence moving
+    setTimeout(thud, (REV.thud + 0.4) * 1000);
+  };
+
   const start = (e) => {
     if (started) return;
-    started = true;
+    started = true; tap0 = performance.now();
     if (e) e.preventDefault();
-    call('onTap');
+    // audio unlocks inside the tap; the draw sound is timed from the tap so it lines up
+    Promise.resolve(call('onTap')).then(() => call('onDraw', LAUNCH.draw, (performance.now() - tap0) / 1000));
     el.classList.add('intro');
     btn.blur();
-    if (reduced) {
-      setTimeout(() => { el.classList.add('shown'); call('onReveal'); }, 200);
-      setTimeout(() => { call('onZoom'); el.classList.add('fade'); setTimeout(finish, 380); }, 1300);
-      return;
-    }
-    setTimeout(() => { el.classList.add('punch'); call('onReveal'); }, 1000);
-    setTimeout(() => { call('onZoom'); el.classList.add('go'); setTimeout(finish, 700); }, 1750);
+    after(LAUNCH.needle, () => el.classList.add('needle'));
+    after(LAUNCH.rev, rev);
   };
-  const finish = () => { el.classList.add('gone'); btn.removeEventListener('click', start); done(); };
+  const finish = () => { el.classList.add('gone'); btn.removeEventListener('click', start); call('onDone'); done(); };
   // click covers touch, mouse and keyboard (Enter/Space on the focused button)
   btn.addEventListener('click', start);
   return { finished, shown: true };
