@@ -328,7 +328,9 @@ export class Sound {
     this.fxOut = this.ctx.createGain(); this.fxOut.connect(this.a.bus.sfx);
     const w = this.ctx.createGain(); w.gain.value = 0.25; this.fxOut.connect(w).connect(this.a.verb);
     this.setScene(this.scene);
-    if (this.musicOn) this.music.start();
+    // on launch the music waits until the splash has flown into the app
+    if (this.musicOn) { if (this.musicDelay) setTimeout(() => { if (this.musicOn) this.music.start(); }, this.musicDelay); else this.music.start(); }
+    this.musicDelay = 0;
   }
   setScene(id) {
     this.scene = id;
@@ -435,6 +437,48 @@ export class Sound {
   whoosh() {
     if (!this._ok('whoosh', 300)) return;
     noiseHit(this, this.fxOut, this._t(), { type: 'bandpass', freq: 300, q: 0.8, amp: 0.25, dur: 0.9, attack: 0.35, sweepTo: 2400 });
+  }
+  // ---- launch: a deep bass 'dumm' as the logo lands, then a whoosh as it flies into the app
+  launchBoom() {
+    if (!this.fxOut || this.ctx.state !== 'running') return;
+    const c = this.ctx, t = this._t(), out = c.createGain();
+    out.gain.value = 0.68; out.connect(this.fxOut);
+    // sub: a sine dropping in pitch, the weight of the hit
+    const sub = c.createOscillator(), sg = c.createGain();
+    sub.type = 'sine'; sub.frequency.setValueAtTime(92, t); sub.frequency.exponentialRampToValueAtTime(41, t + 0.55);
+    sg.gain.setValueAtTime(0, t); sg.gain.linearRampToValueAtTime(0.95, t + 0.008);
+    sg.gain.setTargetAtTime(0.5, t + 0.05, 0.12); sg.gain.exponentialRampToValueAtTime(0.0008, t + 1.7);
+    sub.connect(sg).connect(out); sub.start(t); sub.stop(t + 1.8);
+    // body: a warm, softly saturated octave above that gives it its 'dumm' on small speakers
+    const body = c.createOscillator(), sh = c.createWaveShaper(), lp = c.createBiquadFilter(), bg = c.createGain();
+    const curve = new Float32Array(256); for (let i = 0; i < 256; i++) { const x = i / 128 - 1; curve[i] = Math.tanh(2.2 * x); }
+    sh.curve = curve; body.type = 'triangle';
+    body.frequency.setValueAtTime(184, t); body.frequency.exponentialRampToValueAtTime(82, t + 0.4);
+    lp.type = 'lowpass'; lp.frequency.setValueAtTime(1400, t); lp.frequency.exponentialRampToValueAtTime(220, t + 0.5);
+    bg.gain.setValueAtTime(0, t); bg.gain.linearRampToValueAtTime(0.32, t + 0.006); bg.gain.exponentialRampToValueAtTime(0.0008, t + 0.9);
+    body.connect(sh).connect(lp).connect(bg).connect(out); body.start(t); body.stop(t + 1);
+    // the soft felt-mallet click at the front of the hit
+    noiseHit(this, out, t, { type: 'lowpass', freq: 2200, amp: 0.22, dur: 0.04 });
+    // a faint shimmer in the brand's key, so it rings rather than just thuds
+    for (const [f, a] of [[mtof(69), 0.035], [mtof(76), 0.025], [mtof(81), 0.015]]) tone(this, out, t + 0.02, { freq: f, amp: a, dur: 1.6, attack: 0.05 });
+  }
+  launchWhoosh(dur = 0.75) {
+    if (!this.fxOut || this.ctx.state !== 'running') return;
+    const c = this.ctx, t = this._t();
+    // air: noise through a band-pass that sweeps up, panning across as it passes
+    const s = c.createBufferSource(), f = c.createBiquadFilter(), f2 = c.createBiquadFilter(), g = c.createGain();
+    const pan = c.createStereoPanner ? c.createStereoPanner() : null;
+    s.buffer = this.a.noiseBuf;
+    f.type = 'bandpass'; f.Q.value = 1.1; f.frequency.setValueAtTime(260, t); f.frequency.exponentialRampToValueAtTime(3800, t + dur * 0.85);
+    f2.type = 'highpass'; f2.frequency.value = 120;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.55, t + dur * 0.62);
+    g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+    let node = s.connect(f).connect(f2).connect(g);
+    if (pan) { pan.pan.setValueAtTime(-0.55, t); pan.pan.linearRampToValueAtTime(0.55, t + dur); node = node.connect(pan); }
+    node.connect(this.fxOut);
+    s.start(t, Math.random() * 1); s.stop(t + dur + 0.05);
+    // a low swell underneath that rises with it
+    tone(this, this.fxOut, t, { freq: 55, to: 150, amp: 0.16, dur, attack: dur * 0.6 });
   }
   shutter() {
     if (!this._ok('shutter', 100)) return;
