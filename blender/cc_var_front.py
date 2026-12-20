@@ -12,6 +12,7 @@ import cc_shape as S
 from cc_lib import MB, mb_box, mb_cyl, mb_lathe, mb_tube, mb_extrude_poly, lerp, smooth
 from cc_details import bvh_of, face_y
 from cc_body import shrink_boundary
+import cc_sculpt as K
 
 
 def oy(out, x):
@@ -91,8 +92,26 @@ def hbar(u0, u1, v, yfun, h=0.018, depth=0.03, mat='paint_fbumper', inset=0.005)
 
 
 # ---------------------------------------------------------------- front bumpers
+def _front_region(c):
+    """Only the forward-facing nose of the bumper is sculpted; its sides by the wheels stay put."""
+    return smooth((c.y - 1.84) / 0.08)
+
+
+def bar_across(bvh, u0, u1, v, h, depth, mat, inset=0.0, n=18):
+    """A bar running across the face at height v that follows the surface curvature (never floats)."""
+    def sample(u, vv):
+        p, nrm = K.front_pt(bvh, u, vv)
+        if p is None:
+            return None, None
+        return p - Vector((0, inset, 0)), Vector((0, 1, 0))
+    path = K.sample_line(sample, (u0, v), (u1, v), n)
+    return K.strip(path, h / 2, depth, mat) if len(path) > 1 else MB()
+
+
 def make_fb(ctx, code):
     bm = ctx['fb_stock'].copy()
+    if code != 'fb00':
+        K.refine(bm, 0.03)
     bm.normal_update()
     shrink_boundary(bm, 0.0022)
     bm.normal_update()
@@ -100,8 +119,9 @@ def make_fb(ctx, code):
     extra = MB()
     P = 'paint_fbumper'
 
-    def protrude(fn):
-        S.deform(bm, lambda c: (0, fn(c.x, c.z) * lowfix(c.z), 0) if c.y > 1.85 else None, 0.09, kd)
+    def shape(fn, falloff=0.03, low=0.25):
+        reg = lambda c: _front_region(c) * smooth((c.z - low) / 0.04)
+        K.sculpt(bm, fn, 'y', 1, falloff, reg, kd)
 
     def cutf(polys, depth=0.05, back='mesh_dark', both=True, **kw):
         ps = []
@@ -113,66 +133,112 @@ def make_fb(ctx, code):
 
     plate_z = 0.40
     label = ''
+    pre = {}
+
+    def snapshot():
+        bm.normal_update()
+        pre['bvh'] = K.bvh_bm(bm)
+
     if code == 'fb00':
         label = 'Stock'
+        snapshot()
         cutf([S.trap(0, 0.285, 0.425, 0.66, 0.74, r=0.03)], back='mesh_honeycomb', both=False)
         cutf([S.rect(0.64, 0.36, 0.13, 0.075, r=0.025)], depth=0.03, back='trim_black')
-        plate_z = 0.47
-    elif code == 'fb01':
-        label = 'Sport'
-        protrude(lambda x, z: 0.018 * bump(x, z, 0, 0.36, 0.6, 0.1))
-        cutf([S.trap(0, 0.275, 0.44, 0.92, 1.0, r=0.035)], back='mesh_honeycomb', both=False)
-        cutf([S.rect(0.69, 0.40, 0.07, 0.17, r=0.03)], depth=0.06)
-        plate_z = 0.50
-    elif code == 'fb02':
-        label = 'Tri-intake'
-        protrude(lambda x, z: 0.02 * bump(x, z, 0.55, 0.36, 0.2, 0.12) + 0.02 * bump(x, z, -0.55, 0.36, 0.2, 0.12))
-        cutf([S.hexagon(0, 0.36, 0.56, 0.16, r=0.01)], back='mesh_honeycomb', both=False)
-        cutf([[(0.40, 0.29), (0.74, 0.29), (0.70, 0.45), (0.46, 0.38)]], back='mesh_dark')
-        plate_z = 0.50
-    elif code == 'fb03':
-        label = 'Air curtain'
-        cutf([S.rect(0, 0.335, 1.1, 0.13, r=0.04)], back='mesh_honeycomb', both=False)
-        cutf([S.rect(0.735, 0.44, 0.035, 0.2, r=0.015)], depth=0.08, back='trim_black')
         plate_z = 0.49
+    elif code == 'fb01':
+        label = 'Sport chevron'
+        # a sharp V crease runs from the corners down to the centre; everything under it is sunk
+        shape(K.total(
+            K.plateau([(-0.82, 0.53), (0.0, 0.45), (0.82, 0.53), (0.82, 0.60), (0.0, 0.52), (-0.82, 0.60)], 0.022, 0.014),
+            K.plateau([(-0.76, 0.27), (0.76, 0.27), (0.76, 0.49), (0.0, 0.415), (-0.76, 0.49)], -0.022, 0.016)))
+        snapshot()
+        cutf([S.trap(0, 0.29, 0.385, 0.62, 0.50)], back='mesh_honeycomb', both=False)
+        cutf([[(0.40, 0.29), (0.72, 0.29), (0.72, 0.455), (0.62, 0.43)]], depth=0.06, back='mesh_dark')
+        plate_z = 0.535
+    elif code == 'fb02':
+        label = 'Trident'
+        # three intakes split by two raised body-colour blades that lean outwards
+        shape(K.total(
+            K.plateau([(-0.78, 0.265), (0.78, 0.265), (0.78, 0.47), (-0.78, 0.47)], -0.024, 0.016),
+            K.mirror(K.plateau([(0.20, 0.25), (0.29, 0.25), (0.37, 0.56), (0.27, 0.56)], 0.058, 0.016))))
+        snapshot()
+        cutf([S.trap(0, 0.285, 0.45, 0.34, 0.26)], back='mesh_honeycomb', both=False, depth=0.07)
+        cutf([[(0.34, 0.285), (0.72, 0.285), (0.72, 0.43), (0.38, 0.45)]], depth=0.07, back='mesh_honeycomb')
+        plate_z = 0.52
+    elif code == 'fb03':
+        label = 'Air blade'
+        # one huge full-width mouth with a floating body-colour blade and corner air curtains
+        shape(K.total(
+            K.plateau([(-0.78, 0.265), (0.78, 0.265), (0.78, 0.48), (-0.78, 0.48)], -0.03, 0.014),
+            K.mirror(K.plateau([(0.73, 0.30), (0.83, 0.30), (0.83, 0.56), (0.73, 0.56)], -0.018, 0.014))))
+        snapshot()
+        cutf([S.rect(0, 0.37, 1.36, 0.15, r=0.03)], back='mesh_honeycomb', both=False, depth=0.07)
+        cutf([S.rect(0.775, 0.43, 0.03, 0.2, r=0.012)], depth=0.08, back='trim_black')
+        plate_z = 0.53
     elif code == 'fb04':
         label = 'Rally'
-        protrude(lambda x, z: -0.012 * bump(x, z, 0, 0.36, 0.8, 0.12))
-        cutf([S.rect(0, 0.33, 0.5, 0.09, r=0.02)], back='mesh_dark', both=False)
-        cutf([S.rect(0.45, 0.33, 0.14, 0.06, r=0.02)], back='mesh_dark')
-        plate_z = 0.46
+        # boxy: the rounded nose is pulled out to a flat slab with crisp edges
+        def flat(u, v, cur):
+            w = 1.0 - smooth((abs(u) - 0.56) / 0.16)
+            return max(0.0, 2.085 - cur) * w
+        flat.wants_current = True
+        shape(flat, 0.03)
+        shape(K.band(0.27, 0.335, -0.02, 0.014))
+        snapshot()
+        cutf([S.rect(0, 0.30, 0.56, 0.03, r=0.006)], back='mesh_dark', both=False)
+        cutf([S.rect(0.5, 0.30, 0.16, 0.03, r=0.006)], back='mesh_dark')
+        plate_z = 0.44
     elif code == 'fb05':
         label = 'Time attack'
-        protrude(lambda x, z: 0.03 * bump(x, z, 0.62, 0.34, 0.2, 0.14) + 0.03 * bump(x, z, -0.62, 0.34, 0.2, 0.14))
-        cutf([S.trap(0, 0.27, 0.47, 1.22, 1.12, r=0.04)], back='mesh_honeycomb', both=False, depth=0.07)
-        plate_z = 0.53
+        # a chin shelf jutting forward under a crisp crease, with deep side intakes
+        shape(K.total(
+            K.step((0.9, 0.355), (-0.9, 0.355), 0.05, 0.016),
+            K.mirror(K.plateau([(0.42, 0.285), (0.80, 0.285), (0.80, 0.53), (0.50, 0.47)], -0.03, 0.015))))
+        snapshot()
+        cutf([S.trap(0, 0.37, 0.47, 0.70, 0.56)], back='mesh_honeycomb', both=False, depth=0.07)
+        cutf([[(0.46, 0.30), (0.76, 0.30), (0.76, 0.50), (0.53, 0.455)]], back='mesh_honeycomb', depth=0.08)
+        plate_z = 0.545
     elif code == 'fb06':
-        label = 'Retro'
-        protrude(lambda x, z: 0.022 * bump(x, z, 0, 0.4, 0.9, 0.18) * (1 - 0.4 * abs(x)))
-        cutf([S.rect(0, 0.335, 0.7, 0.07, r=0.006)], back='mesh_dark', both=False)
-        cutf([S.rect(0.6, 0.335, 0.16, 0.07, r=0.006)], depth=0.03, back='trim_black')
-        plate_z = 0.45
+        label = 'Retro chrome'
+        # the face is sunk back behind a big chrome bumper bar
+        shape(K.band(0.27, 0.57, -0.03, 0.035))
+        snapshot()
+        cutf([S.rect(0, 0.30, 0.6, 0.032, r=0.006)], back='mesh_dark', both=False)
+        plate_z = 0.505
     elif code == 'fb07':
-        label = 'Hex mesh'
-        cutf([S.hexagon(0, 0.355, 0.9, 0.2, r=0.008)], back='mesh_honeycomb', both=False, depth=0.06)
-        cutf([[(0.56, 0.29), (0.74, 0.29), (0.74, 0.46), (0.62, 0.42)]], back='mesh_honeycomb')
-        plate_z = 0.52
+        label = 'Armour plate'
+        # a faceted pyramid nose with sharp diagonal creases and a hexagon mouth
+        # angular armour plates sweep in from the corners above a hexagon mouth
+        shape(K.total(K.mirror(K.plateau([(0.06, 0.575), (0.74, 0.585), (0.74, 0.50), (0.30, 0.445)], 0.026, 0.014)),
+                      K.mirror(K.plateau([(0.52, 0.27), (0.80, 0.27), (0.80, 0.47)], -0.035, 0.015))))
+        snapshot()
+        cutf([S.hexagon(0, 0.33, 0.78, 0.10)], back='mesh_honeycomb', both=False, depth=0.06)
+        cutf([[(0.57, 0.285), (0.77, 0.285), (0.77, 0.46)]], back='mesh_honeycomb', depth=0.06)
+        plate_z = 0.50
     elif code == 'fb08':
-        label = 'DTM'
-        protrude(lambda x, z: 0.015 * bump(x, z, 0, 0.3, 0.9, 0.08))
-        cutf([S.rect(0, 0.36, 0.78, 0.15, r=0.02)], back='mesh_honeycomb', both=False)
-        cutf([S.circle(0.64, 0.37, 0.05, 20)], depth=0.12, back='trim_black')
-        plate_z = 0.52
+        label = 'DTM big mouth'
+        # a raised lip rings one big rounded mouth, with round brake ducts in the corners
+        shape(K.total(
+            K.plateau(S.rect(0, 0.38, 1.18, 0.25, r=0.06), 0.028, 0.016),
+            K.plateau(S.rect(0, 0.38, 1.06, 0.17, r=0.05), -0.04, 0.015)))
+        snapshot()
+        cutf([S.rect(0, 0.38, 1.0, 0.13, r=0.045)], back='mesh_honeycomb', both=False, depth=0.07)
+        cutf([S.circle(0.71, 0.40, 0.045, 24)], depth=0.12, back='trim_black')
+        plate_z = 0.555
     elif code == 'fb09':
-        label = 'Widebody extreme'
-        protrude(lambda x, z: 0.045 * bump(x, z, 0.66, 0.36, 0.16, 0.16) + 0.045 * bump(x, z, -0.66, 0.36, 0.16, 0.16)
-                 + 0.012 * bump(x, z, 0, 0.32, 0.3, 0.06))
-        cutf([[(-0.42, 0.28), (0.42, 0.28), (0.3, 0.45), (0.0, 0.40), (-0.3, 0.45)]], back='mesh_honeycomb',
-             both=False, depth=0.07)
-        cutf([[(0.52, 0.29), (0.76, 0.30), (0.76, 0.48), (0.5, 0.40)]], back='mesh_dark', depth=0.08)
+        label = 'Widebody fangs'
+        # fangs: the corners stab forward as angular teeth around a snarling mouth
+        shape(K.total(
+            K.mirror(K.plateau([(0.50, 0.53), (0.79, 0.55), (0.79, 0.27), (0.68, 0.27)], 0.042, 0.02)),
+            K.plateau([(-0.6, 0.265), (0.6, 0.265), (0.6, 0.49), (-0.6, 0.49)], -0.02, 0.015)))
+        snapshot()
+        cutf([[(-0.46, 0.285), (0.46, 0.285), (0.40, 0.45), (0.13, 0.385), (-0.13, 0.385), (-0.40, 0.45)]],
+             back='mesh_honeycomb', both=False, depth=0.07)
+        cutf([[(0.55, 0.30), (0.70, 0.30), (0.74, 0.47)]], back='mesh_dark', depth=0.08)
         plate_z = 0.53
     bm.normal_update()
     bvh = bvh_of_bm(bm)
+    bpre = pre.get('bvh', bvh)
 
     def yf(x, z):
         y = face_y(bvh, x, z)
@@ -183,17 +249,14 @@ def make_fb(ctx, code):
         for sx in (1, -1):
             extra.extend(fog_lamp(0.64 * sx, 0.36, yf(0.64 * sx, 0.36) - 0.02, r=0.028))
     elif code == 'fb01':
-        for v in (0.33, 0.39):
-            extra.extend(hbar(-0.44, 0.44, v, yf, h=0.012, mat='trim_gloss', inset=0.012))
+        extra.extend(bar_across(bpre, -0.30, 0.30, 0.337, 0.012, 0.012, 'trim_gloss', inset=0.012))
     elif code == 'fb02':
         for sx in (1, -1):
-            for v in (0.33, 0.37):
-                extra.extend(hbar(0.46 * sx, 0.70 * sx, v, yf, h=0.01, mat='trim_gloss', inset=0.015)
-                             if sx > 0 else hbar(-0.70, -0.46, v, yf, h=0.01, mat='trim_gloss', inset=0.015))
+            extra.extend(fog_lamp(0.55 * sx, 0.40, yf(0.55 * sx, 0.40) - 0.045, round_=False, w=0.11, h=0.026))
     elif code == 'fb03':
-        extra.extend(hbar(-0.5, 0.5, 0.335, yf, h=0.02, mat=P, inset=0.006))
+        extra.extend(bar_across(bpre, -0.62, 0.62, 0.37, 0.034, 0.02, P, inset=0.012, n=24))
     elif code == 'fb04':
-        # light bar with twin spot lamps + tow strap
+        # steel bash bar, light bar with twin spot lamps, tow strap
         y0 = yf(0, 0.48) + 0.05
         extra.extend(mb_cyl((-0.42, y0, 0.505), (0.42, y0, 0.505), 0.012, 'metal_dark', seg=10))
         for sx in (1, -1):
@@ -203,34 +266,48 @@ def make_fb(ctx, code):
             extra.extend(mb_lathe([(0.075, 0.016), (0.05, 0.026), (0.0, 0.03)], 'lens_clear', seg=24, axis='y',
                                   center=(0.22 * sx, y0 + 0.02, 0.56)))
             extra.extend(mb_cyl((0.22 * sx, y0 + 0.02, 0.56), (0.22 * sx, y0 + 0.03, 0.56), 0.05, 'lamp_led', seg=16))
-        extra.extend(mb_box((0.33, yf(0.33, 0.3) + 0.004, 0.27), (0.04, 0.012, 0.07), 'caliper'))
+        extra.extend(mb_box((0.33, yf(0.33, 0.37) + 0.004, 0.37), (0.04, 0.012, 0.07), 'caliper'))
+        # lower bash plate across the slab
+        extra.extend(bar_across(bvh, -0.5, 0.5, 0.355, 0.03, 0.006, 'metal'))
     elif code == 'fb05':
         for sx in (1, -1):
-            for (z, L_, a) in ((0.42, 0.13, 10), (0.34, 0.1, 6)):
+            for (z, L_, a) in ((0.46, 0.13, 10), (0.38, 0.1, 6)):
                 c = canard(1, z, ctx, bvh, length=L_, angle=a)
                 extra.extend(c if sx > 0 else c.mirrored_x())
     elif code == 'fb06':
-        for v in (0.315, 0.335, 0.355):
-            extra.extend(hbar(-0.33, 0.33, v, yf, h=0.006, mat='trim_chrome', inset=0.004))
+        # chrome bar with rubber insert and overriders
+        bar = bar_across(bpre, -0.80, 0.80, 0.405, 0.075, 0.05, 'trim_chrome', inset=-0.004, n=32)
+        extra.extend(bar)
+        extra.extend(bar_across(bpre, -0.78, 0.78, 0.405, 0.022, 0.056, 'rubber', inset=-0.004, n=32))
         for sx in (1, -1):
-            extra.extend(fog_lamp(0.6 * sx, 0.335, yf(0.6 * sx, 0.335) - 0.02, round_=False, w=0.14, h=0.05))
+            x = 0.26 * sx
+            y = yf(x, 0.405) + 0.05
+            extra.extend(mb_box((x, y + 0.015, 0.40), (0.05, 0.04, 0.13), 'trim_chrome', bevel=0.015))
+            extra.extend(fog_lamp(0.6 * sx, 0.315, yf(0.6 * sx, 0.315) - 0.02, r=0.032))
     elif code == 'fb07':
         for sx in (1, -1):
-            extra.extend(mb_box((0.79 * sx, yf(0.76 * sx, 0.36) - 0.06, 0.36), (0.008, 0.12, 0.16), 'carbon'))
+            for k in range(3):
+                x = (0.62 + k * 0.045) * sx
+                extra.extend(mb_box((x, yf(x, 0.36) - 0.03, 0.36), (0.006, 0.06, 0.10), 'carbon'))
     elif code == 'fb08':
-        extra.extend(hbar(-0.39, 0.39, 0.36, yf, h=0.016, mat=P, inset=0.01))
+        extra.extend(bar_across(bpre, -0.46, 0.46, 0.38, 0.022, 0.02, P, inset=0.03))
         for sx in (1, -1):
-            c = canard(1, 0.45, ctx, bvh, length=0.09, angle=8)
+            c = canard(1, 0.50, ctx, bvh, length=0.09, angle=8)
             extra.extend(c if sx > 0 else c.mirrored_x())
     elif code == 'fb09':
         for sx in (1, -1):
             for (z, L_, a) in ((0.47, 0.16, 12), (0.4, 0.13, 8), (0.33, 0.1, 4)):
                 c = canard(1, z, ctx, bvh, length=L_, angle=a)
                 extra.extend(c if sx > 0 else c.mirrored_x())
-            for v in (0.34, 0.39, 0.44):
-                extra.extend(hbar(0.55, 0.74, v, yf, h=0.008, mat='carbon', inset=0.02) if sx > 0 else
-                             hbar(-0.74, -0.55, v, yf, h=0.008, mat='carbon', inset=0.02))
-    plate_y = yf(0, plate_z) + 0.009
+    # number plate: sits just proud of the most forward point under it, on a black plinth if needed
+    ys = [yf(x, z) for x in (-0.26, -0.13, 0.0, 0.13, 0.26) for z in (plate_z - 0.05, plate_z, plate_z + 0.05)]
+    plate_y = max(ys) + 0.009
+    extra.extend(K.flat_backing(lambda x, z: K.front_pt(bvh, x, z), -0.25, 0.25, plate_z - 0.05, plate_z + 0.05,
+                                plate_y - 0.007))
+    ctx.setdefault('fb_env', []).append(bvh)
+    eb = K.bvh_mb(extra)
+    if eb is not None:
+        ctx['fb_env'].append(eb)
     return bm, extra, label, (0, plate_y, plate_z)
 
 
@@ -314,9 +391,13 @@ def make_splitter(ctx, code):
     def plate(zz, ext, thick, mat, back=-0.1, u0=-1, u1=1):
         return plate_from_outline(out, zz, ext, thick, mat, back=back, u0=u0, u1=u1, under=under)
 
+    env = ctx.get('fb_env') or [bvh]
+
     def fy(x, zz):
-        y = face_y(bvh, x, zz)
-        return y if y is not None else oy(out, x)
+        # most forward surface of ANY front bumper (and its bolt-ons) at this point
+        ys = [face_y(b, x, zz) for b in env]
+        ys = [y for y in ys if y is not None]
+        return max(ys) if ys else oy(out, x)
 
     def strut(x, ext):
         y0 = oy(out, x)
@@ -399,7 +480,7 @@ def make_splitter(ctx, code):
         for (zz, L_) in ((0.36, 0.09), (0.42, 0.07)):
             # dive planes mounted on the outer corner, clear of every bumper's corner surface
             x = 0.70
-            y = max(fy(x, zz), fy(x, 0.34)) + 0.06
+            y = max(fy(xx, z_) for xx in (0.69, 0.72, 0.75, 0.78, 0.81) for z_ in (zz - 0.035, zz, zz + 0.05, 0.34)) + 0.035
             pl = mb_extrude_poly([(0, 0.0), (L_, 0.02), (L_, 0.03), (0, 0.045)], -0.003, 0.003, P, plane='xy', at=zz)
             side.extend(pl.transformed(Matrix.Translation((x, y - 0.03, 0))))
             side.extend(mb_box((x + 0.01, y - 0.01, zz - 0.03), (0.006, 0.02, 0.06), 'trim_black'))
@@ -412,8 +493,20 @@ SPLIT_CODES = ['fs%02d' % i for i in range(10)]
 
 
 # ---------------------------------------------------------------- grilles
+def _bm_to_mb(bm, mat):
+    o = MB()
+    idx = {}
+    for v in bm.verts:
+        idx[v] = o.add_v(v.co.copy())
+    for f in bm.faces:
+        o.add_f(tuple(idx[v] for v in f.verts), mat)
+    return o
+
+
 def make_grille(ctx, code):
-    """Fill the nose grille aperture. Returns MB."""
+    """Nose grille. Stock fills the whole aperture; the others fit a shaped nose panel (a copy of the
+    aperture's own surface, so it sits flush with the body and keeps the seam) with a differently
+    shaped opening, and fill that opening with an insert."""
     poly = ctx['grille_poly']        # (x, z) outline of the aperture
     bvh = ctx['grille_bvh']
 
@@ -424,21 +517,17 @@ def make_grille(ctx, code):
         return y - d
     us = [p[0] for p in poly]
     vs = [p[1] for p in poly]
-    u0, u1, v0, v1 = min(us), max(us), min(vs), max(vs)
+    U0, U1, V0, V1 = min(us), max(us), min(vs), max(vs)
+    VC = (V0 + V1) / 2
     o = MB()
     label = ''
-    # surround frame following the aperture
-    frame_mat = 'trim_gloss'
-    inner = S.shrink_poly(poly, 0.018)
-    if code in ('gr00', 'gr05'):
-        frame_mat = 'trim_chrome'
 
-    def frame(mat_, w=0.012):
+    def frame(outline, mat_, w=0.012, out=0.006):
         f = MB()
-        n = len(poly)
-        outer = S.shrink_poly(poly, 0.006)   # stays clear of the headlight recesses that share the aperture edge
+        n = len(outline)
+        outer = S.shrink_poly(outline, out)
         a = [f.add_v((p[0], yat(p[0], p[1], -0.003), p[1])) for p in outer]
-        inn = S.shrink_poly(poly, 0.006 + w)
+        inn = S.shrink_poly(outline, out + w)
         b = [f.add_v((p[0], yat(p[0], p[1], 0.002), p[1])) for p in inn]
         c = [f.add_v((p[0], yat(p[0], p[1], 0.03), p[1])) for p in inn]
         for i in range(n):
@@ -446,29 +535,49 @@ def make_grille(ctx, code):
             f.add_f((a[i], a[i2], b[i2], b[i]), mat_)
             f.add_f((b[i], b[i2], c[i2], c[i]), mat_)
         return f
-    o.extend(frame(frame_mat))
 
-    def bars_h(n, h, mat_, d=0.02, depth=0.025, skip=None):
+    def nose(mat_, openings, fn=None, depth=0.032, back='mesh_dark'):
+        """Shaped nose panel with the given openings (polys in x, z)."""
+        bm = ctx['grille_bm'].copy()
+        K.refine(bm, 0.014)
+        bm.normal_update()
+        shrink_boundary(bm, 0.005)
+        bm.normal_update()
+        kd = S.boundary_kd(bm)
+        if fn is not None:
+            K.sculpt(bm, fn, 'y', 1, 0.015, None, kd, adapt=0.008)
+        walls = S.cut(bm, openings, 'y', 1, depth, 'trim_black', back)
+        bm.normal_update()
+        o.extend(_bm_to_mb(bm, mat_))
+        o.extend(walls)
+
+    def bars_h(area, n, h, mat_, d=0.02, depth=0.025):
+        a_v = [p[1] for p in area]
+        v0, v1 = min(a_v), max(a_v)
         for k in range(n):
             v = lerp(v0, v1, (k + 0.5) / n)
-            for (a, b) in S.hspans(inner, v):
+            for (a, b) in S.hspans(area, v):
                 if b - a < 0.01:
                     continue
                 c = ((a + b) / 2, yat((a + b) / 2, v, d) - depth / 2, v)
                 o.extend(mb_box(c, (b - a, depth, h), mat_, bevel=min(0.003, h / 3)))
 
-    def bars_v(n, w, mat_, d=0.02, depth=0.025, tilt=0.0):
+    def bars_v(area, n, w, mat_, d=0.02, depth=0.025, tilt=0.0):
+        a_u = [p[0] for p in area]
+        u0, u1 = min(a_u), max(a_u)
         for k in range(n):
             u = lerp(u0, u1, (k + 0.5) / n)
-            for (a, b) in S.vspans(inner, u):
+            for (a, b) in S.vspans(area, u):
+                if b - a < 0.01:
+                    continue
                 c = (u, yat(u, (a + b) / 2, d) - depth / 2, (a + b) / 2)
                 bx = mb_box((0, 0, 0), (w, depth, b - a), mat_, bevel=min(0.003, w / 3))
-                M = Matrix.Translation(c) @ Matrix.Rotation(tilt, 4, 'Z')
-                o.extend(bx.transformed(M))
+                o.extend(bx.transformed(Matrix.Translation(c) @ Matrix.Rotation(tilt, 4, 'Z')))
 
-    def cells(pitch_u, pitch_v, shape_fn, stagger=True, poly_=None):
-        area = poly_ or inner
-        k = 0
+    def cells(area, pitch_u, pitch_v, shape_fn, stagger=True):
+        a_u = [p[0] for p in area]
+        a_v = [p[1] for p in area]
+        u0, u1, v0, v1 = min(a_u), max(a_u), min(a_v), max(a_v)
         v = v0 + pitch_v / 2
         row = 0
         while v < v1:
@@ -496,9 +605,9 @@ def make_grille(ctx, code):
             hr.add_f((B[i], B[i2], Bk[i2], Bk[i]), mat_)
         return hr
 
-    def badge(u=0.0, v=None, r=0.03):
-        v = (v0 + v1) / 2 if v is None else v
-        y = yat(u, v, -0.006)
+    def badge(u=0.0, v=None, r=0.03, d=-0.006):
+        v = VC if v is None else v
+        y = yat(u, v, d)
         b = MB()
         b.extend(mb_lathe([(r, -0.012), (r, 0.0), (r - 0.004, 0.004), (0.0, 0.006)], 'badge', seg=24, axis='y',
                           center=(u, y, v)))
@@ -506,53 +615,118 @@ def make_grille(ctx, code):
                           axis='y', center=(u, y, v)))
         return b
 
+    def punched(area, pu, pv, r, d=0.012, mat_='trim_satin'):
+        """Punched plate: rows of square tiles, each with a real round hole, centred in every row of the
+        area and following the surface; row ends are closed with plain plate."""
+        def samp(u, v):
+            p, n = K.front_pt(bvh, u, v)
+            if p is None:
+                return None, None
+            return p - Vector((0, d, 0)), n
+        a_v = [p[1] for p in area]
+        v0, v1 = min(a_v), max(a_v)
+        nrows = int((v1 - v0) / pv)
+        vstart = (v0 + v1) / 2 - nrows * pv / 2
+        for row in range(nrows):
+            vc = vstart + (row + 0.5) * pv
+            sp_lo = S.hspans(area, vc - pv / 2 + 1e-4)
+            sp_hi = S.hspans(area, vc + pv / 2 - 1e-4)
+            if not sp_lo or not sp_hi:
+                continue
+            a = max(sp_lo[0][0], sp_hi[0][0])
+            b = min(sp_lo[0][1], sp_hi[0][1])
+            n = int((b - a) / pu) - (row % 2)
+            if n < 1:
+                continue
+            ustart = (a + b) / 2 - n * pu / 2
+            for k in range(n):
+                o.extend(K._punched_cell(samp, ustart + (k + 0.5) * pu, vc, pu, pv, r, 0.0, mat_, 'mesh_dark', 12))
+            for (e0, e1) in ((a, ustart), (ustart + n * pu, b)):
+                if e1 - e0 > 0.002:
+                    o.extend(K.surface_plate(samp, S.rect((e0 + e1) / 2, vc, e1 - e0, pv), 0.0, mat_, res=0.006))
+        # dark back plate behind the holes
+        o.extend(K.surface_plate(lambda u, v: (lambda p, n: (p - Vector((0, d + 0.012, 0)), n) if p is not None
+                                               else (None, None))(*K.front_pt(bvh, u, v)),
+                                 area, 0.0, 'mesh_dark', res=0.02))
+
+    full = S.shrink_poly(poly, 0.018)
     if code == 'gr00':
         label = 'Stock bars'
-        bars_h(4, 0.012, 'trim_gloss')
-        bars_h(1, 0.004, 'interior_accent', d=0.006, depth=0.004)
+        o.extend(frame(poly, 'trim_chrome'))
+        bars_h(full, 4, 0.012, 'trim_gloss')
+        bars_h(full, 1, 0.004, 'interior_accent', d=0.006, depth=0.004)
         o.extend(badge())
     elif code == 'gr01':
-        label = 'Honeycomb'
-        cells(0.03, 0.026, lambda u, v: hex_ring(u, v))
-        o.extend(badge(0.0, None, 0.026))
+        label = 'Hex badge'
+        # one big hexagon mouth in a gloss-black nose
+        hx = S.hexagon(0, VC, 0.62, 0.14)
+        nose('trim_gloss', [hx])
+        cells(S.shrink_poly(hx, 0.008), 0.03, 0.026, lambda u, v: hex_ring(u, v))
+        o.extend(badge(0.0, None, 0.026, d=0.0))
     elif code == 'gr02':
-        label = 'Vertical slats'
-        bars_v(22, 0.008, 'trim_gloss')
+        label = 'Twin kidneys'
+        # two tall rounded kidneys split by a body-colour nose
+        kid = S.rect(0.12, VC, 0.17, 0.13, r=0.035)
+        nose('paint_fbumper', [kid, S.mirror_u(kid)],
+             fn=K.ridge((0.0, V0), (0.0, V1), 0.008, 0.05))
+        for k_ in (kid, S.mirror_u(kid)):
+            bars_v(S.shrink_poly(k_, 0.006), 7, 0.007, 'trim_chrome', d=0.012)
     elif code == 'gr03':
-        label = 'Diamond mesh'
-        cells(0.034, 0.022, lambda u, v: mb_box((u, yat(u, v, 0.02), v), (0.02, 0.012, 0.012), 'trim_gloss')
+        label = 'Shield'
+        # a shield that narrows to the bumper, in a body-colour nose
+        sh = [(-0.37, 0.768), (0.37, 0.768), (0.30, 0.69), (0.12, 0.632), (-0.12, 0.632), (-0.30, 0.69)]
+        nose('paint_fbumper', [sh])
+        cells(S.shrink_poly(sh, 0.01), 0.034, 0.022,
+              lambda u, v: mb_box((u, yat(u, v, 0.02), v), (0.02, 0.012, 0.012), 'trim_gloss')
               .transformed(Matrix.Translation((u, yat(u, v, 0.02), v)) @ Matrix.Rotation(math.radians(45), 4, 'Y')
-                           @ Matrix.Translation((-u, -yat(u, v, 0.02), -v))), poly_=S.shrink_poly(poly, 0.032))
+                           @ Matrix.Translation((-u, -yat(u, v, 0.02), -v))))
+        o.extend(badge(0.0, 0.73, 0.022, d=0.004))
     elif code == 'gr04':
-        label = 'Single bar'
-        bars_h(1, 0.03, 'trim_gloss', d=0.01)
-        bars_h(1, 0.005, 'caliper', d=0.004, depth=0.004)
-        o.extend(mb_box(((u0 + u1) / 2, yat(0, (v0 + v1) / 2, 0.035), (v0 + v1) / 2), (u1 - u0 - 0.13, 0.01, v1 - v0 - 0.03),
-                        'mesh_honeycomb'))
+        label = 'LED slot'
+        # closed, smooth body-colour nose with a thin light bar and a low slot
+        top = S.rect(0, 0.748, 0.74, 0.016, r=0.006)
+        low = S.rect(0, 0.648, 0.5, 0.022, r=0.008)
+        nose('paint_fbumper', [top, low], depth=0.02)
+        o.extend(mb_box((0, yat(0, 0.748, 0.008), 0.748), (0.72, 0.006, 0.008), 'lamp_led', bevel=0.002))
+        bars_h(S.shrink_poly(low, 0.003), 1, 0.012, 'mesh_honeycomb', d=0.012, depth=0.004)
     elif code == 'gr05':
-        label = 'Chrome egg crate'
-        bars_h(3, 0.008, 'trim_chrome', depth=0.024)
-        bars_v(12, 0.008, 'trim_chrome', depth=0.024)
+        label = 'Retro egg crate'
+        er = S.rect(0, VC, 0.74, 0.12, r=0.05)
+        nose('paint_fbumper', [er])
+        o.extend(frame(er, 'trim_chrome', w=0.01, out=-0.004))
+        ar = S.shrink_poly(er, 0.012)
+        bars_h(ar, 3, 0.008, 'trim_chrome', depth=0.024)
+        bars_v(ar, 12, 0.008, 'trim_chrome', depth=0.024)
     elif code == 'gr06':
-        label = 'Split with divider'
-        bars_h(5, 0.006, 'trim_gloss')
-        o.extend(mb_box((0, yat(0, (v0 + v1) / 2, 0.0), (v0 + v1) / 2), (0.06, 0.03, v1 - v0), 'paint_fbumper',
-                        bevel=0.008))
-        o.extend(badge(0.0, None, 0.022))
+        label = 'Twin port'
+        pr = S.rect(0.21, VC, 0.31, 0.12, r=0.02)
+        nose('trim_gloss', [pr, S.mirror_u(pr)])
+        for p_ in (pr, S.mirror_u(pr)):
+            bars_h(S.shrink_poly(p_, 0.006), 5, 0.006, 'trim_satin', d=0.014)
+        o.extend(badge(0.0, None, 0.022, d=0.0))
     elif code == 'gr07':
         label = 'Punched plate'
-        o.extend(mb_box((0, yat(0, (v0 + v1) / 2, 0.02), (v0 + v1) / 2), (u1 - u0 - 0.02, 0.006, v1 - v0 - 0.016),
-                        'trim_satin'))
-        cells(0.03, 0.026, lambda u, v: mb_cyl((u, yat(u, v, 0.0165), v), (u, yat(u, v, 0.0155), v), 0.009,
-                                               'mesh_dark', seg=10))
+        o.extend(frame(poly, 'trim_gloss'))
+        punched(S.rect(0, 0.698, 0.77, 0.132, r=0.03), 0.03, 0.026, 0.0095)
     elif code == 'gr08':
-        label = 'Angled louvres'
-        bars_v(16, 0.006, 'carbon', depth=0.035, tilt=math.radians(35))
+        label = 'Snarl'
+        # an angular, downturned snarl under a sharp brow
+        sn = [(-0.355, 0.758), (0.355, 0.758), (0.30, 0.64), (0.10, 0.672), (-0.10, 0.672), (-0.30, 0.64)]
+        nose('paint_fbumper', [sn], fn=K.step((-0.9, 0.772), (0.9, 0.772), 0.008, 0.006))
+        bars_v(S.shrink_poly(sn, 0.008), 16, 0.006, 'carbon', depth=0.03, tilt=math.radians(35))
     elif code == 'gr09':
-        label = 'Wire mesh'
-        o.extend(mb_box((0, yat(0, (v0 + v1) / 2, 0.025), (v0 + v1) / 2), (u1 - u0 - 0.02, 0.004, v1 - v0 - 0.016),
-                        'mesh_wire'))
-        bars_h(1, 0.006, 'interior_accent', d=0.012, depth=0.006)
+        label = 'Rally lamps'
+        o.extend(frame(poly, 'trim_gloss'))
+        o.extend(mb_box((0, yat(0, VC, 0.025), VC), (U1 - U0 - 0.02, 0.004, V1 - V0 - 0.016), 'mesh_wire'))
+        for sx in (1, -1):
+            x = 0.22 * sx
+            y = yat(x, VC, 0.0)
+            o.extend(mb_lathe([(0.0, -0.03), (0.05, -0.025), (0.06, 0.0), (0.062, 0.01), (0.052, 0.014)],
+                              'trim_black', seg=24, axis='y', center=(x, y, VC)))
+            o.extend(mb_lathe([(0.052, 0.014), (0.035, 0.022), (0.0, 0.025)], 'lens_clear', seg=24, axis='y',
+                              center=(x, y, VC)))
+            o.extend(mb_cyl((x, y + 0.006, VC), (x, y + 0.016, VC), 0.034, 'lamp_led', seg=16))
+            o.extend(mb_box((x, y - 0.035, VC), (0.02, 0.02, 0.02), 'metal_dark'))
     return o, label
 
 

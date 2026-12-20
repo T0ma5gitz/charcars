@@ -189,6 +189,7 @@ def build_variants(root, parts):
     loop = D.boundary_loop(gb)
     ctx['grille_poly'] = SH.ccw([(v.co.x, v.co.z) for v in loop])
     ctx['grille_bvh'] = bm_bvh(gb)
+    ctx['grille_bm'] = gb
     ctx['grille_y'] = sum(v.co.y for v in gb.verts) / len(gb.verts)
     rbv = bm_bvh(ctx['rb_stock'])
     ctx['rear_face_y'] = D.face_y(rbv, 0.0, 0.42, front=False)
@@ -209,18 +210,18 @@ def build_variants(root, parts):
     e = slot('fbumper', root)
     for code in VF.FB_CODES:
         bm, extra, label, plate = VF.make_fb(ctx, code)
-        ob = B.bm_to_named_obj(bm, 'fbumper__' + code, regions, gap=0.0, parent=e)
+        ob = B.bm_to_named_obj(bm, 'fbumper__' + code, regions, gap=0.0, parent=e, sharp_deg=30)
         add_variant(e, 'fbumper__' + code, ob, extra, label)
         L.empty('PlateMount__' + code, plate, ob)
     e = slot('rbumper', root)
     for code in VR.RB_CODES:
         bm, extra, label = VR.make_rb(ctx, code)
-        ob = B.bm_to_named_obj(bm, 'rbumper__' + code, regions, gap=0.0, parent=e)
+        ob = B.bm_to_named_obj(bm, 'rbumper__' + code, regions, gap=0.0, parent=e, sharp_deg=30)
         add_variant(e, 'rbumper__' + code, ob, extra, label)
     e = slot('bonnet', hinges['bonnet'])
     for code in VS.BN_CODES:
         bm, extra, label = VS.make_bonnet(ctx, code)
-        ob = B.bm_to_named_obj(bm, 'bonnet__' + code, regions, gap=0.0, parent=e)
+        ob = B.bm_to_named_obj(bm, 'bonnet__' + code, regions, gap=0.0, parent=e, sharp_deg=30)
         add_variant(e, 'bonnet__' + code, ob, extra, label)
     e = slot('splitter', root)
     for code in VF.SPLIT_CODES:

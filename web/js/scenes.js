@@ -35,18 +35,22 @@ function workshop() {
   floor.rotation.x = -Math.PI / 2; floor.name = 'Ground';
   g.add(floor);
   // orange bay outline
-  const lineM = new THREE.MeshBasicMaterial({ color: 0xff842b });
-  const addLine = (x, z, w, d) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), lineM); m.rotation.x = -Math.PI / 2; m.position.set(x, 0.002, z); g.add(m); };
+  // floor layers sit a few mm apart AND use polygon offsets, so they never fight for the same depth
+  // (that showed as flicker on phone GPUs when the camera moved)
+  const layer = (m, k) => { m.polygonOffset = true; m.polygonOffsetFactor = -k; m.polygonOffsetUnits = -2 * k; return m; };
+  const lineM = layer(new THREE.MeshBasicMaterial({ color: 0xff842b }), 2);
+  const addLine = (x, z, w, d) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), lineM); m.rotation.x = -Math.PI / 2; m.position.set(x, 0.006, z); g.add(m); };
   addLine(-1.75, 0, 0.07, 5.6); addLine(1.75, 0, 0.07, 5.6); addLine(0, 2.8, 3.57, 0.07);
   // turntable disc under the car
-  const disc = new THREE.Mesh(new THREE.CircleGeometry(2.9, 72), new THREE.MeshStandardMaterial({ color: 0x24262a, roughness: 0.25, metalness: 0.4 }));
-  disc.rotation.x = -Math.PI / 2; disc.position.y = 0.001; g.add(disc);
-  const ring = new THREE.Mesh(new THREE.RingGeometry(2.88, 2.95, 96), new THREE.MeshBasicMaterial({ color: 0xff842b }));
-  ring.rotation.x = -Math.PI / 2; ring.position.y = 0.003; g.add(ring);
+  const disc = new THREE.Mesh(new THREE.CircleGeometry(2.9, 72), layer(new THREE.MeshStandardMaterial({ color: 0x24262a, roughness: 0.25, metalness: 0.4 }), 1));
+  disc.rotation.x = -Math.PI / 2; disc.position.y = 0.003; g.add(disc);
+  const ring = new THREE.Mesh(new THREE.RingGeometry(2.88, 2.95, 96), lineM);
+  ring.rotation.x = -Math.PI / 2; ring.position.y = 0.006; g.add(ring);
 
   // walls: back wall slats + side walls
   const wallM = new THREE.MeshStandardMaterial({ color: 0x1b1c20, roughness: 0.85 });
-  const room = new THREE.Mesh(new THREE.BoxGeometry(32, 9, 32), [wallM, wallM, new THREE.MeshStandardMaterial({ color: 0x111215, roughness: 1 }), wallM, wallM, wallM]);
+  // the room's own bottom face would lie exactly on the floor and fight it: leave it out
+  const room = new THREE.Mesh(new THREE.BoxGeometry(32, 9, 32), [wallM, wallM, new THREE.MeshStandardMaterial({ color: 0x111215, roughness: 1 }), new THREE.MeshBasicMaterial({ visible: false }), wallM, wallM]);
   room.geometry.scale(-1, 1, 1); room.position.y = 4.5; g.add(room);
   // wall panel stripes (instrument-style)
   const stripeM = new THREE.MeshStandardMaterial({ color: 0x26282d, roughness: 0.6 });

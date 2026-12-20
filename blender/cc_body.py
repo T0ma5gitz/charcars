@@ -287,23 +287,39 @@ def cut_arches(bm, regions, liner_mb):
 
 
 def build_liner(mb, yc, sx, side_verts):
+    """Arch liner: a band that lines only the arch itself (front-bottom, over the top, to rear-bottom).
+    Its outer edge follows the body's own arch edge, tucked 6 mm inside it, so it never shows past the
+    wheel arch."""
     if not side_verts:
         return
-    angs = [math.atan2(v.co.z - AXLE_Z, v.co.y - yc) for v in side_verts]
-    a0, a1 = min(angs), max(angs)
+
+    def ang(co):
+        a = math.atan2(co.z - AXLE_Z, co.y - yc)
+        return a + 2 * math.pi if a < -math.pi / 2 else a   # unwrap: the arch runs from ~0 over the top to ~pi
+    pts = sorted(((ang(v.co), abs(v.co.x)) for v in side_verts), key=lambda t: t[0])
+    a0, a1 = pts[0][0], pts[-1][0]
+
+    def x_at(a):
+        if a <= pts[0][0]:
+            return pts[0][1]
+        for (pa, px), (qa, qx) in zip(pts, pts[1:]):
+            if pa <= a <= qa:
+                t = (a - pa) / max(qa - pa, 1e-9)
+                return px + (qx - px) * t
+        return pts[-1][1]
     n = 40
     xin = 0.565 * sx
     outer, inner = [], []
     for k in range(n + 1):
-        a = lerp(a0 - 0.02, a1 + 0.02, k / n)
+        a = lerp(a0, a1, k / n)
         y = yc + math.cos(a) * (ARCH_R + 0.003)
         z = AXLE_Z + math.sin(a) * (ARCH_R + 0.003)
-        outer.append(mb.add_v((0.905 * sx, y, z)))
+        outer.append(mb.add_v(((x_at(a) - 0.006) * sx, y, z)))
         inner.append(mb.add_v((xin, y, z)))
     for k in range(n):
         f = (outer[k], outer[k + 1], inner[k + 1], inner[k])
         mb.add_f(f if sx > 0 else tuple(reversed(f)), 'arch_liner')
-    # inner wall (fan)
+    # inner wall (fan) closing the arch from the inboard side
     c = mb.add_v((xin, yc, AXLE_Z - 0.05))
     for k in range(n):
         f = (inner[k], inner[k + 1], c)
@@ -363,7 +379,7 @@ def split_regions(ob, regions, gap=0.0025):
     return out
 
 
-def bm_to_named_obj(bm, name, regions, gap=0.0, parent=None):
+def bm_to_named_obj(bm, name, regions, gap=0.0, parent=None, sharp_deg=None):
     if gap:
         bm.normal_update()
         shrink_boundary(bm, gap)
@@ -387,6 +403,9 @@ def bm_to_named_obj(bm, name, regions, gap=0.0, parent=None):
         p.use_smooth = True
     ob = new_obj(name, me)
     box_uv(ob)
+    if sharp_deg is not None:
+        from cc_lib import sharpen
+        sharpen(ob, sharp_deg)   # crisp creases on sculpted panels
     if parent is not None:
         from cc_lib import world_to_local_shift
         world_to_local_shift(ob, parent)

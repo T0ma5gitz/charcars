@@ -53,6 +53,12 @@ The build must print `fitment checks: N run, 0 failed`. Do not ship a GLB from a
 - Materials are matched by name (`paint_<panel>`, `trim_*`, `glass`, `lamp_*`, `rim`, …).
   See `web/js/materials.js`.
 - Box UVs are normalised: 1 UV unit = 5 m. Tiling textures use repeat = tiles-per-metre × 5.
+- Panel variants (bumpers, bonnets, grille noses) are sculpted with `cc_sculpt.py`: start from a
+  copy of the stock panel, keep its boundary (the seam) fixed, and shape it with the 2D primitives
+  (`plateau`, `ridge`, `step`, `band`). Their crease lines are cut into the mesh (`cut_iso`) so folds
+  stay straight and crisp. Bolt-ons must sample the real surface (`front_pt`, `top_pt`,
+  `sample_line`, `strip`, `blade`, `surface_plate`); never place louvres or vents with plain boxes at
+  a guessed height. Sample louvres from the surface *before* the opening is cut (`snapshot()`).
 - Adding a part: model it in the right `cc_var_*.py` function, add a fitment check in
   `build_car.py`, rebuild, then add its intensity in `INTENSITY` in `web/js/main.js`.
   A new exhaust tip also needs a voice in `EXHAUST_VOICES` (`web/js/audio.js`), and its meter
@@ -72,14 +78,19 @@ The build must print `fitment checks: N run, 0 failed`. Do not ship a GLB from a
 - `renderPanel()` rebuilds the panel but restores its vertical scroll and every horizontal row's
   position, per tab. Give a row a `data-key` when its contents depend on state (e.g. `opts-<slot>`),
   and add `data-reveal` if it should start at the selected item the first time it is shown.
-- Mark the single most useful row of each tab with class `prime`: it is all that shows in the
-  peek size.
+- The sheet is fixed to the lower third in portrait (`js/sheet.js`). It only changes height when
+  the screen width changes or the height changes a lot (rotation), never for Safari toolbars or the
+  keyboard. There is no drag handle and there are no side buttons: panels open by tapping the car.
+- No helper or explanatory text in the panels. Short feedback toasts are fine.
+- The tab bar is a 7-column grid of icon + short label; keep labels to one short word so they fit
+  a 56 px column on an iPhone Air (420 px wide).
 - Don't move the camera on repeated selections; only slot and tab changes frame a view.
 
 ## Testing
 ```
 cd tools && node serve.mjs .. 8099 &
 node apptest.mjs ../test-shots [script.mjs]   # Chromium, 390×844, touch; VW/VH env to resize
+VW=420 VH=912 node apptest.mjs ../test-shots v3-checks.mjs   # iPhone Air portrait UI checks
 # WebKit (WebKitGTK MiniBrowser over WebDriver):
 #   apt-get install webkit2gtk-driver xvfb
 #   Xvfb :99 & DISPLAY=:99 WebKitWebDriver --port=4444 &

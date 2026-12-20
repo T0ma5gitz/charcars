@@ -14,6 +14,7 @@ from cc_lib import MB, mb_box, mb_cyl, mb_lathe, mb_extrude_poly, lerp, smooth
 from cc_details import side_x, top_z
 from cc_body import shrink_boundary, WHEELBASE_F, WHEELBASE_R, AXLE_Z, ARCH_R
 from cc_var_front import bvh_of_bm, bump
+import cc_sculpt as K
 
 SKIRT_Y = (0.915, -0.885)
 SKIRT_Z = 0.275
@@ -227,32 +228,63 @@ def make_arches(ctx, code):
                 side.add_f((rows[i][j], rows[i + 1][j], rows[i + 1][j + 1], rows[i][j + 1]), mat)
         side.add_f(rows[0], mat)
         side.add_f(list(reversed(rows[-1])), mat)
-        # extras
+        # extras: everything is placed on the real surface of this kit (or the body under it)
+        kit_bvh = K.bvh_mb(side)
+
+        def ssamp(y, z):
+            best = (None, None)
+            for b in (kit_bvh, bvh):
+                if b is None:
+                    continue
+                p, nrm = K.hit_dir(b, (3.0, y, z), (-1, 0, 0))
+                if p is not None and (best[0] is None or p.x > best[0].x):
+                    best = (p, nrm)
+            return best
         if code == 'ar02' or code == 'ar05':
             for i in range(0, 15):
                 a = lerp(a0 + 0.15, a1 - 0.15, i / 14)
-                p, _ = arch_points(bvh, yc, a, 0.05)
-                side.extend(mb_cyl(p + Vector((0.035 if code == 'ar02' else 0.06, 0, 0)),
-                                   p + Vector((0.05 if code == 'ar02' else 0.075, 0, 0)), 0.005, 'metal', seg=6))
+                rr = ARCH_R + (0.035 if code == 'ar02' else 0.055)
+                y = yc + math.cos(a) * rr
+                z = AXLE_Z + math.sin(a) * rr
+                p, nrm = ssamp(y, z)
+                if p is None:
+                    continue
+                nrm = Vector(nrm).normalized()
+                side.extend(mb_cyl(p - nrm * 0.002, p + nrm * 0.004, 0.005, 'metal', seg=8))
         if code == 'ar04' and front:
+            # dark vent behind the front wheel with conforming slats
+            yv0, yv1, zv0, zv1 = 0.93, 1.02, 0.55, 0.65
+
+            def vs(u, v):
+                return ssamp(u, v)
+            side.extend(K.surface_plate(vs, S.rect((yv0 + yv1) / 2, (zv0 + zv1) / 2, yv1 - yv0, zv1 - zv0, r=0.01),
+                                        0.002, 'mesh_dark', res=0.01, lift=0.0005))
             for k2 in range(4):
-                y = 0.935 + k2 * 0.024
-                p = Vector((side_x(bvh, y, 0.6, 1) or 0.89, y, 0.6))
-                side.extend(mb_box((p.x - 0.002, y, 0.6), (0.01, 0.012, 0.1), 'trim_black', bevel=0.003))
-            p = Vector((side_x(bvh, 0.97, 0.6, 1) or 0.89, 0.97, 0.6))
-            side.extend(mb_box((p.x - 0.004, 0.97, 0.6), (0.006, 0.1, 0.12), 'mesh_dark'))
+                y = lerp(yv0 + 0.012, yv1 - 0.012, k2 / 3)
+                path = K.sample_line(lambda u, v: ssamp(v, u), (zv0 + 0.006, y), (zv1 - 0.006, y), 6)
+                if len(path) > 1:
+                    side.extend(K.strip(path, 0.005, 0.008, 'trim_black'))
         if code == 'ar06' and front:
             side.extend(mb_box((0.80, 0.935, 0.13), (0.18, 0.008, 0.18), 'rubber', bevel=0.003))
         if code == 'ar08' and front:
-            for k2 in range(5):
-                y = 1.06 + k2 * 0.05
-                z = top_z(bvh, 0.79, y) or 0.88
-                side.extend(mb_box((0.79, y, z + 0.002), (0.07, 0.016, 0.01), 'trim_black', bevel=0.003))
+            # three raked gills on the wing above the arch, each a dark slot with a body-colour lip
+            for k2 in range(3):
+                z = 0.745 + k2 * 0.026
+                ya, yb_ = 1.12 + k2 * 0.02, 1.40 + k2 * 0.02
+                path = K.sample_line(lambda u, v: ssamp(u, v), (ya, z), (yb_, z), 10)
+                if len(path) > 1:
+                    side.extend(K.strip(path, 0.007, 0.0015, 'mesh_dark'))
+                path = K.sample_line(lambda u, v: ssamp(u, v), (ya, z + 0.009), (yb_, z + 0.009), 10)
+                if len(path) > 1:
+                    side.extend(K.strip(path, 0.003, 0.007, P))
         if code == 'ar09' and front:
             for k2 in range(3):
                 a = math.radians(130 + k2 * 14)
-                p, rad = arch_points(bvh, yc, a, 0.03)
-                side.extend(mb_box((p.x + 0.02, p.y, p.z), (0.04, 0.006, 0.07), 'carbon'))
+                rr = ARCH_R + 0.03
+                p, nrm = ssamp(yc + math.cos(a) * rr, AXLE_Z + math.sin(a) * rr)
+                if p is None:
+                    continue
+                side.extend(mb_box((p.x + 0.018, p.y, p.z), (0.04, 0.006, 0.07), 'carbon'))
         o.extend(side)
     full = MB()
     full.extend(o)
@@ -320,19 +352,44 @@ def louvres(cx, cy, w, l, count, bvh_b, mat='trim_black', angle=35, along='y', d
     return o
 
 
+def blade_louvres(sample, cx, cy, w, l, count, mat='trim_black', angle=35, thick=0.004):
+    """Louvre blades across an opening of w (x) by l (y) centred on (cx, cy). Each blade follows the
+    surface sampled by sample(x, y) -> (point, normal) (the panel before it was cut), so the blades
+    sit flush under the surface instead of floating above or sinking below it."""
+    o = MB()
+    pitch = l / count
+    chord = pitch * 1.25
+    a = math.radians(angle)
+    e = chord * math.cos(a) / 2 + 0.004
+    drop = chord * math.sin(a) / 2 + 0.002
+    for k in range(count):
+        y = lerp(cy - l / 2 + e, cy + l / 2 - e, k / max(1, count - 1))
+        path = K.sample_line(sample, (cx - w / 2 + 0.006, y), (cx + w / 2 - 0.006, y), 8)
+        if len(path) > 1:
+            o.extend(K.blade(path, chord, thick, angle, mat, drop))
+    return o
+
+
 def make_bonnet(ctx, code):
     bm = ctx['bn_stock'].copy()
+    if code != 'bn00':
+        K.refine(bm, 0.05)
     bm.normal_update()
     shrink_boundary(bm, 0.0022)
     bm.normal_update()
     kd = S.boundary_kd(bm)
     extra = MB()
     label = ''
+    pre = {}
 
-    def lift(fn, fall=0.09):
-        S.deform(bm, lambda c: (0, 0, fn(c.x, c.y)), fall, kd)
+    def shape(fn, falloff=0.04):
+        K.sculpt(bm, fn, 'z', 1, falloff, None, kd)
 
-    def cutv(polys, depth=0.04, back='mesh_dark', both=True):
+    def snapshot():
+        bm.normal_update()
+        pre['bvh'] = bvh_of_bm(bm)
+
+    def cutv(polys, depth=0.03, back='mesh_dark', both=True):
         ps = []
         for p in polys:
             ps.append(p)
@@ -340,64 +397,89 @@ def make_bonnet(ctx, code):
                 ps.append(S.mirror_u(p))
         extra.extend(S.cut(bm, ps, 'z', 1, depth, 'trim_black', back, min_dot=0.5))
 
+    def presample(x, y):
+        return K.top_pt(pre['bvh'], x, y)
+
     if code == 'bn00':
         label = 'Stock'
     elif code == 'bn01':
-        label = 'Power bulge'
-        lift(lambda x, y: 0.038 * bump(x, y, 0, 1.3, 0.34, 0.5) ** 0.7, 0.12)
+        label = 'Power dome'
+        # a flat-topped, chamfered dome that narrows toward the nose
+        shape(K.plateau([(-0.34, 0.97), (0.34, 0.97), (0.21, 1.74), (-0.21, 1.74)], 0.032, 0.04))
     elif code == 'bn02':
-        label = 'Twin vents'
-        cutv([S.rect(0.42, 1.52, 0.2, 0.14, r=0.02)])
+        label = 'Twin gills'
+        # sharp creases run down each side; raked vents with real louvre blades sit between them
+        shape(K.total(K.mirror(K.ridge((0.62, 0.99), (0.45, 1.75), 0.012, 0.035)),
+                      K.mirror(K.plateau([(0.27, 1.38), (0.52, 1.38), (0.47, 1.66), (0.24, 1.66)], -0.012, 0.01))))
+        snapshot()
+        cutv([S.rect(0.38, 1.52, 0.18, 0.22, r=0.01)], depth=0.03)
     elif code == 'bn03':
         label = 'NACA duct'
-        def naca(x, y):
-            if not (1.25 < y < 1.65):
+        # a sunk, wedge-shaped NACA duct that deepens toward the windscreen
+        def naca(u, v):
+            t = max(0.0, min(1.0, (1.72 - v) / 0.40))
+            half = lerp(0.05, 0.13, t)
+            d = half - abs(u)
+            if v > 1.72 or v < 1.30 or d <= 0:
                 return 0.0
-            t = (1.65 - y) / 0.4          # 0 at front, 1 at rear
-            half = lerp(0.04, 0.12, t)
-            k = smooth((half - abs(x)) / 0.02)
-            return -0.03 * k * t
-        lift(naca, 0.05)
-        cutv([S.rect(0, 1.255, 0.22, 0.03, r=0.006)], depth=0.05, both=False)
+            return -0.026 * t * min(1.0, d / 0.012)
+        sdn = lambda u, v: K.sd_poly([(-0.05, 1.72), (0.05, 1.72), (0.13, 1.30), (-0.13, 1.30)], u, v)
+        naca.creases = [(sdn, 0.0, (-0.13, 0.13, 1.30, 1.72)), (sdn, 0.012, (-0.13, 0.13, 1.30, 1.72))]
+        shape(naca)
+        cutv([S.rect(0, 1.318, 0.22, 0.026, r=0.006)], depth=0.025, both=False)
     elif code == 'bn04':
-        label = 'Centre scoop'
+        label = 'Shark spine'
+        # a raised centre section with a knife-edge spine and two stepped side creases
+        shape(K.total(K.plateau([(-0.26, 0.96), (0.26, 0.96), (0.13, 1.77), (-0.13, 1.77)], 0.018, 0.012),
+                      K.ridge((0.0, 0.98), (0.0, 1.74), 0.014, 0.05),
+                      K.mirror(K.plateau([(0.40, 0.98), (0.70, 0.98), (0.62, 1.78), (0.46, 1.78)], -0.012, 0.012))))
     elif code == 'bn05':
         label = 'Rally scoop'
+        shape(K.mirror(K.plateau([(0.44, 1.00), (0.74, 1.00), (0.70, 1.78), (0.50, 1.78)], -0.01, 0.012)))
     elif code == 'bn06':
         label = 'Heat extractor'
-        cutv([S.trap(0, 1.55, 1.25, 0.5, 0.7, r=0.03)], depth=0.02, both=False)
-        S.deform(bm, lambda c: (0, 0, 0.012 * bump(c.x, c.y, 0, 1.4, 0.5, 0.35)), 0.1, kd)
+        # a sunk trapezoid panel with a full louvred extractor punched through it
+        shape(K.plateau([(-0.36, 1.33), (0.36, 1.33), (0.28, 1.66), (-0.28, 1.66)], -0.016, 0.012))
+        snapshot()
+        cutv([S.rect(0, 1.495, 0.46, 0.22, r=0.012)], depth=0.02, both=False)
     elif code == 'bn07':
         label = 'Cowl induction'
-        lift(lambda x, y: 0.03 * bump(x, y, 0, 1.15, 0.28, 0.3), 0.1)
+        # an angular raised cowl that opens toward the windscreen
+        shape(K.plateau([(-0.30, 0.97), (0.30, 0.97), (0.22, 1.48), (-0.22, 1.48)], 0.03, 0.05))
     elif code == 'bn08':
         label = 'Twin nostrils'
+        # two sunk triangular nostrils at the nose, each with a vent at its deep end
+        shape(K.mirror(K.plateau([(0.13, 1.80), (0.42, 1.80), (0.25, 1.50)], -0.022, 0.012)))
+        cutv([[(0.18, 1.77), (0.37, 1.77), (0.25, 1.62)]], depth=0.03, back='mesh_honeycomb')
     elif code == 'bn09':
         label = 'Louvred race'
-        polys = []
-        for (cx, cy) in ((0.48, 1.62), (0.48, 1.36)):
-            polys.append(S.rect(cx, cy, 0.18, 0.18, r=0.015))
+        # twin spine ridges and four louvred vent panels
+        shape(K.total(K.mirror(K.ridge((0.16, 0.98), (0.16, 1.76), 0.01, 0.03)),
+                      K.mirror(K.plateau([(0.36, 1.31), (0.60, 1.31), (0.60, 1.74), (0.36, 1.74)], -0.01, 0.01))))
+        snapshot()
+        polys = [S.rect(0.48, cy, 0.18, 0.16, r=0.012) for cy in (1.62, 1.42)]
         cutv(polys, depth=0.02)
     bm.normal_update()
     bvh_b = bvh_of_bm(bm)
     if code == 'bn02':
         for sx in (1, -1):
-            extra.extend(louvres(0.42 * sx, 1.52, 0.2, 0.14, 6, bvh_b))
-    elif code == 'bn04':
-        extra.extend(scoop(bvh_b, 0.0, 1.62, 1.3, 0.32, 0.05))
+            extra.extend(blade_louvres(presample, 0.38 * sx, 1.52, 0.18, 0.22, 6))
     elif code == 'bn05':
         extra.extend(scoop(bvh_b, 0.0, 1.35, 1.0, 0.5, 0.1, mouth='mesh_honeycomb'))
-    elif code == 'bn06':
-        extra.extend(louvres(0.0, 1.40, 0.6, 0.3, 9, bvh_b, mat='trim_gloss', angle=30, drop=0.006))
-    elif code == 'bn07':
-        extra.extend(scoop(bvh_b, 0.0, 1.0, 1.28, 0.42, 0.055, facing=-1, mouth='mesh_dark'))
-    elif code == 'bn08':
         for sx in (1, -1):
-            extra.extend(scoop(bvh_b, 0.26 * sx, 1.72, 1.5, 0.14, 0.035))
+            # bonnet pins sit on the surface at the front corners
+            p, n = K.top_pt(bvh_b, 0.55 * sx, 1.70)
+            if p is not None:
+                extra.extend(mb_cyl(p - Vector((0, 0, 0.002)), p + Vector((0, 0, 0.012)), 0.018, 'metal', seg=14))
+                extra.extend(mb_cyl(p + Vector((0, 0, 0.012)), p + Vector((0, 0, 0.016)), 0.008, 'metal_dark', seg=10))
+    elif code == 'bn06':
+        extra.extend(blade_louvres(presample, 0.0, 1.495, 0.46, 0.22, 8, mat='trim_gloss', angle=30))
+    elif code == 'bn07':
+        extra.extend(scoop(bvh_b, 0.0, 1.0, 1.28, 0.36, 0.04, facing=-1, mouth='mesh_dark'))
     elif code == 'bn09':
         for sx in (1, -1):
-            for cy in (1.62, 1.36):
-                extra.extend(louvres(0.48 * sx, cy, 0.18, 0.18, 7, bvh_b, mat='trim_black', angle=40, drop=0.006))
+            for cy in (1.62, 1.42):
+                extra.extend(blade_louvres(presample, 0.48 * sx, cy, 0.18, 0.16, 5, angle=40))
     return bm, extra, label
 
 

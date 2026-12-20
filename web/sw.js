@@ -1,5 +1,5 @@
 // CharCars offline cache. Bump CACHE on every release.
-const CACHE = 'charcars-v2.0.0';
+const CACHE = 'charcars-v3.0.0';
 const CORE = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
   'js/main.js', 'js/car.js', 'js/materials.js', 'js/decals.js', 'js/audio.js', 'js/scenes.js', 'js/garage.js', 'js/splash.js', 'js/sheet.js', 'js/sound.js',

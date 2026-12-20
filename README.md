@@ -1,16 +1,37 @@
-# CharCars v2
+# CharCars v3
 
 Charlie's true-3D car-customisation garage: one bespoke hot hatch, 100 swappable parts, paint, decals,
 sounds, two scenes and a photo mode. It's a Wardstar Games app.
 
-## New in v2
-- **Controls panel.** It starts in the lower third of the screen in portrait. Drag or flick the grab
-  handle (or the tab bar) to change its size:
-  - **Peek** shows one row: the parts, colours, decals or scenes for the current tab.
-  - **Third** is the default size.
-  - **Full** takes over the whole screen.
+## New in v3
+- **Bolder parts.** Front bumpers, rear bumpers, bonnets and grilles were redesigned so each option is
+  a real change of style, with crisp creases, flat planes and angular shapes instead of soft bumps.
+  Every seam and mounting point stays where it was, so any combination still fits (all 240 checks
+  pass).
+  - **Front bumpers:** stock, sport chevron, trident, air blade, rally slab, time-attack chin shelf,
+    retro chrome bar, armour plate, DTM big mouth and widebody fangs.
+  - **Rear bumpers:** stock, sport step, V-cut, rally slab, F1-style rain light, retro chrome,
+    widebody blocks, clean light bar, time-attack cut-away and armour plate.
+  - **Bonnets:** stock, power dome, twin gills, NACA duct, shark spine, rally scoop, heat
+    extractor, cowl induction, twin nostrils and louvred race.
+  - **Grilles:** each has its own nose shape: stock bars, hex badge, twin kidneys, shield, LED slot,
+    retro egg crate, twin port, punched plate, snarl and rally lamps.
+- **Fixes.**
+  - Louvres, vents, slats and rivets now sit on the panel surface instead of floating above or
+    sinking into it.
+  - The punched-plate grille has an even grid of real holes.
+  - The wheel-arch liners line only the arch instead of showing as a full circle.
+  - The workshop floor no longer flickers when the camera moves.
+- **Simpler controls.**
+  - The controls panel is fixed to the lower third of the screen and no longer drags.
+  - The door and view buttons on the left edge are gone: tap a door, the bonnet or the boot to open
+    it, and move the camera with your fingers.
+  - The seven tabs fit across an iPhone screen with an icon and a short label each, and rows that
+    scroll sideways fade out at the edge instead of being cut off.
+  - Behind-the-scenes explanations have been removed from the panels.
 
-  It remembers the size you last used. In landscape it stays docked on the right.
+## New in v2
+- **Controls panel.** A draggable panel with three sizes (replaced in v3 by a fixed lower-third panel).
 - **Steady UI.** Tapping an option, swatch or tab no longer scrolls the panel or its rows back to
   the start. Picking a part leaves your camera where you put it; only choosing a different slot or
   tab moves the view.
@@ -58,8 +79,7 @@ sounds, two scenes and a photo mode. It's a Wardstar Games app.
     panel you choose. They ride with the doors, bonnet and boot, and appear in photos.
 - **Sound.** Stationary engine with start, rev and blip, optional turbo flutter, overrun pops and
   bangs and exhaust flames, and mute.
-- **Scenes.** A workshop and a Mount Fuji pass. Silverstone, Whilton Mill and London are listed as
-  coming later.
+- **Scenes.** A workshop and a Mount Fuji pass.
 - **Garage.** A local library: save automatically, open, duplicate, rename and delete builds. It
   comes seeded with "Dad's terrible spec", which you can edit.
 - **Photo Mode.** Hides the UI, gives free camera and lens control, and exports a clean PNG through

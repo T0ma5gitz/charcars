@@ -21,8 +21,12 @@ new GLTFLoader().load(q.get('glb')||'/blender/charcars-raw.glb',g=>{
     for(const h of hide) if(o.name.startsWith(h)) o.visible=false;
   });
   if(q.get('open')){ for(const [n,ax,a] of [['Hinge_Door_L','z',-1.1],['Hinge_Door_R','z',1.1],['Hinge_Bonnet','x',-0.9],['Hinge_Boot','x',1.2]]){const o=g.scene.getObjectByName(n); if(o) o.rotation[ax==='z'?'y':'x']=a;} }
-  const sel=Object.fromEntries((q.get('sel')||'').split(',').filter(Boolean).map(x=>x.split(':')));
-  g.scene.traverse(o=>{ if(o.name.startsWith('Slot_')){ const slot=o.name.slice(5); for(const c of o.children){ if(!c.name.includes('__')) continue; const code=c.name.split('__')[1]; c.visible = sel[slot]? code===sel[slot] : code.endsWith('00'); } } });
+  let sel=Object.fromEntries((q.get('sel')||'').split(',').filter(Boolean).map(x=>x.split(':')));
+  const applySel=()=>g.scene.traverse(o=>{ if(o.name.startsWith('Slot_')){ const slot=o.name.slice(5); for(const c of o.children){ if(!c.name.includes('__')) continue; const code=c.name.split('__')[1]; c.visible = sel[slot]? code===sel[slot] : code.endsWith('00'); } } });
+  applySel();
+  // contact-sheet hook: window.view('fbumper:fb03', [camera...]) re-renders without reloading
+  window.view=(s,camv)=>{ sel=Object.fromEntries(s.split(',').filter(Boolean).map(x=>x.split(':'))); applySel();
+    if(camv){ cam.position.set(camv[0],camv[1],camv[2]); cam.lookAt(camv[3],camv[4],camv[5]); } r.render(sc,cam); };
   const lib=g.scene.getObjectByName('WheelLib'); const al=sel.alloy||'al00';
   for(const n of ['FL','FR','RL','RR']){ const m=g.scene.getObjectByName('Wheel_'+n); if(!m||!lib) continue;
     for(const pn of ['Tyre','BrakeDisc','Caliper','Alloy__'+al]){ const c=lib.getObjectByName(pn).clone(); c.position.set(0,0,0); m.add(c);} if(n[1]==='L') m.scale.x=-1; }

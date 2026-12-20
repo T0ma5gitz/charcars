@@ -14,7 +14,7 @@ const js = (script, args = []) => S('POST', '/execute/sync', { script, args });
 const jsa = (script, args = []) => S('POST', '/execute/async', { script, args });
 const shot = async (name) => fs.writeFileSync(`${out}/${name}.png`, Buffer.from(await S('GET', '/screenshot'), 'base64'));
 try {
-  await S('POST', '/window/rect', { width: 390, height: 844 });
+  await S('POST', '/window/rect', { width: 420, height: 912 });
   await S('POST', '/url', { url });
   const t0 = Date.now();
   while (Date.now() - t0 < 180000) { if (await js('return document.documentElement.dataset.ready === "1"')) break; await new Promise((r) => setTimeout(r, 1000)); }
@@ -47,13 +47,12 @@ try {
   console.log(JSON.stringify(r));
   await new Promise((r2) => setTimeout(r2, 1500));
   await shot('wk-01-modded-open');
-  // v2: sheet sizes and the sound system (a WebDriver click counts as a user gesture)
-  const grab = await S('POST', '/element', { using: 'css selector', value: '#grab' });
-  const gid = Object.values(grab)[0];
-  const sz = [];
-  for (let i = 0; i < 2; i++) { await S('POST', `/element/${gid}/click`, {}); await new Promise((r2) => setTimeout(r2, 700)); sz.push(await js('const s=document.getElementById("sheet");return s.dataset.size+":"+Math.round(innerHeight-s.getBoundingClientRect().top)+"/"+innerHeight')); }
-  console.log('sheet sizes after handle taps', JSON.stringify(sz));
-  await js('__charcars.sheet.setSize("mid", false)');
+  // v3: fixed sheet (lower third), no side buttons, no helper text; tab clicks are user gestures for audio
+  console.log('sheet', JSON.stringify(await js('const s=document.getElementById("sheet").getBoundingClientRect();return {h:Math.round(s.height),H:innerHeight,quick:!!document.getElementById("quick"),grab:!!document.getElementById("grab"),notes:document.querySelectorAll(".note").length,tabsFit:[...document.querySelectorAll("#tabs button span")].every(e=>e.scrollWidth<=e.clientWidth+0.5)}')));
+  const snd0 = await S('POST', '/element', { using: 'css selector', value: '#tabs button[data-tab=sound]' });
+  await S('POST', `/element/${Object.values(snd0)[0]}/click`, {});
+  await new Promise((r2) => setTimeout(r2, 1200));
+  await shot('wk-01b-sound-tab');
   const snd = await jsa(`const done = arguments[arguments.length-1]; (async () => {
     const c = __charcars, a = c.audio, s = c.sfx, r = {};
     r.ctx = a.ctx && a.ctx.state; r.music = !!(s.music && s.music.timer); r.amb = s.amb && s.amb.scene;
