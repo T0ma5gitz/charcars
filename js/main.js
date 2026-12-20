@@ -39,12 +39,21 @@ const unlockAudio = () => audio.unlock().then((ok) => { if (ok) for (const ev of
 for (const ev of ['pointerup', 'touchend', 'click', 'keydown']) document.addEventListener(ev, unlockAudio, true);
 // launch: the Start tap unlocks audio, then the splash runs its sequence with sounds in sync;
 // music and ambience wait until it has flown into the app
+// boot choreography: nothing in the 3D view or the UI is shown half-ready. While the splash is up the
+// scene is not drawn; the car is prepared behind it, then revealed with the UI sliding in.
+let seqRunning = false, thudReached = () => {}, loadPct = 0, coverScene = true;
+const thudP = new Promise((r) => { thudReached = r; });
+let readyResolve; const appReady = new Promise((r) => { readyResolve = r; });
 const splash = runSplash({
   onTap: () => audio.unlock(),
   onDraw: (plan, elapsed) => sfx.launchDraw(plan, elapsed),
   onRev: (rpmAt, rev) => sfx.launchRev(rpmAt, rev.dur, { cuts: rev.cuts, fadeAt: rev.thud + 0.05 }),
-  onThud: () => sfx.launchBoom(),
-  onZoom: () => sfx.launchWhoosh(0.75),
+  onStart: () => { seqRunning = true; },
+  onThud: () => { sfx.launchBoom(); thudReached(); },
+  // the logo only flies in once the car is loaded, placed, compiled and drawn behind it
+  beforeZoom: () => appReady,
+  progress: () => loadPct,
+  onZoom: () => { sfx.launchWhoosh(0.75); revealApp(); },
   onDone: () => sfx.releaseBg(),
 });
 const splashDone = splash.finished;
@@ -84,7 +93,7 @@ const SIDE_LOCKED = { door_l: -1, door_r: 1 };
 const overviewKey = () => (build.scene === 'fuji' ? 'hero_fuji' : 'overview');
 let tween = null;
 
-function frame(key, forceSide, instant) {
+function frame(key, forceSide, instant, dur = 0.95) {
   const p = PRESETS[key];
   if (!p) return;
   const side = forceSide || (key === 'hero_fuji' ? 1 : camera.position.x < -0.3 ? -1 : 1);
@@ -97,7 +106,7 @@ function frame(key, forceSide, instant) {
   let dθ = sTo.theta - sFrom.theta;
   while (dθ > Math.PI) dθ -= Math.PI * 2;
   while (dθ < -Math.PI) dθ += Math.PI * 2;
-  tween = { t: instant ? 0.999 : 0, dur: 0.95, fromT, toT, sFrom, sTo, dθ };
+  tween = { t: instant ? 0.999 : 0, dur, fromT, toT, sFrom, sTo, dθ };
   requestRender();
 }
 
@@ -848,7 +857,7 @@ function loop() {
     }
   }
   if (controls.update()) anim = true;
-  if (anim || dirty) {
+  if ((anim || dirty) && !coverScene) {
     // keep the near plane as far out as the view allows: much finer depth precision on phone GPUs
     const nn = THREE.MathUtils.clamp(camera.position.distanceTo(controls.target) * 0.04, 0.03, 0.3);
     if (Math.abs(nn - camera.near) > 0.004) { camera.near = nn; camera.updateProjectionMatrix(); }
@@ -862,23 +871,42 @@ async function boot() {
   resize();
   loop();
   try {
-    // fetch + decode while the splash plays, but keep shader compilation until it has finished
-    await Promise.all([car.load('assets/charcars.glb', (p) => { $('#ldPct').textContent = `${Math.round(p * 100)}%`; }), splashDone]);
+    await car.load('assets/charcars.glb', (p) => { loadPct = p; $('#ldPct').textContent = `${Math.round(p * 100)}%`; });
   } catch (e) {
     console.error(e);
     $('.ld-text').textContent = 'The car could not load. Check your connection and reopen the app.';
+    $('#splash').classList.add('gone'); $('#loader').hidden = false; coverScene = false;
     return;
   }
+  // heavy set-up (materials, shaders) would stutter the needle: if the sequence is mid-rev, wait
+  // for the thud, otherwise do it straight away (usually while the Start button is showing)
+  if (seqRunning) await thudP;
   scene.add(car.root);
   decals = new DecalManager(car, requestRender);
   applyBuild(true);
   renderPanel();
   resize();
-  frame(overviewKey(), 1, true);
-  $('#loader').classList.add('done');
-  setTimeout(() => { $('#loader').hidden = true; }, 400);
-  window.__charcars = { car, garage, get build() { return build; }, frame, decals, audio, sfx, sheet: sheetCtl, renderer, scene, camera, controls, backdrops, capture, openBuild, applyBuild, PRESETS };
-  document.documentElement.dataset.ready = '1';
+  // frame the overview, then hold the camera pulled back so the reveal can glide in to it
+  frame(overviewKey(), 1, true); stepTween(1);
+  camera.position.sub(controls.target).multiplyScalar(1.32).add(controls.target);
+  camera.position.y += 0.35; camera.lookAt(controls.target); controls.update();
+  try { if (renderer.compileAsync) await renderer.compileAsync(scene, camera); else renderer.compile(scene, camera); } catch (e) { /* draw compiles */ }
+  renderer.render(scene, camera);
+  readyResolve();
+  if (!splash.shown) revealApp();
+}
+// the logo is flying in: draw the scene, glide the camera to the overview, slide the UI in
+function revealApp() {
+  if (!coverScene) return;
+  coverScene = false; dirty = true;
+  $('#loader').hidden = true;
+  frame(overviewKey(), 1, false, 1.5);
+  document.body.classList.add('arrive');
+  document.body.classList.remove('booting');
+  splashDone.then(() => {
+    window.__charcars = { car, garage, get build() { return build; }, frame, decals, audio, sfx, sheet: sheetCtl, renderer, scene, camera, controls, backdrops, capture, openBuild, applyBuild, PRESETS };
+    setTimeout(() => { document.body.classList.remove('arrive'); document.documentElement.dataset.ready = '1'; }, 900);
+  });
 }
 boot();
 
