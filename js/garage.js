@@ -6,7 +6,7 @@ export const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toS
 
 export function stockBuild(name = "Charlie's build") {
   return {
-    v: 1, id: uid(), name, created: Date.now(), updated: Date.now(),
+    v: 2, id: uid(), name, created: Date.now(), updated: Date.now(),
     parts: { fbumper: 'fb00', splitter: 'fs00', grille: 'gr00', bonnet: 'bn00', arches: 'ar00', skirts: 'sk00', rbumper: 'rb00', exhaust: 'ex00', spoiler: 'sp00', alloy: 'al00' },
     paint: {
       mode: 'all',
@@ -18,7 +18,8 @@ export function stockBuild(name = "Charlie's build") {
     cabin: { tint: 0.35, main: '#232427', trim: '#18191b', accent: '#FF842B' },
     plates: { front: 'CH4 RLY', rear: 'CH4 RLY' },
     decals: [],
-    fx: { flames: true, rasp: 0.5, turbo: true, pops: true, lights: false },
+    // turbo flutter, pops and flames are extras: off until the player turns them on
+    fx: { flames: false, turbo: false, pops: false, lights: false },
     scene: 'workshop',
   };
 }
@@ -55,7 +56,7 @@ export function dadsBuild() {
     { id: uid(), kind: 'roundel', text: '0', color: '#111111', panel: 'door_l', p: [-0.05, -0.12, 0.72], n: [-1, 0, 0], size: 0.42, rot: 0, seed: true },
     { id: uid(), kind: 'text', text: 'TURBO?!', font: 'Snell Roundhand, Brush Script MT, cursive', color: '#FFFFFF', panel: 'boot', p: [0, -0.5, 0.5], n: [0, 0, 1], size: 0.5, rot: 0, seed: true },
   ];
-  b.fx = { flames: true, rasp: 1, turbo: true, pops: true, lights: true };
+  b.fx = { flames: false, turbo: false, pops: false, lights: true };
   b.scene = 'fuji';
   return b;
 }
@@ -65,6 +66,11 @@ export class Garage {
     this.builds = [];
     try { this.builds = JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { this.builds = []; }
     if (!Array.isArray(this.builds)) this.builds = [];
+    // v2: the extras used to default to on; switch them off once for builds saved by v1
+    let migrated = false;
+    for (const b of this.builds) {
+      if ((b.v || 1) < 2) { b.fx = { ...b.fx, turbo: false, pops: false, flames: false }; delete b.fx.rasp; b.v = 2; migrated = true; }
+    }
     if (!this.builds.length) {
       const a = stockBuild(), d = dadsBuild();
       this.builds = [a, d];
@@ -73,6 +79,7 @@ export class Garage {
     } else {
       this.currentId = localStorage.getItem(CUR) || this.builds[0].id;
       if (!this.get(this.currentId)) this.currentId = this.builds[0].id;
+      if (migrated) this.persist();
     }
   }
 

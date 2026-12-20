@@ -73,7 +73,8 @@
 </nav>
 
 <!-- Bottom sheet -->
-<section id="sheet" class="ui" aria-label="Customise">
+<section id="sheet" class="ui" aria-label="Customise" data-size="mid">
+  <button id="grab" aria-label="Resize the controls panel"><i></i></button>
   <div id="tabs" role="tablist">
     <button role="tab" data-tab="parts" class="on">Parts</button>
     <button role="tab" data-tab="paint">Paint</button>
@@ -85,6 +86,7 @@
   </div>
   <div id="panel"></div>
 </section>
+<div id="satProbe" aria-hidden="true"></div>
 
 <!-- Photo mode overlay -->
 <div id="photoUI" hidden>
