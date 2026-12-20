@@ -25,6 +25,7 @@ try {
   // mid-sequence: the logo drawing in, then the needle revving
   await new Promise((r) => setTimeout(r, 750)); await shot('wk-00-draw');
   await new Promise((r) => setTimeout(r, 1250)); await shot('wk-00-rev');
+  await new Promise((r) => setTimeout(r, 650)); await shot('wk-00-ripple');
   console.log('needle', await js('return document.querySelector(".em-needle").getAttribute("transform")'));
   console.log('splash tap', await js('return document.getElementById("splash").className'));
   const t0 = Date.now();

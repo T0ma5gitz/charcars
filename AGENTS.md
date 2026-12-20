@@ -77,7 +77,14 @@ The build must print `fitment checks: N run, 0 failed`. Do not ship a GLB from a
   drives `sfx.launchRev`, using the audio clock so they stay in sync), thud (`sfx.launchBoom` plus a
   ripple) and swoosh (`sfx.launchWhoosh` and the zoom). `sfx.holdBg` keeps music and ambience off
   until `sfx.releaseBg()` at the end. Timings live in `LAUNCH`/`REV` in splash.js and the matching
-  CSS delays under `#splash.intro`. No tagline. Tests tap `.splash-start` (`apptest.mjs`,
+  CSS delays under `#splash.intro`. No tagline. The thud ripple is HTML (`.splash-fx`), not SVG,
+  so nothing clips it; splash.js centres it on the dial.
+- Boot order: nothing appears half-ready. The scene isn't drawn while the splash covers it
+  (`coverScene`). The car is set up, framed (camera held pulled back), shader-compiled and drawn
+  behind the logo, and the zoom waits for that (`beforeZoom`, with a slim bar if the download is
+  slow). On the zoom, the camera glides in to the overview while the top bar and sheet arrive
+  (`body.booting` then `body.arrive`). Set-up waits for the thud if the rev is playing, so it
+  can't stutter the needle. Tests tap `.splash-start` (`apptest.mjs`,
   `webkit-test.mjs`, `launch-checks.mjs`).
 - Turbo flutter, pops and flames are off by default. Keep them opt-in.
 - Keep the music subtle: the background bed measures around −42 dBFS RMS.

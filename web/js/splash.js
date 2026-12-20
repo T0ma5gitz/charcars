@@ -5,7 +5,8 @@
 //   3. thud:  a bass hit with a ripple off the dial
 //   4. swoosh: the logo zooms into the app
 // Music and ambience wait until it is over. Plays on every launch or reload; reduced motion
-// gets the same steps with fades. hooks (from main.js): onTap, onDraw, onRev, onThud, onZoom, onDone.
+// gets the same steps with fades. hooks (from main.js): onStart, onTap, onDraw, onRev, onThud,
+// beforeZoom (a promise: the app is ready to be seen), progress, onZoom, onDone.
 
 // timeline, in seconds from the tap (matches the CSS delays in #splash.intro)
 export const LAUNCH = {
@@ -49,15 +50,37 @@ export function runSplash(hooks = {}) {
   let started = false, thudded = false, tap0 = 0;
   const after = (s, fn) => setTimeout(fn, Math.max(0, s * 1000 - (performance.now() - tap0)));
 
+  // centre the ripple on the dial (measured, so it is right on every screen size)
+  const placeFx = () => {
+    const sr = el.getBoundingClientRect(), er = el.querySelector('.emblem').getBoundingClientRect();
+    el.style.setProperty('--fx-x', `${er.left + er.width / 2 - sr.left}px`);
+    el.style.setProperty('--fx-y', `${er.top + er.height / 2 - sr.top}px`);
+    el.style.setProperty('--fx-d', `${Math.round(er.width * 0.84)}px`);
+  };
+  // the zoom waits for the app (car loaded and drawn); if it is still loading, show a slim bar
+  const whenAppReady = () => {
+    const ready = Promise.resolve(call('beforeZoom'));
+    let waiting = true; ready.then(() => { waiting = false; });
+    const bar = el.querySelector('.splash-wait');
+    setTimeout(() => {
+      if (!waiting) return;
+      el.classList.add('waiting');
+      const tick = () => { if (!waiting) return; bar.style.setProperty('--p', String(call('progress') || 0)); setTimeout(tick, 120); };
+      tick();
+    }, 80);
+    return ready;
+  };
   const thud = () => {
     if (thudded) return; thudded = true;
+    placeFx();
     call('onThud');
     if (!reduced) el.classList.add('thud');
-    after(LAUNCH.rev + REV.thud + LAUNCH.zoomAfterThud, () => {
+    after(LAUNCH.rev + REV.thud + LAUNCH.zoomAfterThud, () => whenAppReady().then(() => {
+      el.classList.remove('waiting');
       call('onZoom');
       el.classList.add(reduced ? 'fade' : 'go');
       setTimeout(finish, reduced ? 420 : 700);
-    });
+    }));
   };
 
   const rev = () => {
@@ -79,6 +102,7 @@ export function runSplash(hooks = {}) {
   const start = (e) => {
     if (started) return;
     started = true; tap0 = performance.now();
+    call('onStart');
     if (e) e.preventDefault();
     // audio unlocks inside the tap; the draw sound is timed from the tap so it lines up
     Promise.resolve(call('onTap')).then(() => call('onDraw', LAUNCH.draw, (performance.now() - tap0) / 1000));

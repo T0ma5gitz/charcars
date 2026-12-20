@@ -42,7 +42,6 @@ svg{display:block}
 .em-tick{opacity:0;transform-box:fill-box;transform-origin:center}
 .em-hub{transform-box:fill-box;transform-origin:center;transform:scale(0)}
 .em-needle{opacity:0}
-.em-ripple{opacity:0;transform-box:fill-box;transform-origin:center}
 .wm-l{fill:#F4F1EC;stroke:#F4F1EC;fill-opacity:0;stroke-width:26;stroke-linejoin:round;stroke-dasharray:1 1;stroke-dashoffset:1}
 .wm-l.acc{fill:var(--acc);stroke:var(--acc)}
 
@@ -77,16 +76,37 @@ svg{display:block}
 @keyframes needleIn{to{opacity:1}}
 
 /* 3. thud: a ripple off the dial, a punch and a glow */
-#splash.thud .em-ripple{animation:ripple .9s cubic-bezier(.15,.7,.3,1) forwards}
-#splash.thud .em-ripple.r2{animation-delay:.12s}
+/* the ripple lives outside the logo (HTML, not SVG) so nothing can clip it; splash.js centres it
+   on the dial. A flash of light, then three shock rings racing out past the screen edges */
+.splash-fx{position:absolute;left:var(--fx-x,50%);top:var(--fx-y,40%);width:0;height:0;pointer-events:none}
+.splash-fx i{position:absolute;left:calc(var(--fx-d,110px) / -2);top:calc(var(--fx-d,110px) / -2);width:var(--fx-d,110px);height:var(--fx-d,110px);border-radius:50%;opacity:0}
+.splash-fx .ring{border:5px solid var(--acc);box-shadow:0 0 24px rgba(255,132,43,.55),inset 0 0 18px rgba(255,132,43,.35)}
+.splash-fx .r2{border-width:3px}
+.splash-fx .r3{border-width:2px;border-color:#ffb27a}
+.splash-fx .flash{background:radial-gradient(circle,rgba(255,170,100,.55) 0%,rgba(255,132,43,.22) 38%,rgba(255,132,43,0) 70%)}
+#splash.thud .splash-fx .r1{animation:ripple 1.05s cubic-bezier(.12,.75,.3,1) forwards}
+#splash.thud .splash-fx .r2{animation:ripple2 1.15s .1s cubic-bezier(.12,.75,.3,1) forwards}
+#splash.thud .splash-fx .r3{animation:ripple3 1.2s .2s cubic-bezier(.12,.75,.3,1) forwards}
+#splash.thud .splash-fx .flash{animation:flash .8s cubic-bezier(.1,.8,.3,1) forwards}
+@keyframes ripple2{0%{opacity:.85;transform:scale(1)}45%{opacity:.6}100%{opacity:0;transform:scale(7)}}
+@keyframes ripple3{0%{opacity:.75;transform:scale(1)}45%{opacity:.5}100%{opacity:0;transform:scale(5)}}
+@keyframes flash{0%{opacity:0;transform:scale(.6)}15%{opacity:1}100%{opacity:0;transform:scale(5.5)}}
+/* the dial kicks with the hit */
+#splash.thud .emblem{animation:kick .5s cubic-bezier(.2,1.8,.4,1)}
+@keyframes kick{0%{transform:scale(1)}25%{transform:scale(1.14)}100%{transform:scale(1)}}
+/* if the car is still loading when the sequence ends, a slim bar holds under the name */
+.splash-wait{position:absolute;left:50%;top:calc(var(--fx-y,40%) + 30vw);width:120px;margin-left:-60px;height:3px;border-radius:3px;background:rgba(255,255,255,.08);overflow:hidden;opacity:0;transition:opacity .3s}
+.splash-wait i{display:block;height:100%;width:calc(var(--p,0) * 100%);background:var(--acc);transition:width .2s}
+#splash.waiting .splash-wait{opacity:1}
 #splash.thud .em-glow{stroke-dashoffset:0;animation:emGlow .8s ease-out forwards}
 #splash.thud .splash-mark{animation:punch .42s cubic-bezier(.2,1.6,.4,1)}
-@keyframes ripple{0%{opacity:.85;transform:scale(1)}100%{opacity:0;transform:scale(2.6)}}
+@keyframes ripple{0%{opacity:1;transform:scale(1)}45%{opacity:.8}100%{opacity:0;transform:scale(10)}}
 @keyframes emGlow{0%{opacity:0}25%{opacity:.85}100%{opacity:.25}}
 @keyframes punch{0%{transform:scale(1)}30%{transform:scale(.93)}100%{transform:scale(1)}}
 
 /* 4. swoosh: fly into the app */
 #splash.go{animation:splashBg .42s .22s ease-in forwards;pointer-events:none}
+#splash.go .splash-wait{opacity:0}
 #splash.go .splash-mark{animation:splashZoom .55s cubic-bezier(.55,0,.85,.25) forwards}
 @keyframes splashZoom{0%{transform:scale(1);opacity:1}70%{opacity:.85}100%{transform:scale(9);opacity:0}}
 @keyframes splashBg{to{background:rgba(18,19,22,0)}}
@@ -103,6 +123,19 @@ svg{display:block}
 #splash.still *{animation:none!important}
 #splash.still.needle .em-needle{opacity:1}
 #splash.fade{transition:opacity .4s ease;opacity:0;pointer-events:none}
+
+/* boot: the top bar and the sheet wait out of sight while the splash runs, then arrive */
+body.booting #sheet{transform:translateY(calc(100% + 24px))}
+body.booting #topbar{opacity:0;transform:translateY(-14px)}
+body.booting #loader{visibility:hidden}
+body.arrive #sheet{transition:transform .8s cubic-bezier(.2,.9,.25,1) .2s}
+body.arrive #topbar{transition:opacity .6s ease .45s,transform .7s cubic-bezier(.2,.9,.25,1) .45s}
+
+@media (prefers-reduced-motion:reduce){
+  body.booting #sheet{transform:none;opacity:0}
+  body.booting #topbar{transform:none}
+  body.arrive #sheet,body.arrive #topbar{transition:opacity .5s ease .1s}
+}
 
 /* shared controls */
 .ui{transition:opacity .25s ease,transform .3s ease}

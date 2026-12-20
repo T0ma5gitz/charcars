@@ -32,15 +32,13 @@
 } }
 </script>
 </head>
-<body>
+<body class="booting">
 <div id="stage"><canvas id="view" aria-label="3D garage view"></canvas></div>
 
 <!-- Splash (cold launch only) -->
 <div id="splash">
   <div class="splash-mark">
     <svg class="emblem" viewBox="0 0 120 120" aria-hidden="true">
-      <circle class="em-ripple" cx="60" cy="60" r="44" fill="none" stroke="#FF842B" stroke-width="4"/>
-      <circle class="em-ripple r2" cx="60" cy="60" r="44" fill="none" stroke="#FF842B" stroke-width="3"/>
       <circle class="em-glow" cx="60" cy="60" r="44" fill="none" stroke="#FF842B" stroke-width="13" stroke-linecap="round" stroke-dasharray="207 400" transform="rotate(135 60 60)"/>
       <circle class="em-arc" cx="60" cy="60" r="44" fill="none" stroke="#FF842B" stroke-width="13" stroke-linecap="round" stroke-dasharray="207 400" transform="rotate(135 60 60)"/>
       <g stroke="#F4F1EC" stroke-width="3" stroke-linecap="round">
@@ -60,6 +58,8 @@
       <path class="wm-l acc" style="--i:7" pathLength="1" d="M5987 804Q5987 873 5944.5 919.5Q5902 966 5824.5 989Q5747 1012 5641 1012Q5532 1012 5450 986Q5368 960 5321 912.5Q5274 865 5271 802H5504Q5510 822 5529 836.5Q5548 851 5579 858Q5610 865 5653 865Q5707 865 5735.5 855.5Q5764 846 5764 827Q5764 810 5741.5 802Q5719 794 5666 790L5569 783Q5464 776 5402 753Q5340 730 5313 692Q5286 654 5286 602Q5286 536 5328 492Q5370 448 5445.5 426.5Q5521 405 5621 405Q5720 405 5797 430Q5874 455 5920.5 500Q5967 545 5975 605H5742Q5737 587 5721 573.5Q5705 560 5678 552Q5651 544 5611 544Q5560 544 5535 553.5Q5510 563 5510 581Q5510 597 5525.5 605Q5541 613 5584 616L5714 625Q5817 631 5877 653.5Q5937 676 5962 713.5Q5987 751 5987 804Z"/>
     </svg>
   </div>
+  <div class="splash-fx" aria-hidden="true"><i class="flash"></i><i class="ring r1"></i><i class="ring r2"></i><i class="ring r3"></i></div>
+  <div class="splash-wait" aria-hidden="true"><i></i></div>
   <button class="splash-start" type="button" aria-label="Start CharCars">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg><span>Start</span>
   </button>
