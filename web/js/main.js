@@ -879,5 +879,15 @@ async function boot() {
 boot();
 
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+  // A new release installs in the background. If it takes over while the launch splash is still
+  // waiting for its tap, reload straight into the new version; otherwise it shows next launch.
+  const hadController = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    const sp = document.getElementById('splash');
+    if (hadController && sp && !sp.matches('.punch, .go, .fade, .gone')) location.reload();
+  });
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then((reg) => {
+    // a Home Screen app is often resumed rather than relaunched: look for updates when it comes back
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
+  }).catch(() => {}));
 }

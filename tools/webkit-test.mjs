@@ -73,6 +73,9 @@ try {
   console.log('sound', JSON.stringify(snd));
   // reload: saved build restored?
   await S('POST', '/refresh', {});
+  await new Promise((r2) => setTimeout(r2, 2600));
+  const sp2 = await S('POST', '/element', { using: 'css selector', value: '#splash' });
+  await S('POST', `/element/${Object.values(sp2)[0]}/click`, {});
   const t1 = Date.now();
   while (Date.now() - t1 < 120000) { if (await js('return document.documentElement.dataset.ready === "1"')) break; await new Promise((r2) => setTimeout(r2, 1000)); }
   console.log('after reload', JSON.stringify(await js('const b=__charcars.build;return {name:b.name, fb:b.parts.fbumper, sp:b.parts.spoiler, door_r:__charcars.car.M.paint_door_r.color.getHexString()}')));

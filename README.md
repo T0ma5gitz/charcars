@@ -86,7 +86,8 @@ sounds, two scenes and a photo mode. It's a Wardstar Games app.
   the share sheet where supported, or Save image plus press-and-hold as a fallback.
 - **Launch.** The gauge logo builds itself in, then waits for a tap: a deep bass hit and a logo
   punch, then a whoosh as it zooms into the app (the tap is what lets iPhone play sound). It shows
-  once per session and respects reduced motion. Home Screen icons at 180, 192 and
+  on every launch and respects reduced motion. New releases install in the background and apply
+  on the next launch. Home Screen icons at 180, 192 and
   512 px, standalone manifest, and an offline cache.
 
 ## Run locally

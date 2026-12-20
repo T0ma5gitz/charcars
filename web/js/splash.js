@@ -1,15 +1,12 @@
 // Cold-launch splash. The gauge emblem builds itself (arc draws, ticks pop, needle sweeps,
 // wordmark rises), then waits for a tap. The tap is what lets iOS play sound: it lands the
 // bass hit with a punch of the logo, then the logo zooms into the app with a whoosh.
-// Plays once per session (sessionStorage); reduced motion gets the same gate with simple fades.
+// Plays on every launch or reload; reduced motion gets the same gate with simple fades.
 // hooks: { onTap() -> Promise, onZoom() } supplied by main.js for the sounds.
 export function runSplash(hooks = {}) {
   let done; const finished = new Promise((r) => { done = r; });
   const el = document.getElementById('splash');
   if (!el) { done(); return { finished, shown: false }; }
-  let seen = false;
-  try { seen = sessionStorage.getItem('charcars.splash') === '1'; sessionStorage.setItem('charcars.splash', '1'); } catch (e) { /* private mode */ }
-  if (seen) { el.classList.add('gone'); done(); return { finished, shown: false }; }
   const reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   const fontsReady = document.fonts && document.fonts.load ? Promise.race([
     Promise.all([document.fonts.load('800 40px Unbounded'), document.fonts.load('800 11px Manrope')]),
