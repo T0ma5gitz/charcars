@@ -82,6 +82,8 @@ sounds, two scenes and a photo mode. It's a Wardstar Games app.
 - **Scenes.** A workshop and a Mount Fuji pass.
 - **Garage.** A local library: save automatically, open, duplicate, rename and delete builds. It
   comes seeded with "Dad's terrible spec", which you can edit.
+- **Profile picture.** Centred in the top bar. Tap it and it zooms up to fill the screen; tap
+  outside the circle and it shrinks back.
 - **Photo Mode.** Hides the UI, gives free camera and lens control, and exports a clean PNG through
   the share sheet where supported, or Save image plus press-and-hold as a fallback.
 - **Launch.** A single Start button in the bottom half of the screen. Tapping it draws in the rev

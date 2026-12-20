@@ -96,6 +96,10 @@ The build must print `fitment checks: N run, 0 failed`. Do not ship a GLB from a
 - The sheet is fixed to the lower third in portrait (`js/sheet.js`). It only changes height when
   the screen width changes or the height changes a lot (rotation), never for Safari toolbars or the
   keyboard. There is no drag handle and there are no side buttons: panels open by tapping the car.
+- Top bar: a 3-column grid. Left: the wordmark with the build-name pill stacked under it. Centre:
+  the profile picture (`assets/profile-sm.webp`); tapping it grows `assets/profile.webp` to fill
+  the screen, and a tap outside the circle shrinks it back. Right: the mute and photo buttons,
+  sized (50 px) to match the height of the left stack. `tools/profile-checks.mjs` checks this.
 - No helper or explanatory text in the panels. Short feedback toasts are fine.
 - The tab bar is a 7-column grid of icon + short label; keep labels to one short word so they fit
   a 56 px column on an iPhone Air (420 px wide).

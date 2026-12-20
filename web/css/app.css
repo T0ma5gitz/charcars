@@ -157,12 +157,29 @@ body.photo .ui{opacity:0;pointer-events:none}
 .btn.on{background:var(--acc-t);border-color:var(--acc);color:var(--acc)}
 
 /* top bar */
-#topbar{position:fixed;top:0;left:0;right:0;z-index:10;display:flex;align-items:center;gap:10px;padding:calc(var(--sat) + 8px) calc(var(--sar) + 12px) 10px calc(var(--sal) + 14px);background:linear-gradient(to bottom,rgba(18,19,22,.85),rgba(18,19,22,0))}
+#topbar{position:fixed;top:0;left:0;right:0;z-index:10;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px;padding:calc(var(--sat) + 8px) calc(var(--sar) + 14px) 10px calc(var(--sal) + 14px);background:linear-gradient(to bottom,rgba(18,19,22,.85),rgba(18,19,22,0))}
 #topbar .brand{flex:0 0 auto}
 .pill{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:8px;height:36px;padding:0 14px;border-radius:999px;background:rgba(26,27,31,.8);border:1px solid var(--line);font-weight:700;font-size:13px}
 .pill #buildNameText{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pill-label{font-size:9px;letter-spacing:.2em;color:var(--acc);font-weight:800}
-.top-actions{display:flex;gap:8px}
+.top-actions{display:flex;gap:10px;justify-self:end}
+/* left: the name with the build stacked under it; right: icons sized to match that stack */
+.top-left{display:flex;flex-direction:column;align-items:flex-start;gap:7px;min-width:0}
+#topbar .pill{flex:none;max-width:100%;height:26px;padding:0 11px 0 10px;gap:6px;font-size:12px}
+#topbar .pill-label{font-size:8.5px}
+#topbar .icon-btn{width:50px;height:50px}
+#topbar .icon-btn svg{width:24px;height:24px}
+/* centre: the profile picture (tap it to see it full size) */
+.profile{width:56px;height:56px;padding:0;border-radius:50%;border:2px solid var(--acc);background:var(--bg3);overflow:hidden;box-shadow:0 4px 16px rgba(0,0,0,.35),0 0 0 3px rgba(255,132,43,.14);-webkit-tap-highlight-color:transparent}
+.profile img{display:block;width:100%;height:100%;border-radius:50%;object-fit:cover}
+.profile:active{transform:scale(.94)}
+.profile.away img{opacity:0}
+#profileZoom{position:fixed;inset:0;z-index:40;display:grid;place-items:center;background:rgba(10,11,13,0);-webkit-backdrop-filter:blur(0);backdrop-filter:blur(0);transition:background .4s ease,backdrop-filter .4s ease,-webkit-backdrop-filter .4s ease;-webkit-tap-highlight-color:transparent}
+#profileZoom[hidden]{display:none}
+#profileZoom.open{background:rgba(10,11,13,.8);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+#profileZoom img{width:min(92vw,68vh);height:auto;aspect-ratio:1;border-radius:50%;transform-origin:50% 50%;will-change:transform;filter:drop-shadow(0 18px 50px rgba(0,0,0,.6))}
+#profileZoom img.anim{transition:transform .5s cubic-bezier(.2,.9,.25,1)}
+@media (prefers-reduced-motion:reduce){#profileZoom img.anim{transition:none}}
 
 /* bottom sheet: fixed to the lower third (height set by js/sheet.js) */
 #sheet{position:fixed;z-index:12;left:0;right:0;bottom:0;background:linear-gradient(to bottom,rgba(22,23,27,.94),rgba(18,19,22,.98));border-top:1px solid var(--line);border-radius:22px 22px 0 0;padding:6px 0 calc(var(--sab) + 4px);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);contain:layout}
