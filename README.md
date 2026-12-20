@@ -84,7 +84,9 @@ sounds, two scenes and a photo mode. It's a Wardstar Games app.
   comes seeded with "Dad's terrible spec", which you can edit.
 - **Photo Mode.** Hides the UI, gives free camera and lens control, and exports a clean PNG through
   the share sheet where supported, or Save image plus press-and-hold as a fallback.
-- **Launch.** A cold-launch splash that respects reduced motion. Home Screen icons at 180, 192 and
+- **Launch.** The gauge logo builds itself in, then waits for a tap: a deep bass hit and a logo
+  punch, then a whoosh as it zooms into the app (the tap is what lets iPhone play sound). It shows
+  once per session and respects reduced motion. Home Screen icons at 180, 192 and
   512 px, standalone manifest, and an offline cache.
 
 ## Run locally

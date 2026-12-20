@@ -14,8 +14,6 @@ import { initSheet } from './sheet.js';
 const $ = (s) => document.querySelector(s);
 const V3 = (a) => new THREE.Vector3().fromArray(a);
 
-const splashDone = runSplash();
-
 // ------------------------------------------------------------------ renderer
 const canvas = $('#view');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: false });
@@ -39,6 +37,14 @@ audio.onUnlock = () => sfx.ready();
 // iOS only lets audio start inside a user gesture: unlock on the first touch, key or click
 const unlockAudio = () => audio.unlock().then((ok) => { if (ok) for (const ev of ['pointerup', 'touchend', 'click', 'keydown']) document.removeEventListener(ev, unlockAudio, true); });
 for (const ev of ['pointerup', 'touchend', 'click', 'keydown']) document.addEventListener(ev, unlockAudio, true);
+// launch: the splash tap unlocks audio, lands a bass hit, then whooshes into the app;
+// the music waits until the fly-in is over
+const splash = runSplash({
+  onTap: () => audio.unlock().then((ok) => { if (ok) sfx.launchBoom(); }),
+  onZoom: () => sfx.launchWhoosh(0.75),
+});
+const splashDone = splash.finished;
+if (splash.shown) sfx.musicDelay = 1400;
 let dirty = true;
 const requestRender = () => { dirty = true; };
 let tab = 'parts';

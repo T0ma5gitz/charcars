@@ -71,6 +71,10 @@ The build must print `fitment checks: N run, 0 failed`. Do not ship a GLB from a
   - `sound.js` holds the music, the scene ambience and the mod effects.
 - Audio starts on the player's first touch, because iOS requires a user gesture. The top-bar
   button mutes everything.
+- Launch: the splash logo animates in and waits for a tap ("Tap to start"). That tap unlocks
+  audio, plays `sfx.launchBoom()` with a logo punch, then `sfx.launchWhoosh()` as it zooms into
+  the app. Music is held back (`sfx.musicDelay`) until the fly-in is over. The splash shows once per
+  session; tests tap through it (`apptest.mjs`, `webkit-test.mjs`, `launch-checks.mjs`).
 - Turbo flutter, pops and flames are off by default. Keep them opt-in.
 - Keep the music subtle: the background bed measures around −42 dBFS RMS.
 

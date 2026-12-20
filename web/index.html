@@ -36,19 +36,21 @@
 <div id="stage"><canvas id="view" aria-label="3D garage view"></canvas></div>
 
 <!-- Splash (cold launch only) -->
-<div id="splash" aria-hidden="true">
+<div id="splash" role="button" tabindex="0" aria-label="Tap to start CharCars">
   <div class="splash-mark">
     <svg class="emblem" viewBox="0 0 120 120" aria-hidden="true">
-      <circle cx="60" cy="60" r="44" fill="none" stroke="#FF842B" stroke-width="13" stroke-linecap="round" stroke-dasharray="207 70" transform="rotate(135 60 60)"/>
+      <circle class="em-glow" cx="60" cy="60" r="44" fill="none" stroke="#FF842B" stroke-width="13" stroke-linecap="round" stroke-dasharray="207 400" transform="rotate(135 60 60)"/>
+      <circle class="em-arc" cx="60" cy="60" r="44" fill="none" stroke="#FF842B" stroke-width="13" stroke-linecap="round" stroke-dasharray="207 400" transform="rotate(135 60 60)"/>
       <g stroke="#F4F1EC" stroke-width="3" stroke-linecap="round">
-        <line x1="60" y1="27" x2="60" y2="35"/><line x1="86" y1="38" x2="81" y2="43"/><line x1="34" y1="38" x2="39" y2="43"/><line x1="25" y1="64" x2="33" y2="62"/>
+        <line class="em-tick" style="--i:0" x1="25" y1="64" x2="33" y2="62"/><line class="em-tick" style="--i:1" x1="34" y1="38" x2="39" y2="43"/><line class="em-tick" style="--i:2" x1="60" y1="27" x2="60" y2="35"/><line class="em-tick" style="--i:3" x1="86" y1="38" x2="81" y2="43"/>
       </g>
-      <line x1="60" y1="60" x2="88" y2="40" stroke="#F4F1EC" stroke-width="6" stroke-linecap="round"/>
-      <circle cx="60" cy="60" r="8" fill="#F4F1EC"/>
+      <g class="em-needle"><line x1="60" y1="60" x2="88" y2="40" stroke="#F4F1EC" stroke-width="6" stroke-linecap="round"/></g>
+      <circle class="em-hub" cx="60" cy="60" r="8" fill="#F4F1EC"/>
     </svg>
-    <div class="wordmark big"><span>Char</span><span class="acc">Cars</span></div>
+    <div class="wordmark big"><span class="wm-a">Char</span><span class="acc wm-b">Cars</span></div>
     <div class="tagline">TUNING STUDIO</div>
   </div>
+  <div class="splash-tap" aria-hidden="true">TAP TO START</div>
 </div>
 
 <!-- Top bar -->

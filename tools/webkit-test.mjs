@@ -16,9 +16,17 @@ const shot = async (name) => fs.writeFileSync(`${out}/${name}.png`, Buffer.from(
 try {
   await S('POST', '/window/rect', { width: 420, height: 912 });
   await S('POST', '/url', { url });
+  // launch splash: wait for the animated logo, then tap it like a player would
+  await new Promise((r) => setTimeout(r, 2600));
+  await shot('wk-00-splash');
+  const sp = await S('POST', '/element', { using: 'css selector', value: '#splash' });
+  await S('POST', `/element/${Object.values(sp)[0]}/click`, {});
+  await new Promise((r) => setTimeout(r, 300));
+  console.log('splash tap', await js('return document.getElementById("splash").className'));
   const t0 = Date.now();
   while (Date.now() - t0 < 180000) { if (await js('return document.documentElement.dataset.ready === "1"')) break; await new Promise((r) => setTimeout(r, 1000)); }
   console.log('ready', await js('return document.documentElement.dataset.ready'), 'after', Date.now() - t0, 'ms');
+  console.log('after splash', JSON.stringify(await js('const c=__charcars;return {splashGone:getComputedStyle(document.getElementById("splash")).display==="none", ctx:c.audio.ctx&&c.audio.ctx.state, fx:!!c.sfx.fxOut}')));
   console.log('ua', await js('return navigator.userAgent'));
   console.log('webgl', await js('const g=document.createElement("canvas").getContext("webgl2");return g?g.getParameter(g.VERSION)+" / "+(g.getExtension("WEBGL_debug_renderer_info")?g.getParameter(g.getExtension("WEBGL_debug_renderer_info").UNMASKED_RENDERER_WEBGL):""):"none"'));
   await new Promise((r) => setTimeout(r, 2500));
