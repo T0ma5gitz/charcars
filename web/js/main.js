@@ -1,0 +1,798 @@
+// CharCars garage: app entry.
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { Car, SLOTS } from './car.js';
+import { PANELS, PANEL_KEYS, FINISHES, PAINT_SWATCHES } from './materials.js';
+import { DecalManager, hitToLocal, SHAPES, DECAL_FONTS } from './decals.js';
+import { EngineAudio } from './audio.js';
+import { Backdrops, SCENES } from './scenes.js';
+import { Garage, uid } from './garage.js';
+import { runSplash } from './splash.js';
+
+const $ = (s) => document.querySelector(s);
+const V3 = (a) => new THREE.Vector3().fromArray(a);
+
+const splashDone = runSplash();
+
+// ------------------------------------------------------------------ renderer
+const canvas = $('#view');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: false });
+const DPR = Math.min(window.devicePixelRatio || 1, 2);
+renderer.setPixelRatio(DPR);
+renderer.toneMapping = THREE.NeutralToneMapping;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(36, 1, 0.05, 2000);
+camera.position.set(4.4, 1.5, -5.0);
+const backdrops = new Backdrops(renderer, scene);
+
+// ------------------------------------------------------------------ state
+const garage = new Garage();
+let build = garage.current;
+const car = new Car();
+let decals = null;
+const audio = new EngineAudio();
+let dirty = true;
+const requestRender = () => { dirty = true; };
+let tab = 'parts';
+let activeSlot = 'fbumper';
+let paintPanel = 'body';
+let selDecal = null;
+let decalMove = true;
+
+// ------------------------------------------------------------------ camera framing
+const PRESETS = {
+  overview: [[4.4, 1.5, -5.0], [0, 0.55, 0]],
+  hero_fuji: [[4.5, 0.7, -5.3], [0, 0.95, 0]],
+  fbumper: [[2.0, 0.75, -4.6], [0, 0.45, -1.7]],
+  splitter: [[2.1, 0.85, -4.0], [0, 0.22, -1.85]],
+  grille: [[0.9, 0.85, -3.9], [0, 0.6, -1.95]],
+  bonnet: [[1.5, 2.3, -3.8], [0, 0.9, -1.2]],
+  arches: [[3.3, 0.75, -2.8], [0.75, 0.45, -1.1]],
+  skirts: [[4.4, 0.45, -0.6], [0, 0.33, -0.1]],
+  rbumper: [[2.0, 0.75, 4.6], [0, 0.5, 1.8]],
+  exhaust: [[1.0, 0.24, 3.6], [0, 0.3, 1.9]],
+  spoiler: [[2.3, 2.4, 4.4], [0, 1.25, 1.4]],
+  alloy: [[2.7, 0.33, -2.25], [0.8, 0.32, -1.29]],
+  cabin: [[2.4, 1.3, -0.3], [0.2, 0.8, 0.15]],
+  plate_front: [[0.6, 0.5, -3.8], [0, 0.42, -2.0]],
+  plate_rear: [[0.6, 0.85, 3.8], [0, 0.75, 1.95]],
+  under: [[2.3, -0.85, 2.3], [0, 0.25, 0]],
+  side: [[6.4, 1.0, -0.2], [0, 0.55, 0]],
+  roof: [[2.6, 3.2, 2.2], [0, 1.1, 0]],
+  rear: [[2.6, 1.2, 4.6], [0, 0.6, 1.2]],
+};
+const PANEL_VIEW = { body: 'side', roof: 'roof', bonnet: 'bonnet', door_l: 'side', door_r: 'side', boot: 'rear', fbumper: 'fbumper', rbumper: 'rbumper', mirrors: 'side', skirts: 'skirts', arches: 'arches', spoiler: 'spoiler', splitter: 'splitter' };
+const SIDE_LOCKED = { door_l: -1, door_r: 1 };
+const overviewKey = () => (build.scene === 'fuji' ? 'hero_fuji' : 'overview');
+let tween = null;
+
+function frame(key, forceSide, instant) {
+  const p = PRESETS[key];
+  if (!p) return;
+  const side = forceSide || (key === 'hero_fuji' ? 1 : camera.position.x < -0.3 ? -1 : 1);
+  const toP = V3(p[0]); const toT = V3(p[1]);
+  toP.x *= side; toT.x *= side;
+  const fromT = controls.target.clone();
+  const sFrom = new THREE.Spherical().setFromVector3(camera.position.clone().sub(fromT));
+  const sTo = new THREE.Spherical().setFromVector3(toP.clone().sub(toT));
+  sTo.radius *= fitScale();
+  let dθ = sTo.theta - sFrom.theta;
+  while (dθ > Math.PI) dθ -= Math.PI * 2;
+  while (dθ < -Math.PI) dθ += Math.PI * 2;
+  tween = { t: instant ? 0.999 : 0, dur: 0.95, fromT, toT, sFrom, sTo, dθ };
+  requestRender();
+}
+
+function stepTween(dt) {
+  if (!tween) return false;
+  tween.t = Math.min(1, tween.t + dt / tween.dur);
+  const k = tween.t < 0.5 ? 4 * tween.t ** 3 : 1 - (-2 * tween.t + 2) ** 3 / 2;
+  const T = tween.fromT.clone().lerp(tween.toT, k);
+  const s = new THREE.Spherical(
+    THREE.MathUtils.lerp(tween.sFrom.radius, tween.sTo.radius, k),
+    THREE.MathUtils.lerp(tween.sFrom.phi, tween.sTo.phi, k),
+    tween.sFrom.theta + tween.dθ * k,
+  );
+  controls.target.copy(T);
+  camera.position.copy(T).add(new THREE.Vector3().setFromSpherical(s));
+  camera.lookAt(T);
+  if (tween.t >= 1) tween = null;
+  return true;
+}
+
+// ------------------------------------------------------------------ input: taps, decal dragging
+const ray = new THREE.Raycaster();
+const ndc = new THREE.Vector2();
+let down = null;
+let dragging = null;
+
+function pick(clientX, clientY, filter) {
+  const r = canvas.getBoundingClientRect();
+  ndc.set(((clientX - r.left) / r.width) * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1);
+  ray.setFromCamera(ndc, camera);
+  const objs = [];
+  car.root.traverseVisible((o) => { if (o.isMesh && !o.userData.decal && !o.userData.fx && (!filter || filter(o))) objs.push(o); });
+  return ray.intersectObjects(objs, false)[0] || null;
+}
+
+function hitNormal(hit) {
+  const n = hit.face.normal.clone().transformDirection(hit.object.matrixWorld);
+  if (n.dot(ray.ray.direction) > 0) n.negate();
+  return n;
+}
+
+canvas.addEventListener('pointerdown', (e) => {
+  down = { x: e.clientX, y: e.clientY, t: performance.now(), id: e.pointerId };
+  tween = null;
+  if (tab === 'decals' && selDecal && decalMove && e.isPrimary) {
+    const d = build.decals.find((x) => x.id === selDecal);
+    const hit = d && pick(e.clientX, e.clientY, (o) => o.material.name === 'paint_' + d.panel);
+    if (hit) {
+      dragging = d; controls.enabled = false;
+      canvas.setPointerCapture(e.pointerId);
+    }
+  }
+});
+canvas.addEventListener('pointermove', (e) => {
+  if (!dragging || e.pointerId !== down?.id) return;
+  const d = dragging;
+  const hit = pick(e.clientX, e.clientY, (o) => o.material.name === 'paint_' + d.panel);
+  if (hit) {
+    Object.assign(d, hitToLocal(car, d.panel, hit.point, hitNormal(hit)));
+    scheduleDecal(d);
+  }
+});
+const endPointer = (e) => {
+  if (dragging) { dragging = null; controls.enabled = true; commit(false); }
+  if (!down) return;
+  const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y);
+  const quick = performance.now() - down.t < 400;
+  if (e.type === 'pointerup' && moved < 8 && quick) onTap(e.clientX, e.clientY);
+  down = null;
+};
+canvas.addEventListener('pointerup', endPointer);
+canvas.addEventListener('pointercancel', endPointer);
+
+let decalQueued = null;
+function scheduleDecal(d) {
+  if (decalQueued) { decalQueued = d; return; }
+  decalQueued = d;
+  requestAnimationFrame(() => { decals.set(decalQueued); decalQueued = null; });
+}
+
+function hingeOf(obj) {
+  for (let o = obj; o; o = o.parent) {
+    for (const [k, h] of Object.entries(car.hinge)) if (h.obj === o) return k;
+  }
+  return null;
+}
+
+function onTap(x, y) {
+  if (!car.root || document.body.classList.contains('photo')) return;
+  const hit = pick(x, y);
+  if (!hit) return;
+  const mat = hit.object.material.name;
+  if (tab === 'decals' && selDecal) {
+    const d = build.decals.find((q) => q.id === selDecal);
+    if (!mat.startsWith('paint_') || mat === 'paint_mirrors') { toast('Tap a painted body panel'); return; }
+    d.panel = mat.slice(6);
+    Object.assign(d, hitToLocal(car, d.panel, hit.point, hitNormal(hit)));
+    decals.set(d); commit(false); renderPanel();
+    return;
+  }
+  if (tab === 'paint' && build.paint.mode === 'panels' && mat.startsWith('paint_')) {
+    paintPanel = mat.slice(6); renderPanel(); toast(PANELS.find((p) => p[0] === paintPanel)[1]);
+    return;
+  }
+  const hk = hingeOf(hit.object);
+  if (hk) { car.toggleHinge(hk); syncHingeButtons(); requestRender(); }
+}
+
+// ------------------------------------------------------------------ controls
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true; controls.dampingFactor = 0.09;
+controls.target.set(0, 0.55, 0);
+controls.minDistance = 1.2; controls.maxDistance = 9;
+controls.maxPolarAngle = Math.PI * 0.64;
+controls.enablePan = true; controls.panSpeed = 0.6; controls.rotateSpeed = 0.75;
+controls.screenSpacePanning = true;
+controls.addEventListener('start', () => { tween = null; });
+controls.addEventListener('change', requestRender);
+
+// ------------------------------------------------------------------ layout
+let visW = 1, fullH = 1;
+function resize() {
+  const w = window.innerWidth, h = window.innerHeight;
+  renderer.setSize(w, h, false);
+  const photo = document.body.classList.contains('photo');
+  const sheet = $('#sheet');
+  const docked = !photo && w > h && sheet.offsetLeft > 0;   // landscape: sheet docked on the right
+  if (!photo) camera.fov = w < h ? 58 : 36;
+  camera.clearViewOffset();
+  if (photo) {
+    camera.aspect = w / h; visW = w; fullH = h;
+  } else if (docked) {
+    // shift the view left so the car sits beside the sheet
+    const offX = Math.round(sheet.offsetWidth * 0.5);
+    camera.aspect = (w + 2 * offX) / h;
+    camera.setViewOffset(w + 2 * offX, h, 2 * offX, 0, w, h);
+    visW = w - sheet.offsetWidth; fullH = h;
+  } else {
+    // portrait: shift the view up so the car sits above the sheet
+    const off = Math.round(sheet.offsetHeight * 0.42);
+    camera.aspect = w / (h + 2 * off);
+    if (off > 0) camera.setViewOffset(w, h + 2 * off, 0, 2 * off, w, h);
+    visW = w; fullH = h + 2 * off;
+  }
+  camera.updateProjectionMatrix();
+  controls.maxDistance = (photo ? 16 : 9) * fitScale();
+  requestRender();
+}
+// Presets are composed for a landscape-ish frame; push the camera back on narrow screens
+function fitScale() {
+  const hf = 2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * (visW / fullH));
+  return Math.max(1, Math.pow(Math.tan(THREE.MathUtils.degToRad(22)) / Math.tan(hf / 2), 0.8));
+}
+window.addEventListener('resize', resize);
+
+// ------------------------------------------------------------------ flames + pops
+const flameTex = (() => {
+  const c = document.createElement('canvas'); c.width = 64; c.height = 256;
+  const g = c.getContext('2d');
+  const gr = g.createLinearGradient(0, 256, 0, 0);
+  gr.addColorStop(0, 'rgba(180,210,255,1)'); gr.addColorStop(0.18, 'rgba(255,240,200,1)');
+  gr.addColorStop(0.45, 'rgba(255,140,40,0.9)'); gr.addColorStop(0.8, 'rgba(255,60,10,0.4)'); gr.addColorStop(1, 'rgba(255,40,0,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 64, 256);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+})();
+const flameMat = new THREE.MeshBasicMaterial({ map: flameTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
+// open cone: wide base at the tip of the exhaust (origin), point extending rearwards (+Z)
+const flameGeo = (() => { const g = new THREE.ConeGeometry(1, 1, 14, 1, true); g.translate(0, 0.5, 0); g.rotateX(Math.PI / 2); return g; })();
+let flameObjs = [];
+const popLight = new THREE.PointLight(0xff7a2a, 0, 3, 2);
+let flameUntil = 0;
+
+function setupFlames() {
+  for (const f of flameObjs) f.parent && f.parent.remove(f);
+  flameObjs = [];
+  const list = car.flames[build.parts.exhaust] || [];
+  const avg = new THREE.Vector3();
+  for (const { obj, radius } of list) {
+    const m = new THREE.Mesh(flameGeo, flameMat);
+    m.userData.fx = true; m.userData.r = radius; m.visible = false; m.renderOrder = 3;
+    const core = new THREE.Mesh(flameGeo, flameMat); core.scale.set(0.55, 0.55, 0.6); core.userData.fx = true; m.add(core);
+    obj.add(m); flameObjs.push(m);
+    avg.add(obj.getWorldPosition(new THREE.Vector3()));
+  }
+  if (list.length) { avg.divideScalar(list.length); car.root.add(popLight); popLight.position.copy(car.root.worldToLocal(avg)); popLight.position.z += 0.25; }
+}
+
+audio.onPop = (big, ms) => {
+  if (!build.fx.flames) return;
+  flameUntil = performance.now() + (ms || (big ? 150 : 90));
+  for (const m of flameObjs) {
+    const r = m.userData.r * (big ? 1.5 : 1.1);
+    m.scale.set(r * (0.9 + Math.random() * 0.3), r * (0.9 + Math.random() * 0.3), (big ? 0.42 : 0.24) * (0.8 + Math.random() * 0.4));
+    m.visible = true;
+  }
+  popLight.intensity = big ? 6 : 3;
+  requestRender();
+};
+
+// ------------------------------------------------------------------ contact shadow
+const shadow = (() => {
+  const c = document.createElement('canvas'); c.width = 128; c.height = 256;
+  const g = c.getContext('2d');
+  g.save(); g.translate(64, 128); g.scale(1, 2);
+  const gr = g.createRadialGradient(0, 0, 8, 0, 0, 62);
+  gr.addColorStop(0, 'rgba(0,0,0,0.78)'); gr.addColorStop(0.6, 'rgba(0,0,0,0.5)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = gr; g.fillRect(-64, -64, 128, 128); g.restore();
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(2.5, 5.0), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, toneMapped: false }));
+  m.rotation.x = -Math.PI / 2; m.position.y = 0.006; m.renderOrder = 1;
+  return m;
+})();
+scene.add(shadow);
+
+// ------------------------------------------------------------------ apply build
+function applyBuild(full = true) {
+  for (const [slot, code] of Object.entries(build.parts)) car.select(slot, code);
+  car.applyPaint(build.paint);
+  car.applyWheels(build.wheels);
+  car.applyCabin(build.cabin);
+  car.setPlate('front', build.plates.front);
+  car.setPlate('rear', build.plates.rear);
+  car.setLights(!!build.fx.lights);
+  audio.setRasp(build.fx.rasp); audio.turbo = build.fx.turbo; audio.pops = build.fx.pops;
+  if (full) {
+    decals.clear();
+    tween = null;
+    for (const d of build.decals) { if (d.seed) { snapDecal(d); delete d.seed; } decals.set(d); }
+    if (backdrops.id !== build.scene) backdrops.set(build.scene);
+    $('#buildNameText').textContent = build.name;
+  }
+  setupFlames();
+  requestRender();
+}
+
+function snapDecal(d) {
+  const pivot = car.framePivot(d.panel);
+  car.root.updateMatrixWorld(true);
+  const p = V3(d.p).applyMatrix4(pivot.matrixWorld);
+  const n = V3(d.n).transformDirection(pivot.matrixWorld);
+  ray.set(p.clone().addScaledVector(n, 0.6), n.clone().negate());
+  ray.far = 1.5;
+  const hit = ray.intersectObjects(car.meshesWith('paint_' + d.panel), false)[0];
+  ray.far = Infinity;
+  if (!hit) return false;
+  let nw = hit.face.normal.clone().transformDirection(hit.object.matrixWorld);
+  if (nw.dot(n) < 0) nw.negate();
+  Object.assign(d, hitToLocal(car, d.panel, hit.point, nw));
+  return true;
+}
+
+let saveTimer = 0;
+function commit(applyAll = true) {
+  if (applyAll) applyBuild(false);
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => garage.save(build), 350);
+  requestRender();
+}
+
+// ------------------------------------------------------------------ UI helpers
+function h(tag, attrs = {}, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (k === 'class') el.className = v;
+    else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else if (k === 'html') el.innerHTML = v;
+    else if (v === true) el.setAttribute(k, '');
+    else if (v !== false && v != null) el.setAttribute(k, v);
+  }
+  for (const c of kids.flat()) if (c != null && c !== false) el.append(c.nodeType ? c : document.createTextNode(c));
+  return el;
+}
+const secLabel = (txt, extra) => h('div', { class: 'sec-label' }, txt, extra ? h('b', {}, extra) : null, h('span', { class: 'grow' }));
+
+let toastT = 0;
+function toast(msg) {
+  const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 1800);
+}
+
+function swatchRow(colors, current, onPick) {
+  const row = h('div', { class: 'swatches' });
+  for (const c of colors) row.append(h('button', { class: 'sw' + (c.toLowerCase() === (current || '').toLowerCase() ? ' on' : ''), style: `background:${c}`, 'aria-label': c, onclick: () => onPick(c) }));
+  const custom = h('label', { class: 'sw custom', 'aria-label': 'Custom colour' }, h('input', { type: 'color', value: current || '#ff842b', oninput: (e) => onPick(e.target.value, true), onchange: (e) => onPick(e.target.value) }));
+  row.append(custom);
+  return row;
+}
+
+function slider(label, min, max, step, value, fmt, onInput) {
+  const out = h('output', {}, fmt(value));
+  const inp = h('input', { type: 'range', min, max, step, value, oninput: (e) => { const v = +e.target.value; out.textContent = fmt(v); onInput(v); } });
+  return h('div', { class: 'row' }, h('label', {}, label), inp, out);
+}
+
+const INTENSITY = {
+  fbumper: [1, 3, 5, 4, 6, 8, 3, 6, 7, 10], splitter: [1, 3, 4, 6, 7, 2, 7, 9, 5, 10], grille: [1, 4, 3, 4, 2, 5, 4, 6, 5, 3],
+  bonnet: [1, 3, 5, 4, 6, 7, 7, 8, 8, 10], arches: [1, 3, 8, 6, 7, 9, 4, 9, 5, 10], skirts: [1, 3, 4, 5, 5, 6, 4, 6, 10, 7],
+  rbumper: [1, 3, 6, 5, 7, 3, 9, 4, 10, 6], exhaust: [1, 3, 4, 6, 4, 5, 7, 9, 10, 8], spoiler: [1, 3, 4, 6, 8, 9, 9, 6, 10, 5],
+  alloy: [1, 2, 3, 4, 6, 5, 8, 6, 7, 7],
+};
+
+function meter(level) {
+  const m = h('div', { class: 'meter' });
+  for (let i = 1; i <= 10; i++) m.append(h('i', { class: i <= level ? 'f' : '', style: `height:${30 + i * 7}%` }));
+  return m;
+}
+
+// ------------------------------------------------------------------ panels
+function renderPanel() {
+  const P = $('#panel');
+  P.replaceChildren();
+  document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === tab));
+  ({ parts: panelParts, paint: panelPaint, decals: panelDecals, cabin: panelCabin, plates: panelPlates, sound: panelSound, scene: panelScene })[tab](P);
+}
+
+function panelParts(P) {
+  const chips = h('div', { class: 'hscroll' });
+  for (const [slot, name] of SLOTS) {
+    const n = (car.labels[slot] || []).length;
+    chips.append(h('button', { class: 'chip' + (slot === activeSlot ? ' on' : ''), onclick: () => { activeSlot = slot; frame(slot); renderPanel(); } }, name, h('span', { class: 'n' }, String(n))));
+  }
+  P.append(chips);
+  const opts = car.labels[activeSlot] || [];
+  const cur = build.parts[activeSlot];
+  const idx = opts.findIndex((o) => o.code === cur);
+  P.append(secLabel(SLOTS.find((s) => s[0] === activeSlot)[1].toUpperCase(), `${String(idx + 1).padStart(2, '0')} / ${opts.length}`));
+  const row = h('div', { class: 'hscroll' });
+  opts.forEach((o, i) => {
+    const lvl = (INTENSITY[activeSlot] || [])[i] || i + 1;
+    const card = h('button', {
+      class: 'opt' + (o.code === cur ? ' on' : ''),
+      onclick: () => { build.parts[activeSlot] = o.code; car.select(activeSlot, o.code); afterPartChange(activeSlot); frame(activeSlot); commit(false); renderPanel(); },
+    }, h('div', { class: 'no' }, h('span', {}, String(i + 1).padStart(2, '0')), h('span', {}, o.code.toUpperCase())), h('div', { class: 'nm' }, o.label), meter(lvl), h('div', { class: 'meter-cap' }, h('span', {}, 'OEM'), h('span', {}, 'EXTREME')));
+    row.append(card);
+  });
+  P.append(row);
+  requestAnimationFrame(() => { const on = row.querySelector('.on'); if (on) row.scrollLeft = Math.max(0, on.offsetLeft - 20); });
+  if (activeSlot === 'alloy') {
+    P.append(secLabel('WHEEL FINISH'));
+    const W = build.wheels;
+    P.append(swatchRow(['#B9BCC1', '#4A4D52', '#111214', '#E8E6E1', '#D4AF37', '#8C6A3F', '#FF842B', '#2F7DE1', '#C8102E'], W.color, (c) => { W.color = c; car.applyWheels(W); commit(false); }));
+    const seg = h('div', { class: 'seg', style: 'margin-top:10px' });
+    for (const [f, n] of [['metallic', 'Metallic'], ['painted', 'Gloss'], ['satin', 'Satin'], ['matte', 'Matte'], ['polished', 'Polished']]) seg.append(h('button', { class: W.finish === f ? 'on' : '', onclick: () => { W.finish = f; car.applyWheels(W); commit(false); renderPanel(); } }, n));
+    P.append(seg);
+    const lip = h('div', { class: 'seg', style: 'margin-top:8px' });
+    for (const [f, n] of [['polished', 'Polished lip'], ['match', 'Matching lip']]) lip.append(h('button', { class: W.lip === f ? 'on' : '', onclick: () => { W.lip = f; car.applyWheels(W); commit(false); renderPanel(); } }, n));
+    P.append(lip);
+    P.append(secLabel('BRAKE CALIPERS'));
+    P.append(swatchRow(['#FF842B', '#C8102E', '#FFD400', '#2F7DE1', '#9ACD32', '#111214', '#E8E6E1'], W.caliper, (c) => { W.caliper = c; car.applyWheels(W); commit(false); }));
+  }
+  const ride = h('p', { class: 'note' }, 'Every option is a separately modelled part. Doors, bonnet and boot still open with every combination.');
+  P.append(ride);
+}
+
+function afterPartChange(slot) {
+  if (slot === 'exhaust') setupFlames();
+  if (PANEL_KEYS.includes(slot)) decals.rebuildPanel(slot);
+  if (slot === 'arches') requestRender();
+}
+
+function panelPaint(P) {
+  const paint = build.paint;
+  const seg = h('div', { class: 'seg' },
+    h('button', { class: paint.mode === 'all' ? 'on' : '', onclick: () => { paint.mode = 'all'; commit(); renderPanel(); } }, 'Whole car'),
+    h('button', { class: paint.mode === 'panels' ? 'on' : '', onclick: () => {
+      paint.mode = 'panels';
+      for (const k of PANEL_KEYS) if (!paint.panels[k]) paint.panels[k] = { ...paint.all };
+      commit(); renderPanel(); toast('Tap a panel on the car, or pick one below');
+    } }, 'Each panel'));
+  P.append(seg);
+  let target;
+  if (paint.mode === 'panels') {
+    const chips = h('div', { class: 'hscroll', style: 'margin-top:10px' });
+    for (const [k, n] of PANELS) chips.append(h('button', { class: 'chip' + (k === paintPanel ? ' on' : ''), onclick: () => { paintPanel = k; frame(PANEL_VIEW[k], SIDE_LOCKED[k]); renderPanel(); } }, h('span', { class: 'sw', style: `width:14px;height:14px;border-width:1px;background:${(paint.panels[k] || paint.all).color}` }), n));
+    P.append(chips);
+    target = paint.panels[paintPanel] || (paint.panels[paintPanel] = { ...paint.all });
+    P.append(secLabel(PANELS.find((p) => p[0] === paintPanel)[1].toUpperCase(), FINISHES.find((f) => f[0] === target.finish)[1].toUpperCase()));
+  } else {
+    target = paint.all;
+    P.append(secLabel('ALL BODY PANELS', FINISHES.find((f) => f[0] === target.finish)[1].toUpperCase()));
+  }
+  P.append(swatchRow(PAINT_SWATCHES, target.color, (c, live) => { target.color = c; car.applyPaint(paint); requestRender(); if (!live) { commit(false); renderPanel(); } }));
+  P.append(secLabel('FINISH'));
+  const fin = h('div', { class: 'hscroll' });
+  for (const [f, n] of FINISHES) fin.append(h('button', { class: 'chip' + (target.finish === f ? ' on' : ''), onclick: () => { target.finish = f; car.applyPaint(paint); commit(false); renderPanel(); } }, n));
+  P.append(fin);
+  if (paint.mode === 'panels') {
+    P.append(h('div', { class: 'row' }, h('button', { class: 'btn small', onclick: () => { for (const k of PANEL_KEYS) paint.panels[k] = { ...target }; commit(); renderPanel(); toast('Copied to every panel'); } }, 'Copy to all panels')));
+  }
+}
+
+function newDecal(kind) {
+  const d = { id: uid(), kind, text: kind === 'text' ? 'CHARLIE' : kind === 'roundel' ? '7' : '', font: 'Unbounded', color: kind === 'text' ? '#FFFFFF' : '#111214', outline: null, panel: 'door_r', p: [0.05, -0.12, 0.7], n: [1, 0, 0], size: kind === 'stripes' ? 1.2 : kind === 'text' ? 0.7 : 0.4, rot: 0 };
+  // Place it where the camera is looking, if that is a paint panel
+  const r = canvas.getBoundingClientRect();
+  const hit = pick(r.left + r.width / 2, r.top + r.height * 0.4, (o) => o.material.name.startsWith('paint_') && o.material.name !== 'paint_mirrors');
+  if (hit) { d.panel = hit.object.material.name.slice(6); Object.assign(d, hitToLocal(car, d.panel, hit.point, hitNormal(hit))); }
+  else { if (camera.position.x < 0) { d.panel = 'door_l'; d.p = [-0.05, -0.12, 0.7]; d.n = [-1, 0, 0]; } snapDecal(d); }
+  build.decals.push(d);
+  selDecal = d.id;
+  decals.set(d); commit(false); renderPanel();
+  toast('Drag on the panel to move it');
+}
+
+function nudge(d, dx, dy) {
+  // move along the surface in pivot-local tangent axes, then snap back onto the panel
+  const n = V3(d.n);
+  const up = Math.abs(n.y) > 0.8 ? new THREE.Vector3(0, 0, -1) : new THREE.Vector3(0, 1, 0);
+  const right = new THREE.Vector3().crossVectors(up, n).normalize();
+  const vup = new THREE.Vector3().crossVectors(n, right).normalize();
+  const p = V3(d.p).addScaledVector(right, dx).addScaledVector(vup, dy);
+  const old = { p: d.p, n: d.n };
+  d.p = p.toArray();
+  if (!snapDecal(d)) Object.assign(d, old);
+  decals.set(d); commit(false);
+}
+
+function panelDecals(P) {
+  P.append(secLabel('ADD A DECAL'));
+  const add = h('div', { class: 'hscroll' });
+  for (const [k, n] of SHAPES) add.append(h('button', { class: 'chip', onclick: () => newDecal(k) }, '+ ' + n));
+  P.append(add);
+  if (!build.decals.length) { P.append(h('p', { class: 'note' }, 'Add text or a shape, then drag it around on the panel. Decals stick to the car, open with the doors and show up in photos.')); return; }
+  P.append(secLabel('ON THE CAR', String(build.decals.length)));
+  const list = h('div', { class: 'decal-list' });
+  for (const d of build.decals) {
+    const name = d.kind === 'text' ? `“${d.text}”` : SHAPES.find((s) => s[0] === d.kind)[1];
+    list.append(h('button', { class: 'decal-item' + (d.id === selDecal ? ' on' : ''), onclick: () => { selDecal = d.id === selDecal ? null : d.id; renderPanel(); } },
+      h('span', { class: 'dot', style: `background:${d.color}` }), name, h('span', { class: 'meta' }, PANELS.find((p) => p[0] === d.panel)?.[1] || d.panel)));
+  }
+  P.append(list);
+  const d = build.decals.find((x) => x.id === selDecal);
+  if (!d) { P.append(h('p', { class: 'note' }, 'Select a decal to edit, move or delete it.')); return; }
+  P.append(secLabel('EDIT', (PANELS.find((p) => p[0] === d.panel)?.[1] || '').toUpperCase()));
+  if (d.kind === 'text' || d.kind === 'roundel') {
+    P.append(h('div', { class: 'row' }, h('input', { class: 'text-in', value: d.text, maxlength: d.kind === 'roundel' ? 3 : 24, 'aria-label': 'Decal text', oninput: (e) => { d.text = e.target.value; decals.set(d); commit(false); } })));
+  }
+  if (d.kind === 'text') {
+    const fs = h('div', { class: 'seg' });
+    for (const [f, n] of DECAL_FONTS) fs.append(h('button', { class: d.font === f ? 'on' : '', onclick: () => { d.font = f; decals.set(d); commit(false); renderPanel(); } }, n));
+    P.append(fs);
+  }
+  P.append(h('div', { style: 'height:8px' }));
+  P.append(swatchRow(['#FFFFFF', '#111214', '#FF842B', '#C8102E', '#FFD400', '#2F7DE1', '#9ACD32', '#FF5FA2', '#B5A27A', '#8C9096'], d.color, (c, live) => { d.color = c; decals.set(d); if (!live) { commit(false); renderPanel(); } }));
+  if (d.kind === 'text') P.append(h('div', { class: 'row' }, h('button', { class: 'btn small' + (d.outline ? ' on' : ''), onclick: () => { d.outline = d.outline ? null : (d.color.toLowerCase() === '#111214' ? '#FFFFFF' : '#111214'); decals.set(d); commit(false); renderPanel(); } }, d.outline ? 'Outline on' : 'Add outline')));
+  P.append(slider('Size', 0.05, 1.8, 0.01, d.size, (v) => `${Math.round(v * 100)}cm`, (v) => { d.size = v; scheduleDecal(d); commit(false); }));
+  P.append(slider('Rotate', -180, 180, 1, d.rot, (v) => `${v}°`, (v) => { d.rot = v; scheduleDecal(d); commit(false); }));
+  const S = 0.02;
+  P.append(h('div', { class: 'row' },
+    h('div', { class: 'pad' },
+      h('span'), h('button', { 'aria-label': 'Move up', onclick: () => nudge(d, 0, S) }, '↑'), h('span'),
+      h('button', { 'aria-label': 'Move left', onclick: () => nudge(d, -S, 0) }, '←'), h('button', { 'aria-label': 'Flip', onclick: () => { d.flip = !d.flip; decals.set(d); commit(false); } }, '⇋'), h('button', { 'aria-label': 'Move right', onclick: () => nudge(d, S, 0) }, '→'),
+      h('span'), h('button', { 'aria-label': 'Move down', onclick: () => nudge(d, 0, -S) }, '↓'), h('span')),
+    h('div', { style: 'display:flex;flex-direction:column;gap:8px;flex:1' },
+      h('button', { class: 'btn small' + (decalMove ? ' on' : ''), onclick: () => { decalMove = !decalMove; renderPanel(); } }, decalMove ? 'Drag to move: on' : 'Drag to move: off'),
+      h('button', { class: 'btn small', onclick: () => { const c = { ...JSON.parse(JSON.stringify(d)), id: uid() }; build.decals.push(c); selDecal = c.id; decals.set(c); commit(false); renderPanel(); } }, 'Duplicate'),
+      h('button', { class: 'btn small', onclick: () => { build.decals = build.decals.filter((x) => x.id !== d.id); decals.remove(d.id); selDecal = null; commit(false); renderPanel(); requestRender(); } }, 'Delete'))));
+  P.append(h('p', { class: 'note' }, 'Tap any painted panel to move this decal onto it.'));
+}
+
+function panelCabin(P) {
+  const C = build.cabin;
+  P.append(secLabel('WINDOW TINT', `${Math.round(C.tint * 100)}%`));
+  P.append(slider('Tint', 0, 1, 0.01, C.tint, (v) => (v < 0.15 ? 'Clear' : v > 0.85 ? 'Limo' : `${Math.round(v * 100)}%`), (v) => { C.tint = v; car.applyCabin(C); commit(false); }));
+  const pal = ['#232427', '#111214', '#5A3A24', '#B5835A', '#E2D6C2', '#7A1020', '#C8102E', '#FF842B', '#1E3A6B', '#FF5FA2', '#2F5E3A'];
+  P.append(secLabel('SEATS'));
+  P.append(swatchRow(pal, C.main, (c, live) => { C.main = c; car.applyCabin(C); requestRender(); if (!live) { commit(false); renderPanel(); } }));
+  P.append(secLabel('DASH & TRIM'));
+  P.append(swatchRow(pal, C.trim, (c, live) => { C.trim = c; car.applyCabin(C); requestRender(); if (!live) { commit(false); renderPanel(); } }));
+  P.append(secLabel('STITCHING & INSERTS'));
+  P.append(swatchRow(['#FF842B', '#C8102E', '#FFD400', '#2F7DE1', '#E8E6E1', '#111214', '#9ACD32', '#FF5FA2'], C.accent, (c, live) => { C.accent = c; car.applyCabin(C); requestRender(); if (!live) { commit(false); renderPanel(); } }));
+  P.append(secLabel('LIGHTS'));
+  P.append(h('div', { class: 'row' }, h('button', { class: 'btn small' + (build.fx.lights ? ' on' : ''), onclick: () => { build.fx.lights = !build.fx.lights; car.setLights(build.fx.lights); commit(false); renderPanel(); } }, build.fx.lights ? 'Headlights on' : 'Headlights off'),
+    h('button', { class: 'btn small', onclick: () => { car.setHinge('door_r', true); syncHingeButtons(); frame('cabin', 1); } }, 'Look inside')));
+}
+
+function panelPlates(P) {
+  const clean = (v) => v.toUpperCase().replace(/[^A-Z0-9 ]/g, '').slice(0, 8);
+  P.append(secLabel('FRONT PLATE'));
+  P.append(h('div', { class: 'row' }, h('input', { class: 'text-in', value: build.plates.front, maxlength: 8, autocapitalize: 'characters', 'aria-label': 'Front plate text', onfocus: () => frame('plate_front', 1), oninput: (e) => { const v = clean(e.target.value); if (v !== e.target.value) e.target.value = v; build.plates.front = v; car.setPlate('front', v); commit(false); } })));
+  P.append(secLabel('REAR PLATE'));
+  P.append(h('div', { class: 'row' }, h('input', { class: 'text-in', value: build.plates.rear, maxlength: 8, autocapitalize: 'characters', 'aria-label': 'Rear plate text', onfocus: () => frame('plate_rear', 1), oninput: (e) => { const v = clean(e.target.value); if (v !== e.target.value) e.target.value = v; build.plates.rear = v; car.setPlate('rear', v); commit(false); } })));
+  P.append(h('div', { class: 'row' }, h('button', { class: 'btn small', onclick: () => { build.plates.rear = build.plates.front; car.setPlate('rear', build.plates.rear); commit(false); renderPanel(); } }, 'Match rear to front')));
+  P.append(h('p', { class: 'note' }, 'Up to 8 letters and numbers. Show plates only: not for road use.'));
+}
+
+let revBtn = null;
+function panelSound(P) {
+  const fx = build.fx;
+  P.append(h('div', { class: 'row' },
+    h('button', { class: 'btn' + (audio.running ? ' on' : ''), onclick: async () => { if (audio.running) audio.stop(); else { await audio.start(); } renderPanel(); requestRender(); } }, audio.running ? 'Engine off' : 'Start engine'),
+    h('button', { class: 'btn', onclick: () => { if (!audio.running) toast('Start the engine first'); else audio.blip(); } }, 'Blip')));
+  const tacho = h('div', { class: 'tacho' }, h('div', { class: 'bar' }, h('i', { id: 'tachoBar' })), h('output', { id: 'tachoOut' }, audio.running ? `${Math.round(audio.rpm)} rpm` : 'OFF'));
+  P.append(tacho);
+  revBtn = h('button', { class: 'hold-btn', 'aria-label': 'Hold to rev' }, 'HOLD TO REV');
+  const press = async (e) => { e.preventDefault(); if (!audio.running) await audio.start(); audio.throttle(true); revBtn.classList.add('held'); renderPanelSoundState(); };
+  const release = () => { audio.throttle(false); revBtn.classList.remove('held'); };
+  revBtn.addEventListener('pointerdown', press);
+  revBtn.addEventListener('pointerup', release); revBtn.addEventListener('pointercancel', release); revBtn.addEventListener('pointerleave', release);
+  P.append(h('div', { class: 'row' }, revBtn));
+  P.append(h('div', { class: 'grid2' },
+    h('button', { class: 'btn', onclick: () => audio.flutterNow() }, 'Turbo flutter'),
+    h('button', { class: 'btn', onclick: () => audio.popsNow() }, 'Pops & bangs')));
+  P.append(secLabel('EXHAUST NOTE'));
+  P.append(slider('Rasp', 0, 1, 0.01, fx.rasp, (v) => (v < 0.2 ? 'OEM' : v > 0.8 ? 'Loud' : `${Math.round(v * 100)}%`), (v) => { fx.rasp = v; audio.setRasp(v); commit(false); }));
+  const tog = (k, on, off) => h('button', { class: 'btn small' + (fx[k] ? ' on' : ''), onclick: () => { fx[k] = !fx[k]; audio.turbo = fx.turbo; audio.pops = fx.pops; commit(false); renderPanel(); } }, fx[k] ? on : off);
+  P.append(h('div', { class: 'row', style: 'flex-wrap:wrap' }, tog('turbo', 'Turbo on', 'Turbo off'), tog('pops', 'Overrun pops on', 'Overrun pops off'), tog('flames', 'Flames on', 'Flames off')));
+  P.append(h('p', { class: 'note' }, 'Stationary preview only. On iPhone, sound follows the silent switch: turn it off if you hear nothing.'));
+}
+function renderPanelSoundState() { /* tacho is updated from audio.onRpm */ }
+audio.onRpm = (rpm) => {
+  const bar = document.getElementById('tachoBar'), out = document.getElementById('tachoOut');
+  if (bar) bar.style.width = `${Math.min(100, rpm / 7500 * 100)}%`;
+  if (out) out.textContent = rpm ? `${Math.round(rpm / 10) * 10} rpm` : 'OFF';
+};
+
+function panelScene(P) {
+  P.append(secLabel('BACKDROP'));
+  const g = h('div', { class: 'grid2' });
+  for (const s of SCENES) {
+    g.append(h('button', { class: 'scene-card' + (build.scene === s.id ? ' on' : ''), disabled: !s.ready, onclick: () => { if (!s.ready) return; build.scene = s.id; backdrops.set(s.id); frame(overviewKey()); commit(false); renderPanel(); requestRender(); } }, h('b', {}, s.name), h('span', {}, s.note)));
+  }
+  P.append(g);
+}
+
+// ------------------------------------------------------------------ tabs, top bar, quick controls
+document.querySelectorAll('#tabs button').forEach((b) => b.addEventListener('click', () => {
+  tab = b.dataset.tab;
+  if (tab !== 'decals') { dragging = null; controls.enabled = true; }
+  const view = { parts: activeSlot, paint: build.paint.mode === 'panels' ? PANEL_VIEW[paintPanel] : overviewKey(), decals: null, cabin: 'cabin', plates: 'plate_rear', sound: 'exhaust', scene: overviewKey() }[tab];
+  if (view) frame(view, tab === 'cabin' || tab === 'plates' ? 1 : undefined);
+  renderPanel();
+}));
+
+function syncHingeButtons() {
+  document.querySelectorAll('[data-hinge]').forEach((b) => b.classList.toggle('on', car.hinge[b.dataset.hinge]?.target > 0.5));
+}
+document.querySelectorAll('[data-hinge]').forEach((b) => b.addEventListener('click', () => {
+  car.toggleHinge(b.dataset.hinge); syncHingeButtons(); requestRender();
+}));
+$('#btnUnder').addEventListener('click', () => frame('under'));
+$('#btnReset').addEventListener('click', () => frame(overviewKey()));
+
+const muteBtn = $('#btnMute');
+const syncMute = () => { muteBtn.classList.toggle('muted', audio.muted); muteBtn.setAttribute('aria-label', audio.muted ? 'Unmute sound' : 'Mute sound'); };
+muteBtn.addEventListener('click', () => { audio.setMuted(!audio.muted); syncMute(); toast(audio.muted ? 'Sound muted' : 'Sound on'); });
+syncMute();
+document.addEventListener('visibilitychange', () => { if (document.hidden && audio.running) { audio.stop(); if (tab === 'sound') renderPanel(); } });
+
+// ------------------------------------------------------------------ photo mode
+const photoUI = $('#photoUI');
+function enterPhoto() {
+  document.body.classList.add('photo');
+  photoUI.hidden = false; photoUI.classList.remove('min');
+  controls.minDistance = 0.8; controls.maxPolarAngle = Math.PI * 0.66;
+  camera.fov = 36; $('#photoLens').value = 40; $('#photoLensOut').textContent = '40mm';
+  resize();
+}
+function exitPhoto() {
+  document.body.classList.remove('photo');
+  photoUI.hidden = true;
+  controls.minDistance = 1.2; controls.maxPolarAngle = Math.PI * 0.64;
+  resize();
+}
+$('#btnPhoto').addEventListener('click', enterPhoto);
+$('#photoExit').addEventListener('click', exitPhoto);
+$('#photoHide').addEventListener('click', () => photoUI.classList.toggle('min'));
+$('#photoLens').addEventListener('input', (e) => {
+  const f = +e.target.value;
+  camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(24 / (2 * f)));
+  camera.updateProjectionMatrix(); $('#photoLensOut').textContent = `${f}mm`; requestRender();
+});
+
+let lastPhoto = null;
+function capture(longEdge = 2400) {
+  const w = window.innerWidth, hgt = window.innerHeight;
+  const scale = Math.min(longEdge / Math.max(w, hgt), 3);
+  const prev = renderer.getPixelRatio();
+  renderer.setPixelRatio(scale);
+  renderer.setSize(w, hgt, false);
+  renderer.render(scene, camera);
+  return new Promise((res) => renderer.domElement.toBlob((b) => {
+    renderer.setPixelRatio(prev); renderer.setSize(w, hgt, false); requestRender();
+    res(b);
+  }, 'image/png'));
+}
+$('#photoShutter').addEventListener('click', async () => {
+  const blob = await capture();
+  if (!blob) { toast('Could not capture the image'); return; }
+  const name = `charcars-${(build.name || 'build').toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${Date.now().toString(36)}.png`;
+  lastPhoto = new File([blob], name, { type: 'image/png' });
+  const url = URL.createObjectURL(blob);
+  $('#photoImg').src = url;
+  const dl = $('#photoDownload'); dl.href = url; dl.download = name;
+  const canShare = !!(navigator.canShare && navigator.canShare({ files: [lastPhoto] }));
+  $('#photoShare').hidden = !canShare;
+  $('#photoHint').textContent = canShare ? 'Share sends it to Photos, Messages and more. You can also press and hold the picture.' : 'Use Save image, or press and hold the picture to save it.';
+  $('#photoResult').hidden = false;
+});
+$('#photoShare').addEventListener('click', async () => {
+  try { await navigator.share({ files: [lastPhoto], title: 'CharCars', text: build.name }); }
+  catch (e) { if (e.name !== 'AbortError') toast('Sharing is not available here: use Save image'); }
+});
+$('#photoClose').addEventListener('click', () => { $('#photoResult').hidden = true; });
+
+// ------------------------------------------------------------------ garage library
+function thumb() {
+  renderer.render(scene, camera);
+  const src = renderer.domElement;
+  const c = document.createElement('canvas'); c.width = 192; c.height = 120;
+  const g = c.getContext('2d');
+  const sa = src.width / src.height, ta = 192 / 120;
+  let sw = src.width, sh = src.height, sx = 0, sy = 0;
+  if (sa > ta) { sw = sh * ta; sx = (src.width - sw) / 2; } else { sh = sw / ta; sy = (src.height - sh) * 0.3; }
+  g.drawImage(src, sx, sy, sw, sh, 0, 0, 192, 120);
+  return c.toDataURL('image/jpeg', 0.72);
+}
+
+function saveNow() { clearTimeout(saveTimer); build.thumb = thumb(); garage.save(build); }
+
+function openBuild(id) {
+  saveNow();
+  build = garage.open(id);
+  selDecal = null;
+  applyBuild(true);
+  renderPanel();
+}
+
+function renderLibrary() {
+  const L = $('#libList'); L.replaceChildren();
+  for (const b of garage.builds) {
+    const nameEl = h('div', { class: 'nm' }, b.name);
+    const li = h('li', { class: 'lib-item' + (b.id === build.id ? ' cur' : '') },
+      b.thumb ? h('img', { src: b.thumb, alt: '' }) : h('div', { class: 'thumb' }),
+      h('div', {}, nameEl, h('div', { class: 'dt' }, (b.id === build.id ? 'Open now · ' : '') + new Date(b.updated).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })),
+        h('div', { class: 'acts' },
+          b.id !== build.id ? h('button', { class: 'btn small primary', onclick: () => { openBuild(b.id); closeLibrary(); toast(`Opened ${b.name}`); } }, 'Open') : null,
+          h('button', { class: 'btn small', onclick: () => { if (b.id === build.id) saveNow(); const c = garage.duplicate(b.id); build = c; applyBuild(true); renderPanel(); renderLibrary(); toast('Duplicated'); } }, 'Duplicate'),
+          h('button', { class: 'btn small', onclick: () => renameInline(b, nameEl) }, 'Rename'),
+          h('button', { class: 'btn small ghost', onclick: () => { if (!confirm(`Delete “${b.name}”?`)) return; const wasCur = b.id === build.id; garage.remove(b.id); if (wasCur) { build = garage.current; applyBuild(true); renderPanel(); } renderLibrary(); } }, 'Delete'))));
+    L.append(li);
+  }
+}
+function renameInline(b, el) {
+  const inp = h('input', { class: 'text-in', value: b.name, maxlength: 32, 'aria-label': 'Build name' });
+  const done = () => {
+    const v = inp.value.trim() || b.name;
+    b.name = v; if (b.id === build.id) { build.name = v; $('#buildNameText').textContent = v; }
+    garage.save(b); renderLibrary();
+  };
+  inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') inp.blur(); });
+  inp.addEventListener('blur', done);
+  el.replaceWith(inp); inp.focus(); inp.select();
+}
+function openLibrary() { saveNow(); renderLibrary(); $('#library').hidden = false; }
+function closeLibrary() { $('#library').hidden = true; }
+$('#buildName').addEventListener('click', openLibrary);
+$('#libClose').addEventListener('click', closeLibrary);
+$('#library').addEventListener('click', (e) => { if (e.target.id === 'library') closeLibrary(); });
+$('#libNew').addEventListener('click', () => { saveNow(); build = garage.create(`Build ${garage.builds.length + 1}`); applyBuild(true); renderPanel(); renderLibrary(); toast('New stock build'); });
+$('#libDup').addEventListener('click', () => { saveNow(); build = garage.duplicate(build.id); applyBuild(true); renderPanel(); renderLibrary(); toast('Duplicated'); });
+window.addEventListener('pagehide', () => { try { garage.save(build); } catch (e) { /* ignore */ } });
+
+// ------------------------------------------------------------------ loop
+const clock = new THREE.Clock();
+function loop() {
+  requestAnimationFrame(loop);
+  const dt = Math.min(clock.getDelta(), 0.05);
+  let anim = stepTween(dt);
+  if (car.root) {
+    if (car.update(dt)) { anim = true; syncHingeButtons(); }
+    if (audio.running) {
+      const t = performance.now() / 1000, fire = audio.rpm / 30;
+      car.root.position.y = Math.sin(t * fire * 0.5) * 0.0007 * (1 + audio.rpm / 4000);
+      car.root.rotation.z = Math.sin(t * 9.1) * 0.0012 * (audio.rpm / 7000);
+      anim = true;
+    } else if (car.root.position.y !== 0) { car.root.position.y = 0; car.root.rotation.z = 0; anim = true; }
+    if (flameUntil) {
+      if (performance.now() > flameUntil) { flameUntil = 0; flameObjs.forEach((m) => { m.visible = false; }); popLight.intensity = 0; }
+      else flameObjs.forEach((m) => { m.scale.z *= 0.96 + Math.random() * 0.1; });
+      anim = true;
+    }
+  }
+  if (controls.update()) anim = true;
+  if (anim || dirty) { renderer.render(scene, camera); dirty = false; }
+}
+
+// ------------------------------------------------------------------ boot
+async function boot() {
+  backdrops.set(build.scene || 'workshop');
+  resize();
+  loop();
+  try {
+    // fetch + decode while the splash plays, but keep shader compilation until it has finished
+    await Promise.all([car.load('assets/charcars.glb', (p) => { $('#ldPct').textContent = `${Math.round(p * 100)}%`; }), splashDone]);
+  } catch (e) {
+    console.error(e);
+    $('.ld-text').textContent = 'The car could not load. Check your connection and reopen the app.';
+    return;
+  }
+  scene.add(car.root);
+  decals = new DecalManager(car, requestRender);
+  applyBuild(true);
+  renderPanel();
+  resize();
+  frame(overviewKey(), 1, true);
+  $('#loader').classList.add('done');
+  setTimeout(() => { $('#loader').hidden = true; }, 400);
+  window.__charcars = { car, garage, get build() { return build; }, frame, decals, audio, renderer, scene, camera, controls, backdrops, capture, openBuild, applyBuild, PRESETS };
+  document.documentElement.dataset.ready = '1';
+}
+boot();
+
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+}

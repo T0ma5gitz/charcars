@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>CharCars</title>
+<meta name="description" content="CharCars: Charlie's 3D car customisation garage. A Wardstar Games app.">
+<meta name="theme-color" content="#121316">
+<meta name="color-scheme" content="dark">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="CharCars">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="application-name" content="CharCars">
+<meta property="og:title" content="CharCars">
+<meta property="og:description" content="Charlie's 3D car customisation garage.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="icons/icon-512.png">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="icons/icon-512.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+<link rel="preload" href="fonts/unbounded-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/manrope-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/app.css">
+<script type="importmap">
+{ "imports": {
+  "three": "./vendor/three/three.module.min.js",
+  "three/addons/": "./vendor/three/addons/"
+} }
+</script>
+</head>
+<body>
+<div id="stage"><canvas id="view" aria-label="3D garage view"></canvas></div>
+
+<!-- Splash (cold launch only) -->
+<div id="splash" aria-hidden="true">
+  <div class="splash-mark">
+    <svg class="emblem" viewBox="0 0 120 120" aria-hidden="true">
+      <circle cx="60" cy="60" r="44" fill="none" stroke="#FF842B" stroke-width="13" stroke-linecap="round" stroke-dasharray="207 70" transform="rotate(135 60 60)"/>
+      <g stroke="#F4F1EC" stroke-width="3" stroke-linecap="round">
+        <line x1="60" y1="27" x2="60" y2="35"/><line x1="86" y1="38" x2="81" y2="43"/><line x1="34" y1="38" x2="39" y2="43"/><line x1="25" y1="64" x2="33" y2="62"/>
+      </g>
+      <line x1="60" y1="60" x2="88" y2="40" stroke="#F4F1EC" stroke-width="6" stroke-linecap="round"/>
+      <circle cx="60" cy="60" r="8" fill="#F4F1EC"/>
+    </svg>
+    <div class="wordmark big"><span>Char</span><span class="acc">Cars</span></div>
+    <div class="tagline">TUNING STUDIO</div>
+  </div>
+</div>
+
+<!-- Top bar -->
+<header id="topbar" class="ui">
+  <div class="brand"><div class="wordmark small"><span>Char</span><span class="acc">Cars</span></div></div>
+  <button id="buildName" class="pill" aria-label="Open garage library"><span class="pill-label">BUILD</span><span id="buildNameText">Charlie's build</span></button>
+  <div class="top-actions">
+    <button id="btnMute" class="icon-btn" aria-label="Mute sound"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="snd-on" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="snd-off" d="M17 9l5 6M22 9l-5 6"/></svg></button>
+    <button id="btnPhoto" class="icon-btn accent" aria-label="Photo mode"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
+  </div>
+</header>
+
+<!-- Side quick controls -->
+<nav id="quick" class="ui" aria-label="Opening panels and views">
+  <button class="q-btn" data-hinge="door_r" aria-label="Driver door"><svg viewBox="0 0 24 24"><path d="M5 20V9l5-5h9v16z"/><path d="M5 11h14M15 14h2"/></svg><span>R door</span></button>
+  <button class="q-btn" data-hinge="door_l" aria-label="Passenger door"><svg viewBox="0 0 24 24"><path d="M19 20V9l-5-5H5v16z"/><path d="M19 11H5M9 14H7"/></svg><span>L door</span></button>
+  <button class="q-btn" data-hinge="bonnet" aria-label="Bonnet"><svg viewBox="0 0 24 24"><path d="M3 16h18M5 16l3-6 12-3"/><path d="M6 19h12"/></svg><span>Bonnet</span></button>
+  <button class="q-btn" data-hinge="boot" aria-label="Boot"><svg viewBox="0 0 24 24"><path d="M3 16h18M19 16l-3-6L4 7"/><path d="M6 19h12"/></svg><span>Boot</span></button>
+  <div class="q-sep"></div>
+  <button class="q-btn" id="btnUnder" aria-label="Look underneath"><svg viewBox="0 0 24 24"><path d="M3 9h18M6 9l2 6h8l2-6"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/><path d="M12 3v3"/></svg><span>Under</span></button>
+  <button class="q-btn" id="btnReset" aria-label="Reset view"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.5-5.8"/><path d="M4 4v4h4"/></svg><span>View</span></button>
+</nav>
+
+<!-- Bottom sheet -->
+<section id="sheet" class="ui" aria-label="Customise">
+  <div id="tabs" role="tablist">
+    <button role="tab" data-tab="parts" class="on">Parts</button>
+    <button role="tab" data-tab="paint">Paint</button>
+    <button role="tab" data-tab="decals">Decals</button>
+    <button role="tab" data-tab="cabin">Glass &amp; cabin</button>
+    <button role="tab" data-tab="plates">Plates</button>
+    <button role="tab" data-tab="sound">Sound</button>
+    <button role="tab" data-tab="scene">Scene</button>
+  </div>
+  <div id="panel"></div>
+</section>
+
+<!-- Photo mode overlay -->
+<div id="photoUI" hidden>
+  <button id="photoExit" class="icon-btn glass" aria-label="Exit photo mode"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="photo-bottom">
+    <label class="lens"><span>LENS</span><input id="photoLens" type="range" min="18" max="100" step="1" value="40"><output id="photoLensOut">40mm</output></label>
+    <button id="photoShutter" aria-label="Take photo"><span></span></button>
+    <button id="photoHide" class="icon-btn glass" aria-label="Hide photo controls"><svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
+  </div>
+</div>
+<div id="photoResult" hidden>
+  <div class="pr-card">
+    <img id="photoImg" alt="Your CharCars photo">
+    <p class="pr-hint" id="photoHint">Saved. On iPhone you can also press and hold the picture to save it to Photos.</p>
+    <div class="pr-actions">
+      <button id="photoShare" class="btn primary">Share</button>
+      <a id="photoDownload" class="btn" download="charcars.png">Save image</a>
+      <button id="photoClose" class="btn ghost">Done</button>
+    </div>
+  </div>
+</div>
+
+<!-- Garage library -->
+<div id="library" class="modal" hidden>
+  <div class="modal-card">
+    <div class="modal-head"><h2>Garage</h2><button class="icon-btn" id="libClose" aria-label="Close garage"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="lib-actions"><button class="btn primary" id="libNew">New stock build</button><button class="btn" id="libDup">Duplicate current</button></div>
+    <ul id="libList"></ul>
+  </div>
+</div>
+
+<div id="loader" class="ui"><div class="ld-ring"></div><div class="ld-text">Loading the car <span id="ldPct">0%</span></div></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<noscript><p style="color:#fff;padding:2rem">CharCars needs JavaScript and WebGL.</p></noscript>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

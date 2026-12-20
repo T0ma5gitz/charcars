@@ -1,0 +1,7 @@
+tools/node_modules/
+__pycache__/
+*.blend1
+blender/charcars-raw.glb
+test-shots/
+.DS_Store
+dist/

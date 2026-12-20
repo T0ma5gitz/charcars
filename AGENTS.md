@@ -1,0 +1,68 @@
+# CharCars: working rules
+
+CharCars is Charlie's 3D car-customisation garage, a Wardstar Games app (accent `#FF842B`).
+It is a standalone, buildless static web app with its own URL, manifest scope and local save data.
+
+## Hard rules
+- Keep CharCars independent. Do not bundle it into a shared portal, share a manifest scope or
+  storage with the sibling apps, or touch either GTA project.
+- HTTPS hosting only. No accounts, no paid services, no analytics, no third-party requests at runtime
+  (fonts, three.js and the model are all served from this folder).
+- Do not substitute sprites or placeholder models for the Blender car.
+- Bump `CACHE` in `web/sw.js` on every release, or phones keep the old version.
+
+## Layout
+- `web/`: the deployed site and nothing else. `index.html`, `css/`, `js/`, `vendor/three` (r170),
+  `fonts/` (OFL), `icons/`, `assets/charcars.glb`, `manifest.webmanifest`, `sw.js`.
+- `blender/`: the car source.
+  - `build_car.py` rebuilds everything from scratch: body, details, wheels, 9 slots × 10 variants,
+    the automated fitment checks, `charcars.blend` and `charcars-raw.glb`.
+  - `cc_*.py` are its modules.
+  - `fitment.json` holds the shared fitment dimensions for future base cars.
+  - `fitment_report.json` holds the last check run.
+- `tools/`: dev-only. The static server, the Playwright mobile test, the WebKit WebDriver test,
+  icon rendering and `preview.html`.
+- Deploy: `main` holds the whole project; `web/` alone is published to the `gh-pages` branch with
+  `git subtree push --prefix web origin gh-pages` (Pages: branch `gh-pages`, root).
+
+## Rebuilding the car
+Blender runs as the `bpy` 5.x Python module (pip), in a venv at `/opt/bvenv`:
+
+```
+python3 -m venv /opt/bvenv && /opt/bvenv/bin/pip install bpy
+cd tools && npm install && npm run car   # build + checks + meshopt-compress into web/assets
+```
+
+The build must print `fitment checks: N run, 0 failed`. Do not ship a GLB from a run with failures.
+
+## Naming contract (Blender → web)
+- Slots are empties `Slot_<slot>`. Variants are `<slot>__<code>`, with a `label` extra. A variant's
+  extra parts are its children.
+- Slots: `fbumper fb00-09`, `rbumper rb00-09`, `splitter fs00-09`, `grille gr00-09`, `bonnet bn00-09`,
+  `skirts sk00-09`, `arches ar00-09` (with a `track` extra that widens the wheels),
+  `spoiler sp00-09`, `exhaust ex00-09`.
+- Hinges:
+  - `Hinge_Door_L/R` (Blender Z ∓62°)
+  - `Hinge_Bonnet` (X +52°)
+  - `Hinge_Boot` (X −75°)
+  
+  three.js uses the same signs: Blender Z becomes three Y.
+- Wheels: `WheelLib` holds `Tyre`, `BrakeDisc`, `Caliper` and `Alloy__al00-09`, built for the right side.
+  The app clones them into `Wheel_FL/FR/RL/RR` and mirrors the left side.
+- `PlateMount__fbXX` sits under each front bumper. `Flame__exXX_i` empties carry a `radius`.
+- Materials are matched by name (`paint_<panel>`, `trim_*`, `glass`, `lamp_*`, `rim`, …).
+  See `web/js/materials.js`.
+- Box UVs are normalised: 1 UV unit = 5 m. Tiling textures use repeat = tiles-per-metre × 5.
+- Adding a part: model it in the right `cc_var_*.py` function, add a fitment check in
+  `build_car.py`, rebuild, then add its intensity in `INTENSITY` in `web/js/main.js`.
+
+## Testing
+```
+cd tools && node serve.mjs .. 8099 &
+node apptest.mjs ../test-shots [script.mjs]   # Chromium, 390×844, touch; VW/VH env to resize
+# WebKit (WebKitGTK MiniBrowser over WebDriver):
+#   apt-get install webkit2gtk-driver xvfb
+#   Xvfb :99 & DISPLAY=:99 WebKitWebDriver --port=4444 &
+#   DISPLAY=:99 node webkit-test.mjs ../test-shots
+```
+`window.__charcars` exposes the car, garage, framing and capture helpers for tests.

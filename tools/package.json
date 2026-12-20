@@ -1,0 +1,20 @@
+{
+  "name": "charcars-tools",
+  "version": "1.0.0",
+  "description": "Build, compress, serve and test tools for CharCars (not deployed)",
+  "scripts": {
+    "car": "cd .. && /opt/bvenv/bin/python blender/build_car.py && tools/node_modules/.bin/gltf-transform meshopt blender/charcars-raw.glb web/assets/charcars.glb --level medium",
+    "icons": "node icon/render.mjs ../web/icons",
+    "serve": "node serve.mjs .. 8099",
+    "test:mobile": "node apptest.mjs ../test-shots",
+    "test:webkit": "node webkit-test.mjs ../test-shots"
+  },
+  "license": "UNLICENSED",
+  "dependencies": {
+    "@fontsource/manrope": "^5.3.2",
+    "@fontsource/unbounded": "^5.3.1",
+    "@gltf-transform/cli": "^4.5.1",
+    "three": "0.170.0"
+  },
+  "private": true
+}

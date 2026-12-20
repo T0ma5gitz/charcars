@@ -1,0 +1,61 @@
+// WebKit (WebKitGTK MiniBrowser) smoke test over WebDriver: node tools/webkit-test.mjs <outdir> [url]
+// Needs: Xvfb on DISPLAY and WebKitWebDriver listening on :4444
+import fs from 'fs';
+const [out, url = 'http://localhost:8099/web/'] = process.argv.slice(2);
+const W = 'http://127.0.0.1:4444';
+const req = async (method, path, body) => {
+  const r = await fetch(W + path, { method, headers: { 'content-type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+  const j = await r.json(); if (j.value && j.value.error) throw new Error(j.value.error + ': ' + j.value.message); return j.value;
+};
+const s = await req('POST', '/session', { capabilities: { alwaysMatch: { 'webkitgtk:browserOptions': { binary: '/usr/lib/x86_64-linux-gnu/webkit2gtk-4.1/MiniBrowser', args: ['--automation', '--enable-webgl=true'] } } } });
+const sid = s.sessionId; console.log('engine', s.capabilities.browserName, s.capabilities.browserVersion);
+const S = (m, p, b) => req(m, `/session/${sid}${p}`, b);
+const js = (script, args = []) => S('POST', '/execute/sync', { script, args });
+const jsa = (script, args = []) => S('POST', '/execute/async', { script, args });
+const shot = async (name) => fs.writeFileSync(`${out}/${name}.png`, Buffer.from(await S('GET', '/screenshot'), 'base64'));
+try {
+  await S('POST', '/window/rect', { width: 390, height: 844 });
+  await S('POST', '/url', { url });
+  const t0 = Date.now();
+  while (Date.now() - t0 < 180000) { if (await js('return document.documentElement.dataset.ready === "1"')) break; await new Promise((r) => setTimeout(r, 1000)); }
+  console.log('ready', await js('return document.documentElement.dataset.ready'), 'after', Date.now() - t0, 'ms');
+  console.log('ua', await js('return navigator.userAgent'));
+  console.log('webgl', await js('const g=document.createElement("canvas").getContext("webgl2");return g?g.getParameter(g.VERSION)+" / "+(g.getExtension("WEBGL_debug_renderer_info")?g.getParameter(g.getExtension("WEBGL_debug_renderer_info").UNMASKED_RENDERER_WEBGL):""):"none"'));
+  await new Promise((r) => setTimeout(r, 2500));
+  await shot('wk-00-ready');
+  const r = await jsa(`const done = arguments[arguments.length-1]; (async () => {
+    const c = __charcars, res = {};
+    res.counts = Object.fromEntries(Object.entries(c.car.labels).map(([k, v]) => [k, v.length]));
+    const b = c.build;
+    b.paint.mode = 'panels';
+    for (const k of ['body','roof','bonnet','door_l','door_r','boot','fbumper','rbumper','mirrors','skirts','arches','spoiler','splitter']) b.paint.panels[k] = { color: '#FF842B', finish: 'gloss' };
+    b.paint.panels.door_r = { color: '#2F7DE1', finish: 'pearl' };
+    b.parts.fbumper = 'fb05'; b.parts.spoiler = 'sp08'; b.parts.alloy = 'al04'; b.parts.exhaust = 'ex03';
+    c.applyBuild(false);
+    res.paint = { door_r: c.car.M.paint_door_r.color.getHexString(), door_l: c.car.M.paint_door_l.color.getHexString() };
+    for (const k of ['door_r','bonnet','boot']) c.car.setHinge(k, true);
+    await new Promise(r => setTimeout(r, 3000));
+    res.hinge = Object.fromEntries(Object.entries(c.car.hinge).map(([k, h]) => [k, +(h.obj.rotation[h.axis] * 180 / Math.PI).toFixed(1)]));
+    c.garage.save(b);
+    // photo capture
+    const blob = await c.capture(1600);
+    res.photo = blob ? { type: blob.type, kb: Math.round(blob.size / 1024) } : null;
+    res.share = !!(navigator.canShare);
+    res.storage = Object.keys(localStorage).filter(k => k.startsWith('charcars'));
+    done(res);
+  })().catch(e => done({ error: String(e) }));`);
+  console.log(JSON.stringify(r));
+  await new Promise((r2) => setTimeout(r2, 1500));
+  await shot('wk-01-modded-open');
+  // reload: saved build restored?
+  await S('POST', '/refresh', {});
+  const t1 = Date.now();
+  while (Date.now() - t1 < 120000) { if (await js('return document.documentElement.dataset.ready === "1"')) break; await new Promise((r2) => setTimeout(r2, 1000)); }
+  console.log('after reload', JSON.stringify(await js('const b=__charcars.build;return {name:b.name, fb:b.parts.fbumper, sp:b.parts.spoiler, door_r:__charcars.car.M.paint_door_r.color.getHexString()}')));
+  await new Promise((r2) => setTimeout(r2, 2000));
+  await shot('wk-02-reloaded');
+  const logs = await js('return (window.__errs||[]).slice(0,10)');
+  console.log('page errors', JSON.stringify(logs));
+} finally {
+  await req('DELETE', `/session/${sid}`).catch(() => {});
+}
