@@ -1,57 +1,35 @@
-// Cold-launch splash. The gauge emblem builds itself (arc draws, ticks pop, needle sweeps,
-// wordmark rises), then waits for a tap. The tap is what lets iOS play sound: it lands the
-// bass hit with a punch of the logo, then the logo zooms into the app with a whoosh.
-// Plays on every launch or reload; reduced motion gets the same gate with simple fades.
-// hooks: { onTap() -> Promise, onZoom() } supplied by main.js for the sounds.
+// Cold-launch splash: one Start button. Its tap unlocks sound (iOS needs a gesture), then the gauge
+// logo builds itself (arc draws, ticks pop, needle sweeps, name rises), lands a bass hit with a
+// punch as it is revealed, and zooms into the app with a whoosh.
+// Plays on every launch or reload; reduced motion gets the same steps with simple fades.
+// hooks (from main.js): onTap() unlocks audio, onReveal() the bass hit, onZoom() the whoosh.
 export function runSplash(hooks = {}) {
   let done; const finished = new Promise((r) => { done = r; });
   const el = document.getElementById('splash');
-  if (!el) { done(); return { finished, shown: false }; }
+  const btn = el && el.querySelector('.splash-start');
+  if (!el || !btn) { if (el) el.classList.add('gone'); done(); return { finished, shown: false }; }
   const reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const fontsReady = document.fonts && document.fonts.load ? Promise.race([
-    Promise.all([document.fonts.load('800 40px Unbounded'), document.fonts.load('800 11px Manrope')]),
-    new Promise((r) => setTimeout(r, 600)),
-  ]) : Promise.resolve();
+  if (reduced) el.classList.add('still');
+  const call = (k) => { try { if (hooks[k]) hooks[k](); } catch (err) { /* sound is optional */ } };
 
-  let started = false; let tapped = false;
-  fontsReady.then(() => {
+  let started = false;
+  const start = (e) => {
+    if (started) return;
     started = true;
-    if (reduced) { el.classList.add('still', 'ready'); return; }
-    el.classList.add('intro');
-    setTimeout(() => { if (!tapped) el.classList.add('ready'); }, 1750);
-  });
-
-  const go = (e) => {
-    if (tapped) return;
-    if (e && e.type === 'keydown' && !['Enter', ' ', 'Spacebar'].includes(e.key)) return;
-    tapped = true;
     if (e) e.preventDefault();
-    // a tap during the intro jumps straight to the finished logo
-    if (!started || !el.classList.contains('ready')) el.classList.add('still');
-    el.classList.remove('ready');
-    try { hooks.onTap && hooks.onTap(); } catch (err) { /* sound is optional */ }
+    call('onTap');
+    el.classList.add('intro');
+    btn.blur();
     if (reduced) {
-      setTimeout(() => {
-        try { hooks.onZoom && hooks.onZoom(); } catch (err) { /* optional */ }
-        el.classList.add('fade');
-        setTimeout(finish, 380);
-      }, 380);
+      setTimeout(() => { el.classList.add('shown'); call('onReveal'); }, 200);
+      setTimeout(() => { call('onZoom'); el.classList.add('fade'); setTimeout(finish, 380); }, 1300);
       return;
     }
-    el.classList.add('punch');
-    setTimeout(() => {
-      try { hooks.onZoom && hooks.onZoom(); } catch (err) { /* optional */ }
-      el.classList.add('go');
-      setTimeout(finish, 700);
-    }, 520);
+    setTimeout(() => { el.classList.add('punch'); call('onReveal'); }, 1000);
+    setTimeout(() => { call('onZoom'); el.classList.add('go'); setTimeout(finish, 700); }, 1750);
   };
-  const finish = () => {
-    el.classList.add('gone');
-    for (const ev of ['pointerup', 'keydown']) el.removeEventListener(ev, go);
-    done();
-  };
-  el.addEventListener('pointerup', go);
-  el.addEventListener('keydown', go);
-  el.focus({ preventScroll: true });
+  const finish = () => { el.classList.add('gone'); btn.removeEventListener('click', start); done(); };
+  // click covers touch, mouse and keyboard (Enter/Space on the focused button)
+  btn.addEventListener('click', start);
   return { finished, shown: true };
 }

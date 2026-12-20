@@ -36,7 +36,7 @@
 <div id="stage"><canvas id="view" aria-label="3D garage view"></canvas></div>
 
 <!-- Splash (cold launch only) -->
-<div id="splash" role="button" tabindex="0" aria-label="Tap to start CharCars">
+<div id="splash">
   <div class="splash-mark">
     <svg class="emblem" viewBox="0 0 120 120" aria-hidden="true">
       <circle class="em-glow" cx="60" cy="60" r="44" fill="none" stroke="#FF842B" stroke-width="13" stroke-linecap="round" stroke-dasharray="207 400" transform="rotate(135 60 60)"/>
@@ -48,9 +48,10 @@
       <circle class="em-hub" cx="60" cy="60" r="8" fill="#F4F1EC"/>
     </svg>
     <div class="wordmark big"><span class="wm-a">Char</span><span class="acc wm-b">Cars</span></div>
-    <div class="tagline">TUNING STUDIO</div>
   </div>
-  <div class="splash-tap" aria-hidden="true">TAP TO START</div>
+  <button class="splash-start" type="button" aria-label="Start CharCars">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg><span>Start</span>
+  </button>
 </div>
 
 <!-- Top bar -->
