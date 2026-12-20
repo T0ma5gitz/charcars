@@ -1,5 +1,6 @@
 // CharCars offline cache. Bump CACHE on every release.
-const CACHE = 'charcars-v3.1.0';
+// Install fetches with cache:'reload' so a new version never copies stale files from the HTTP cache.
+const CACHE = 'charcars-v3.1.1';
 const CORE = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
   'js/main.js', 'js/car.js', 'js/materials.js', 'js/decals.js', 'js/audio.js', 'js/scenes.js', 'js/garage.js', 'js/splash.js', 'js/sheet.js', 'js/sound.js',
@@ -13,7 +14,7 @@ const CORE = [
   'assets/charcars.glb',
 ];
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE.map((u) => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('charcars-') && k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
