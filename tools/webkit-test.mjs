@@ -2,6 +2,7 @@
 // Needs: Xvfb on DISPLAY and WebKitWebDriver listening on :4444
 import fs from 'fs';
 const [out, url = 'http://localhost:8099/web/'] = process.argv.slice(2);
+fs.mkdirSync(out, { recursive: true });
 const W = 'http://127.0.0.1:4444';
 const req = async (method, path, body) => {
   const r = await fetch(W + path, { method, headers: { 'content-type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
@@ -21,7 +22,10 @@ try {
   await shot('wk-00-splash');
   const sp = await S('POST', '/element', { using: 'css selector', value: '.splash-start' });
   await S('POST', `/element/${Object.values(sp)[0]}/click`, {});
-  await new Promise((r) => setTimeout(r, 300));
+  // mid-sequence: the logo drawing in, then the needle revving
+  await new Promise((r) => setTimeout(r, 750)); await shot('wk-00-draw');
+  await new Promise((r) => setTimeout(r, 1250)); await shot('wk-00-rev');
+  console.log('needle', await js('return document.querySelector(".em-needle").getAttribute("transform")'));
   console.log('splash tap', await js('return document.getElementById("splash").className'));
   const t0 = Date.now();
   while (Date.now() - t0 < 180000) { if (await js('return document.documentElement.dataset.ready === "1"')) break; await new Promise((r) => setTimeout(r, 1000)); }

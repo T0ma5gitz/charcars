@@ -327,24 +327,34 @@ export class Sound {
     this.amb = new Ambience(this.a);
     this.fxOut = this.ctx.createGain(); this.fxOut.connect(this.a.bus.sfx);
     const w = this.ctx.createGain(); w.gain.value = 0.25; this.fxOut.connect(w).connect(this.a.verb);
+    // during the launch sequence the music and ambience wait (releaseBg starts them)
+    if (this.holdBg) return;
     this.setScene(this.scene);
-    // on launch the music waits until the splash has flown into the app
-    if (this.musicOn) { if (this.musicDelay) setTimeout(() => { if (this.musicOn) this.music.start(); }, this.musicDelay); else this.music.start(); }
-    this.musicDelay = 0;
+    if (this.musicOn) this.music.start();
+  }
+  // the launch sequence is over: bring the ambience and music in gently
+  releaseBg() {
+    if (!this.holdBg) return;
+    this.holdBg = false;
+    if (!this.music) return;   // audio never unlocked: ready() starts them on the first touch
+    const amb = this.a.bus.amb.gain, t = this.ctx.currentTime;
+    amb.cancelScheduledValues(t); amb.setValueAtTime(0, t); amb.linearRampToValueAtTime(this.a.mix.amb, t + 3);
+    this.setScene(this.scene);
+    if (this.musicOn) this.music.start();   // fades in over 4 s
   }
   setScene(id) {
     this.scene = id;
-    if (!this.music) return;
+    if (!this.music || this.holdBg) return;
     this.music.style = id;
     if (this.ambOn) this.amb.set(id);
   }
   setMusic(on) {
     this.musicOn = on; localStorage.setItem('charcars.music', on ? '1' : '0');
-    if (this.music) on ? this.music.start() : this.music.stop();
+    if (this.music && !this.holdBg) on ? this.music.start() : this.music.stop();
   }
   setAmbience(on) {
     this.ambOn = on; localStorage.setItem('charcars.amb', on ? '1' : '0');
-    if (this.amb) on ? this.amb.set(this.scene) : this.amb.stop();
+    if (this.amb && !this.holdBg) on ? this.amb.set(this.scene) : this.amb.stop();
   }
   // pause everything while the app is hidden
   suspend() { if (this.ctx && this.ctx.state === 'running') this.ctx.suspend(); }
@@ -438,10 +448,83 @@ export class Sound {
     if (!this._ok('whoosh', 300)) return;
     noiseHit(this, this.fxOut, this._t(), { type: 'bandpass', freq: 300, q: 0.8, amp: 0.25, dur: 0.9, attack: 0.35, sweepTo: 2400 });
   }
-  // ---- launch: a deep bass 'dumm' as the logo lands, then a whoosh as it flies into the app
-  launchBoom() {
+  // ---- launch sequence (js/splash.js): the draw-in, the rev, the thud ('dumm') and the whoosh.
+  // Times are in seconds from now, so the sounds line up with what the splash shows.
+  // plan: times from the tap; elapsed: how long ago the tap was
+  launchDraw(plan, elapsed = 0) {
     if (!this.fxOut || this.ctx.state !== 'running') return;
-    const c = this.ctx, t = this._t(), out = c.createGain();
+    const c = this.ctx, t0 = this._t(), out = c.createGain();
+    out.gain.value = 1.5; out.connect(this.fxOut);
+    const at = (s) => t0 + Math.max(0, s - elapsed);
+    const panned = (p) => { if (!c.createStereoPanner) return out; const n = c.createStereoPanner(); n.pan.value = p; n.connect(out); return n; };
+    // the dial: a soft rising hum as the arc sweeps round
+    tone(this, out, at(plan.arc[0]), { type: 'triangle', freq: 98, to: 196, amp: 0.04, dur: plan.arc[1] + 0.25, attack: plan.arc[1] * 0.7 });
+    // the pen: an airy, bright trace that runs left to right across the lettering
+    const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), pn = c.createStereoPanner ? c.createStereoPanner() : null;
+    const [w0, w1] = plan.trace, ts = at(w0), te = at(w1);
+    s.buffer = this.a.noiseBuf; f.type = 'bandpass'; f.Q.value = 7;
+    f.frequency.setValueAtTime(1500, ts); f.frequency.exponentialRampToValueAtTime(6500, te);
+    g.gain.setValueAtTime(0, ts); g.gain.linearRampToValueAtTime(0.07, ts + 0.12); g.gain.setValueAtTime(0.07, te - 0.2); g.gain.linearRampToValueAtTime(0, te);
+    let n = s.connect(f).connect(g);
+    if (pn) { pn.pan.setValueAtTime(-0.6, ts); pn.pan.linearRampToValueAtTime(0.6, te); n = n.connect(pn); }
+    n.connect(out); s.start(ts, Math.random()); s.stop(te + 0.05);
+    // each letter lands with a glassy pluck, climbing a pentatonic scale
+    const notes = [69, 72, 74, 76, 79, 81, 84, 86];
+    plan.letters.forEach((lt, i) => {
+      const d = panned(-0.6 + 1.2 * i / Math.max(1, plan.letters.length - 1)), tt = at(lt);
+      tone(this, d, tt, { freq: mtof(notes[i % notes.length]), amp: 0.07, dur: 0.5, attack: 0.004 });
+      tone(this, d, tt, { type: 'triangle', freq: mtof(notes[i % notes.length] + 12), amp: 0.025, dur: 0.18, attack: 0.002 });
+    });
+    // the ticks click into place, then the hub
+    plan.ticks.forEach((tk) => noiseHit(this, out, at(tk), { type: 'bandpass', freq: 3200, q: 2, amp: 0.12, dur: 0.035 }));
+    noiseHit(this, out, at(plan.hub), { type: 'bandpass', freq: 1800, q: 1.5, amp: 0.16, dur: 0.05 });
+    tone(this, out, at(plan.hub), { freq: 330, to: 220, amp: 0.06, dur: 0.12 });
+  }
+  // A short engine rev that follows rpmAt(t) for dur seconds, starting in `delay` seconds.
+  // cuts: times of rev-limiter cuts. Returns a clock (seconds into the rev, as heard), so the
+  // needle can be drawn from the same curve.
+  launchRev(rpmAt, dur, { delay = 0.05, cuts = [], fadeAt = dur } = {}) {
+    if (!this.fxOut || this.ctx.state !== 'running') return null;
+    const c = this.ctx, t0 = c.currentTime + delay, N = Math.ceil(dur * 120) + 1;
+    const fire = new Float32Array(N), cut = new Float32Array(N), amp = new Float32Array(N);
+    for (let i = 0; i < N; i++) {
+      const t = i / 120, r = rpmAt(t), prev = rpmAt(Math.max(0, t - 0.03));
+      fire[i] = r / 30;                                     // four cylinders: rpm / 30 firings a second
+      cut[i] = 280 + r * 0.42 + Math.max(0, r - prev) * 1.6; // brighter as it climbs, and under load
+      let a = 0.42 + 0.58 * Math.min(1, (r - 800) / 6800) + (r > prev ? 0.18 : -0.1);
+      for (const k of cuts) if (Math.abs(t - k) < 0.022) a *= 0.25;
+      a *= Math.min(1, t / 0.05) * Math.max(0, Math.min(1, 1 - (t - fadeAt) / 0.5));
+      amp[i] = Math.max(0, a);
+    }
+    const out = c.createGain(); out.gain.value = 0.36;
+    const hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 38;
+    const sh = c.createWaveShaper(); const curve = new Float32Array(512);
+    for (let i = 0; i < 512; i++) { const x = i / 256 - 1; curve[i] = Math.tanh(2.6 * x); }
+    sh.curve = curve;
+    const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 2.2;
+    const env = c.createGain(); env.gain.value = 0;
+    const mix = c.createGain(); mix.gain.value = 0.5;
+    mix.connect(sh).connect(lp).connect(hp).connect(env).connect(out).connect(this.fxOut);
+    const end = t0 + dur + 0.05, nodes = [];
+    // the firing note, a growl an octave below and a rasp above
+    for (const [type, mul, g, det] of [['sawtooth', 1, 0.6, 0], ['square', 0.5, 0.35, 0], ['sawtooth', 2, 0.28, 7]]) {
+      const o = c.createOscillator(), og = c.createGain(); o.type = type; o.detune.value = det; og.gain.value = g;
+      o.frequency.setValueCurveAtTime(fire.map((v) => v * mul), t0, dur);
+      o.connect(og).connect(mix); o.start(t0); o.stop(end); nodes.push(o);
+    }
+    // intake roar: noise tuned to the revs
+    const ns = c.createBufferSource(), nb = c.createBiquadFilter(), ng = c.createGain();
+    ns.buffer = this.a.noiseBuf; ns.loop = true; nb.type = 'bandpass'; nb.Q.value = 3; ng.gain.value = 0.22;
+    nb.frequency.setValueCurveAtTime(fire.map((v) => 300 + v * 7), t0, dur);
+    ns.connect(nb).connect(ng).connect(env); ns.start(t0); ns.stop(end);
+    lp.frequency.setValueCurveAtTime(cut, t0, dur);
+    env.gain.setValueCurveAtTime(amp, t0, dur);
+    const lat = c.outputLatency || c.baseLatency || 0;
+    return () => c.currentTime - lat - t0;
+  }
+  launchBoom(at) {
+    if (!this.fxOut || this.ctx.state !== 'running') return;
+    const c = this.ctx, t = at || this._t(), out = c.createGain();
     out.gain.value = 0.68; out.connect(this.fxOut);
     // sub: a sine dropping in pitch, the weight of the hit
     const sub = c.createOscillator(), sg = c.createGain();

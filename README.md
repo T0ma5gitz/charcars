@@ -84,10 +84,12 @@ sounds, two scenes and a photo mode. It's a Wardstar Games app.
   comes seeded with "Dad's terrible spec", which you can edit.
 - **Photo Mode.** Hides the UI, gives free camera and lens control, and exports a clean PNG through
   the share sheet where supported, or Save image plus press-and-hold as a fallback.
-- **Launch.** A single Start button. Tapping it builds the gauge logo in, lands a deep bass hit
-  with a logo punch as the name arrives, then whooshes into the app (the tap is what lets iPhone
-  play sound). It shows on every launch and respects reduced motion. New releases install in the
-  background and apply on the next launch. Home Screen icons at 180, 192 and
+- **Launch.** A single Start button in the bottom half of the screen. Tapping it draws in the rev
+  dial and traces the CharCars lettering (with a glassy draw-in sound), then the needle appears at
+  idle, blips, dips and revs to the limiter in sync with a synthesised engine, lands a bass thud
+  with a ripple, and whooshes into the app. Music and ambience fade in only after that. The tap is
+  what lets iPhone play sound. It shows on every launch and respects reduced motion. New releases
+  install in the background and apply on the next launch. Home Screen icons at 180, 192 and
   512 px, standalone manifest, and an offline cache.
 
 ## Run locally

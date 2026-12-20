@@ -71,11 +71,14 @@ The build must print `fitment checks: N run, 0 failed`. Do not ship a GLB from a
   - `sound.js` holds the music, the scene ambience and the mod effects.
 - Audio starts on the player's first touch, because iOS requires a user gesture. The top-bar
   button mutes everything.
-- Launch: the splash is one Start button. Its tap unlocks audio, then the logo builds in,
-  `sfx.launchBoom()` plays with a logo punch as the name lands, and `sfx.launchWhoosh()` plays as
-  it zooms into the app. Music is held back (`sfx.musicDelay`) until the fly-in is over. No tagline.
-  The splash shows on every page load; tests tap `.splash-start` (`apptest.mjs`, `webkit-test.mjs`,
-  `launch-checks.mjs`).
+- Launch (`js/splash.js`): one Start button. Its tap unlocks audio and runs the sequence: draw
+  (dial and letter outlines from the Unbounded font, traced with `pathLength` dashes;
+  `sfx.launchDraw`), rev (the needle is drawn every frame from `rpmAt()`, the same curve that
+  drives `sfx.launchRev`, using the audio clock so they stay in sync), thud (`sfx.launchBoom` plus a
+  ripple) and swoosh (`sfx.launchWhoosh` and the zoom). `sfx.holdBg` keeps music and ambience off
+  until `sfx.releaseBg()` at the end. Timings live in `LAUNCH`/`REV` in splash.js and the matching
+  CSS delays under `#splash.intro`. No tagline. Tests tap `.splash-start` (`apptest.mjs`,
+  `webkit-test.mjs`, `launch-checks.mjs`).
 - Turbo flutter, pops and flames are off by default. Keep them opt-in.
 - Keep the music subtle: the background bed measures around −42 dBFS RMS.
 

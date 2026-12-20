@@ -3,7 +3,7 @@ export default async function (p, out) {
   const r = await p.evaluate(() => {
     const c = window.__charcars; const sp = document.getElementById('splash');
     return { splashGone: getComputedStyle(sp).display === 'none', ctx: c.audio.ctx && c.audio.ctx.state,
-      fxOut: !!c.sfx.fxOut, musicDelayCleared: !c.sfx.musicDelay };
+      fxOut: !!c.sfx.fxOut, bgReleased: !c.sfx.holdBg };
   });
   console.log('launch', JSON.stringify(r));
   const sp = await p.evaluate(() => ({ tagline: !!document.querySelector('#splash .tagline'), buttons: document.querySelectorAll('#splash button').length }));

@@ -37,15 +37,18 @@ audio.onUnlock = () => sfx.ready();
 // iOS only lets audio start inside a user gesture: unlock on the first touch, key or click
 const unlockAudio = () => audio.unlock().then((ok) => { if (ok) for (const ev of ['pointerup', 'touchend', 'click', 'keydown']) document.removeEventListener(ev, unlockAudio, true); });
 for (const ev of ['pointerup', 'touchend', 'click', 'keydown']) document.addEventListener(ev, unlockAudio, true);
-// launch: the Start tap unlocks audio; the logo builds in, lands a bass hit, then whooshes into the app;
-// the music waits until the fly-in is over
+// launch: the Start tap unlocks audio, then the splash runs its sequence with sounds in sync;
+// music and ambience wait until it has flown into the app
 const splash = runSplash({
   onTap: () => audio.unlock(),
-  onReveal: () => sfx.launchBoom(),
+  onDraw: (plan, elapsed) => sfx.launchDraw(plan, elapsed),
+  onRev: (rpmAt, rev) => sfx.launchRev(rpmAt, rev.dur, { cuts: rev.cuts, fadeAt: rev.thud + 0.05 }),
+  onThud: () => sfx.launchBoom(),
   onZoom: () => sfx.launchWhoosh(0.75),
+  onDone: () => sfx.releaseBg(),
 });
 const splashDone = splash.finished;
-if (splash.shown) sfx.musicDelay = 2600;
+if (splash.shown) sfx.holdBg = true;
 let dirty = true;
 const requestRender = () => { dirty = true; };
 let tab = 'parts';
