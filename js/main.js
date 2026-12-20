@@ -925,7 +925,12 @@ $('#photoShare').addEventListener('click', async () => {
   try { await navigator.share({ files: [lastPhoto], title: 'CharCars', text: build.name }); }
   catch (e) { if (e.name !== 'AbortError') toast('Sharing is not available here: use Save image'); }
 });
-$('#photoClose').addEventListener('click', () => { $('#photoResult').hidden = true; });
+const closeResult = () => { $('#photoResult').hidden = true; };
+$('#photoClose').addEventListener('click', closeResult);
+$('#photoResultX').addEventListener('click', closeResult);
+// a tap on the dark backdrop (anywhere outside the card) also closes it
+$('#photoResult').addEventListener('click', (e) => { if (e.target.id === 'photoResult') closeResult(); });
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#photoResult').hidden) closeResult(); });
 
 // ------------------------------------------------------------------ garage library
 function thumb() {
