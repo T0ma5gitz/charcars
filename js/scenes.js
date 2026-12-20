@@ -119,23 +119,51 @@ function workshop() {
   const key = new THREE.DirectionalLight(0xffffff, 1.6); key.position.set(3, 7, -4); g.add(key);
   const rim = new THREE.DirectionalLight(0xffb070, 0.8); rim.position.set(-5, 3, 6); g.add(rim);
 
-  return { group: g, envScene: 'room', background: new THREE.Color(0x111215), fog: null, exposure: 1.0 };
+  return { group: g, envScene: 'room', background: new THREE.Color(0x111215), fog: null, exposure: 1.0, rig: { tubeM, hemi, key, rim } };
 }
 
 // ------------------------------------------------------------------ Fuji pass
+const SKY_UNIFORMS = {
+  sunDir: { value: new THREE.Vector3(-0.5, 0.35, 0.7).normalize() }, moonDir: { value: new THREE.Vector3(0.5, 0.6, -0.6).normalize() },
+  zen: { value: new THREE.Color() }, hor: { value: new THREE.Color() }, gnd: { value: new THREE.Color() }, sunCol: { value: new THREE.Color() },
+  sunVis: { value: 1 }, moonVis: { value: 0 }, night: { value: 0 },
+};
+let skyMat = null;
 function skyMaterial() {
-  return new THREE.ShaderMaterial({
+  if (skyMat) return skyMat;
+  skyMat = new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, fog: false,
-    uniforms: { sunDir: { value: new THREE.Vector3(-0.5, 0.35, 0.7).normalize() } },
+    uniforms: SKY_UNIFORMS,
     vertexShader: 'varying vec3 vD; void main(){ vD = normalize((modelMatrix*vec4(position,1.)).xyz - cameraPosition); gl_Position = projectionMatrix*viewMatrix*modelMatrix*vec4(position,1.); gl_Position.z = gl_Position.w; }',
-    fragmentShader: `varying vec3 vD; uniform vec3 sunDir;
-      void main(){ float y = vD.y;
-        vec3 top = vec3(0.28,0.47,0.80), mid = vec3(0.66,0.76,0.92), hor = vec3(1.0,0.80,0.62), low = vec3(0.55,0.55,0.58);
-        vec3 c = y > 0. ? mix(hor, mix(mid, top, smoothstep(0.15,0.65,y)), smoothstep(0.0,0.18,y)) : mix(hor, low, smoothstep(0.0,-0.2,y));
-        float s = max(dot(normalize(vD), sunDir), 0.);
-        c += vec3(1.0,0.66,0.38) * (pow(s, 28.) * 0.3 + pow(s, 900.) * 1.6);
-        gl_FragColor = vec4(c, 1.); }`,
+    fragmentShader: `varying vec3 vD; uniform vec3 sunDir, moonDir, zen, hor, gnd, sunCol; uniform float sunVis, moonVis, night;
+      float hash(vec3 p){ p = fract(p * .3183099 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+      void main(){
+        vec3 d = normalize(vD); float y = d.y;
+        vec3 c = y > 0. ? mix(hor, zen, pow(smoothstep(0., 1., y), .5)) : mix(hor, gnd, smoothstep(0., -.12, y));
+        float s = max(dot(d, sunDir), 0.);
+        c += sunCol * (pow(s, 5.) * .16 + pow(s, 40.) * .5) * max(sunVis, .15);
+        c += sunCol * smoothstep(.99945, .9997, s) * 16. * sunVis * smoothstep(-.02, .01, y);
+        float m = max(dot(d, moonDir), 0.);
+        c += vec3(.85, .9, 1.) * smoothstep(.99955, .99972, m) * 2.2 * moonVis;
+        c += vec3(.35, .45, .7) * (pow(m, 90.) * .12 + pow(m, 12.) * .02) * moonVis;
+        if (night > .01 && y > -.02) {
+          vec3 q = d * 210.; vec3 id = floor(q); float h = hash(id);
+          if (h > .972) {
+            vec3 off = vec3(hash(id + 1.), hash(id + 2.), hash(id + 3.)) - .5;
+            float dd = length(fract(q) - .5 - off * .5);
+            float b = smoothstep(.24, 0., dd) * (.3 + pow((h - .972) / .028, 2.) * 1.4);
+            c += mix(vec3(.75, .85, 1.), vec3(1., .9, .75), hash(id + 7.)) * b * 2.6 * night * smoothstep(-.02, .2, y);
+          }
+          // a faint band of the Milky Way
+          float band = exp(-pow(dot(d, normalize(vec3(.35, .55, -.75))) * 3.2, 2.));
+          c += vec3(.12, .13, .2) * band * night * .25 * (.6 + .4 * hash(floor(d * 60.)));
+        }
+        gl_FragColor = vec4(c, 1.);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
   });
+  return skyMat;
 }
 
 function fuji() {
@@ -246,15 +274,59 @@ function fuji() {
   const hemi = new THREE.HemisphereLight(0xcfe0ff, 0x5b5a48, 1.3); g.add(hemi);
   const sun = new THREE.DirectionalLight(0xffe0bb, 2.6); sun.position.set(-50, 45, 70); g.add(sun);
   const fill = new THREE.DirectionalLight(0x9fb4ff, 0.5); fill.position.set(30, 20, -40); g.add(fill);
+  const moon = new THREE.DirectionalLight(0x9fb6ff, 0); g.add(moon);
 
   const envScene = new THREE.Scene();
   envScene.add(new THREE.Mesh(new THREE.SphereGeometry(50, 32, 16), skyMaterial()));
-  const eg = new THREE.Mesh(new THREE.CircleGeometry(48, 32), new THREE.MeshBasicMaterial({ color: 0x3a4030 }));
+  const egM = new THREE.MeshBasicMaterial({ color: 0x3a4030 });
+  const eg = new THREE.Mesh(new THREE.CircleGeometry(48, 32), egM);
   eg.rotation.x = -Math.PI / 2; eg.position.y = -1; envScene.add(eg);
 
-  return { group: g, envScene, background: null, fog: new THREE.Fog(0xd9dbe2, 160, 1500), exposure: 1.1 };
+  return { group: g, envScene, background: null, fog: new THREE.Fog(0xd9dbe2, 160, 1500), exposure: 1.1, rig: { hemi, sun, fill, moon, egM } };
 }
 
+// ------------------------------------------------------------------ lighting
+// Colour temperature in kelvin to RGB (after Tanner Helland), normalised so 6500 K is white
+function kelvin(k) {
+  const t = k / 100; let r, g, b;
+  if (t <= 66) { r = 255; g = 99.4708025861 * Math.log(t) - 161.1195681661; b = t <= 19 ? 0 : 138.5177312231 * Math.log(t - 10) - 305.0447927307; }
+  else { r = 329.698727446 * Math.pow(t - 60, -0.1332047592); g = 288.1221695283 * Math.pow(t - 60, -0.0755148492); b = 255; }
+  const c = new THREE.Color().setRGB(Math.min(255, Math.max(0, r)) / 255, Math.min(255, Math.max(0, g)) / 255, Math.min(255, Math.max(0, b)) / 255, THREE.SRGBColorSpace);
+  const w = new THREE.Color().setRGB(1, 0.9937, 0.9813, THREE.SRGBColorSpace);   // 6500 K
+  return new THREE.Color(c.r / w.r, c.g / w.g, c.b / w.b);
+}
+export const LIGHT_COLOURS = [
+  { id: 'none', name: 'White', hex: null },
+  { id: 'orange', name: 'Orange', hex: 0xff842b }, { id: 'red', name: 'Red', hex: 0xff2a2a }, { id: 'pink', name: 'Pink', hex: 0xff3fa8 },
+  { id: 'purple', name: 'Purple', hex: 0x8a4dff }, { id: 'blue', name: 'Blue', hex: 0x2f6bff }, { id: 'cyan', name: 'Cyan', hex: 0x20d4ff }, { id: 'green', name: 'Green', hex: 0x2cff7a },
+];
+export const LIGHT_DEFAULT = { temp: 6500, colour: 'none', amount: 0.7, bright: 1, time: 16.75 };
+
+// sky and light keyframes by the sun's elevation (degrees); colours are sRGB
+const SKY_KEYS = [
+  { el: -18, zen: 0x03050c, hor: 0x0a0e1c, gnd: 0x04050a, fog: 0x080b16, hemi: 0x24304c, hemiI: 0.16, sun: 0xff5a20, exp: 1.65 },
+  { el: -8, zen: 0x0f1a3a, hor: 0x3a3a62, gnd: 0x101320, fog: 0x232742, hemi: 0x45507a, hemiI: 0.32, sun: 0xff5a20, exp: 1.55 },
+  { el: -3, zen: 0x22346a, hor: 0x9a6a86, gnd: 0x2a2630, fog: 0x6a5a72, hemi: 0x7a7aa8, hemiI: 0.55, sun: 0xff6a2a, exp: 1.4 },
+  { el: 1, zen: 0x3a5a96, hor: 0xff9a5c, gnd: 0x4a3f40, fog: 0xc48a70, hemi: 0xb9b4cf, hemiI: 0.8, sun: 0xff7a3a, exp: 1.2 },
+  { el: 7, zen: 0x4778cc, hor: 0xffcc9e, gnd: 0x8c8c94, fog: 0xd9c8bc, hemi: 0xcfe0ff, hemiI: 1.1, sun: 0xffb070, exp: 1.1 },
+  { el: 20, zen: 0x4a7ed6, hor: 0xc9d6ea, gnd: 0x8c8f96, fog: 0xd6dae2, hemi: 0xcfe0ff, hemiI: 1.3, sun: 0xffe0bb, exp: 1.05 },
+  { el: 62, zen: 0x3b72d9, hor: 0xb8cfee, gnd: 0x90949c, fog: 0xd0dbe8, hemi: 0xd8e6ff, hemiI: 1.4, sun: 0xfff4e6, exp: 1.0 },
+];
+function skyAt(el) {
+  let i = 0; while (i < SKY_KEYS.length - 2 && el > SKY_KEYS[i + 1].el) i++;
+  const a = SKY_KEYS[i], b = SKY_KEYS[i + 1];
+  const k = THREE.MathUtils.clamp((el - a.el) / (b.el - a.el), 0, 1), e = k * k * (3 - 2 * k);
+  const col = (n) => new THREE.Color(a[n]).lerp(new THREE.Color(b[n]), e);   // Color(hex) is linear
+  const num = (n) => a[n] + (b[n] - a[n]) * e;
+  return { zen: col('zen'), hor: col('hor'), gnd: col('gnd'), fog: col('fog'), hemi: col('hemi'), sun: col('sun'), hemiI: num('hemiI'), exp: num('exp') };
+}
+export function timeLabel(h) {
+  const hh = Math.floor(h) % 24, mm = Math.round((h - Math.floor(h)) * 60 / 5) * 5;
+  const el = sunElevation(h);
+  const name = el < -10 ? 'Night' : el < -3 ? (h < 12 ? 'Before dawn' : 'Blue hour') : el < 2 ? (h < 12 ? 'Sunrise' : 'Sunset') : el < 14 ? (h < 12 ? 'Morning gold' : 'Golden hour') : el > 50 ? 'Midday' : h < 12 ? 'Morning' : 'Afternoon';
+  return { clock: `${String(hh).padStart(2, '0')}:${String(mm % 60).padStart(2, '0')}`, name };
+}
+export function sunElevation(h) { return 62 * Math.sin(Math.PI * (h - 6) / 12); }
 const BUILDERS = { workshop, fuji };
 
 export class Backdrops {
@@ -267,6 +339,7 @@ export class Backdrops {
 
   set(id) {
     if (!BUILDERS[id]) id = 'workshop';
+    this._pendingId = id;
     if (this.current) this.scene.remove(this.current.group);
     let s = this.cache[id];
     if (!s) {
@@ -279,8 +352,80 @@ export class Backdrops {
     this.scene.environment = s.env;
     this.scene.background = s.background;
     this.scene.fog = s.fog;
-    this.renderer.toneMappingExposure = s.exposure;
     this.current = s; this.id = id;
+    if (this.light) this.applyLight(this.light, true);
+    this.renderer.toneMappingExposure = s.exposure;
     return s;
   }
+
+  // light: { temp, colour, amount, bright } for the workshop, { time } (hours) for Fuji.
+  // The environment map is rebuilt too (throttled), so reflections follow the light.
+  applyLight(light, now = false) {
+    this.light = { ...LIGHT_DEFAULT, ...light };
+    const s = this.current; if (!s || !s.rig) return;
+    if (this.id === 'workshop') this._workshopLight(s); else this._fujiLight(s);
+    this.renderer.toneMappingExposure = s.exposure;
+    this._envDirty = true;
+    if (now) this._rebuildEnv(); else this._throttleEnv();
+  }
+  _workshopLight(s) {
+    const L = this.light, { tubeM, hemi, key, rim } = s.rig;
+    const c = kelvin(L.temp);
+    const hue = LIGHT_COLOURS.find((x) => x.id === L.colour);
+    if (hue && hue.hex != null) c.lerp(new THREE.Color(hue.hex), L.amount);
+    this._wsColour = c.clone(); this._wsBright = L.bright;
+    tubeM.color.copy(c).multiplyScalar(0.35 + 0.65 * L.bright);
+    key.color.copy(c); key.intensity = 1.6 * L.bright;
+    hemi.color.copy(c).lerp(new THREE.Color(0xdfe6ff), 0.25); hemi.intensity = 0.25 + 0.45 * L.bright;
+    rim.color.copy(new THREE.Color(0xffb070)).lerp(c, 0.5); rim.intensity = 0.8 * L.bright;
+    s.background.setHex(0x111215).lerp(c.clone().multiplyScalar(0.06), 0.35);
+    s.exposure = 1.0;
+  }
+  _fujiLight(s) {
+    const h = this.light.time, el = sunElevation(h), rad = THREE.MathUtils.degToRad;
+    const az = rad(43 + (h - 12) * 15);
+    const sd = new THREE.Vector3(Math.cos(rad(el)) * Math.cos(az), Math.sin(rad(el)), Math.cos(rad(el)) * Math.sin(az));
+    const mel = THREE.MathUtils.clamp(-el * 0.85, -30, 58), maz = az + Math.PI;
+    const md = new THREE.Vector3(Math.cos(rad(mel)) * Math.cos(maz), Math.sin(rad(mel)), Math.cos(rad(mel)) * Math.sin(maz));
+    const k = skyAt(el), U = SKY_UNIFORMS, r = s.rig;
+    U.sunDir.value.copy(sd); U.moonDir.value.copy(md);
+    U.zen.value.copy(k.zen); U.hor.value.copy(k.hor); U.gnd.value.copy(k.gnd); U.sunCol.value.copy(k.sun);
+    const day = THREE.MathUtils.smoothstep(el, -2, 10);
+    U.sunVis.value = THREE.MathUtils.smoothstep(el, -1.5, 1.5);
+    U.night.value = THREE.MathUtils.smoothstep(-el, 4, 14);
+    U.moonVis.value = THREE.MathUtils.smoothstep(mel, -3, 6) * THREE.MathUtils.smoothstep(-el, 0, 8);
+    r.sun.position.copy(sd).multiplyScalar(100); r.sun.color.copy(k.sun); r.sun.intensity = 3.0 * day;
+    r.moon.position.copy(md).multiplyScalar(100); r.moon.intensity = 0.5 * U.moonVis.value;
+    r.hemi.color.copy(k.hemi); r.hemi.groundColor.copy(k.gnd).multiplyScalar(0.8); r.hemi.intensity = k.hemiI;
+    r.fill.intensity = 0.5 * day;
+    r.egM.color.setHex(0x3a4030).multiplyScalar(0.15 + 0.85 * THREE.MathUtils.smoothstep(el, -8, 8));
+    s.fog.color.copy(k.fog);
+    s.exposure = k.exp;
+  }
+  _throttleEnv() {
+    if (this._envT) return;
+    this._envT = setTimeout(() => { this._envT = null; if (this._envDirty) this._rebuildEnv(); }, 140);
+  }
+  _rebuildEnv() {
+    this._envDirty = false;
+    const s = this.current; if (!s) return;
+    let tex;
+    if (this.id === 'workshop') {
+      if (!this._room) {
+        this._room = new RoomEnvironment();
+        this._room.traverse((o) => { if (o.isMesh && o.material.isMeshBasicMaterial) o.userData.base = o.material.color.r; });
+      }
+      const c = this._wsColour || new THREE.Color(1, 1, 1), b = this._wsBright ?? 1;
+      this._room.traverse((o) => {
+        if (o.isMesh && o.userData.base != null) o.material.color.copy(c).multiplyScalar(o.userData.base * (0.3 + 0.7 * b));
+        if (o.isPointLight) { o.color.copy(c); o.intensity = 900 * (0.3 + 0.7 * b); }
+      });
+      tex = this.pmrem.fromScene(this._room, 0.04).texture;
+    } else tex = this.pmrem.fromScene(s.envScene, 0.02).texture;
+    if (s.env && s.env !== tex) s.env.dispose();
+    s.env = tex;
+    if (this.current === s) this.scene.environment = tex;
+    if (this.onChange) this.onChange();
+  }
+
 }

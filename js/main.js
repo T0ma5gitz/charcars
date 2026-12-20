@@ -6,9 +6,10 @@ import { PANELS, PANEL_KEYS, FINISHES, PAINT_SWATCHES } from './materials.js';
 import { DecalManager, hitToLocal, SHAPES, DECAL_FONTS } from './decals.js';
 import { EngineAudio } from './audio.js';
 import { Sound } from './sound.js';
-import { Backdrops, SCENES } from './scenes.js';
+import { Backdrops, LIGHT_DEFAULT, LIGHT_COLOURS, timeLabel, SCENES } from './scenes.js';
 import { Garage, uid } from './garage.js';
 import { runSplash } from './splash.js';
+import { PhotoFX, Particles, PARTICLES, FILTERS } from './photofx.js';
 import { initSheet } from './sheet.js';
 
 const $ = (s) => document.querySelector(s);
@@ -335,7 +336,7 @@ function applyBuild(full = true) {
   car.applyCabin(build.cabin);
   car.setPlate('front', build.plates.front);
   car.setPlate('rear', build.plates.rear);
-  car.setLights(!!build.fx.lights);
+  car.setLights(!!build.fx.lights, build.fx.tail ?? !!build.fx.lights);
   audio.setVoice(build.parts.exhaust); audio.turbo = !!build.fx.turbo; audio.pops = !!build.fx.pops;
   sfx.setScene(build.scene);
   if (full) {
@@ -613,7 +614,7 @@ function panelCabin(P) {
   P.append(secLabel('STITCHING & INSERTS'));
   P.append(swatchRow(['#FF842B', '#C8102E', '#FFD400', '#2F7DE1', '#E8E6E1', '#111214', '#9ACD32', '#FF5FA2'], C.accent, (c, live) => { C.accent = c; car.applyCabin(C); requestRender(); sfx.trim(); if (!live) { commit(false); renderPanel(); } }));
   P.append(secLabel('LIGHTS'));
-  P.append(h('div', { class: 'row' }, h('button', { class: 'btn small' + (build.fx.lights ? ' on' : ''), onclick: () => { build.fx.lights = !build.fx.lights; car.setLights(build.fx.lights); sfx.lights(); commit(false); renderPanel(); } }, build.fx.lights ? 'Headlights on' : 'Headlights off'),
+  P.append(h('div', { class: 'row' }, h('button', { class: 'btn small' + (build.fx.lights ? ' on' : ''), onclick: () => { build.fx.lights = !build.fx.lights; car.setLights(build.fx.lights, build.fx.tail ?? build.fx.lights); sfx.lights(); commit(false); renderPanel(); } }, build.fx.lights ? 'Headlights on' : 'Headlights off'),
     h('button', { class: 'btn small', onclick: () => { if (car.hinge.door_r.target < 0.5) toggleHinge('door_r'); frame('cabin', 1); } }, 'Look inside')));
 }
 
@@ -722,28 +723,172 @@ document.addEventListener('visibilitychange', () => {
 });
 
 // ------------------------------------------------------------------ photo mode
+// Tools: Lens (focal length, tilt), Focus (aperture, bokeh shape, tap to focus), Motion (a panning
+// shot: background streaks, wheels spin), Filter (looks and grading), FX (particles, glow, film),
+// Light (workshop colour and temperature, or Fuji's time of day). Settings are kept between visits.
 const photoUI = $('#photoUI');
+const photoFX = new PhotoFX(renderer);
+const particles = new Particles();
+const PH_KEY = 'charcars.photo';
+const PH_DEFAULT = { lens: 40, roll: 0, dof: 0.35, bokeh: 0.5, shape: 0, focusMode: 'car', motion: 0, filter: 'natural', filterAmt: 1, warmth: 0, ev: 0,
+  vignette: 0, grain: 0, glow: 0.25, particles: 'none', pAmount: 0.5, pSize: 1, grid: false };
+const ph = { ...PH_DEFAULT, ...(() => { try { return JSON.parse(localStorage.getItem(PH_KEY)) || {}; } catch { return {}; } })(), tool: 'lens', focus: 5 };
+const savePh = () => { const { tool, focus, ...keep } = ph; try { localStorage.setItem(PH_KEY, JSON.stringify(keep)); } catch { /* ignore */ } };
+const LT_KEY = 'charcars.light';
+const light = { ...LIGHT_DEFAULT, ...(() => { try { return JSON.parse(localStorage.getItem(LT_KEY)) || {}; } catch { return {}; } })() };
+backdrops.light = light;
+backdrops.onChange = requestRender;
+const saveLight = () => { try { localStorage.setItem(LT_KEY, JSON.stringify(light)); } catch { /* ignore */ } };
+const focusPoint = new THREE.Vector3();
+const inPhoto = () => document.body.classList.contains('photo');
+const fNumber = () => (ph.dof < 0.01 ? null : (16 / (1 + ph.dof * 12)));
+const fmtF = () => { const f = fNumber(); return f ? `f/${f < 2 ? f.toFixed(1) : f < 10 ? f.toFixed(1).replace('.0', '') : Math.round(f)}` : 'Deep focus'; };
+const lensFov = (mm) => THREE.MathUtils.radToDeg(2 * Math.atan(24 / (2 * mm)));
+
 function enterPhoto() {
   document.body.classList.add('photo');
   photoUI.hidden = false; photoUI.classList.remove('min');
+  ph.tool = null;
   controls.minDistance = 0.8; controls.maxPolarAngle = Math.PI * 0.66;
-  camera.fov = 36; $('#photoLens').value = 40; $('#photoLensOut').textContent = '40mm';
+  renderer.setPixelRatio(Math.min(DPR, 1.5));   // effects are heavy: preview a little lighter
   resize();
+  camera.fov = lensFov(ph.lens); camera.updateProjectionMatrix();
+  particles.set(ph.particles, ph.pAmount, ph.pSize);
+  renderPhotoPanel(); updatePhotoStatus();
+  requestRender();
 }
 function exitPhoto() {
   document.body.classList.remove('photo');
   photoUI.hidden = true;
+  particles.group.visible = false;
   controls.minDistance = 1.2; controls.maxPolarAngle = Math.PI * 0.64;
+  renderer.setPixelRatio(DPR);
   resize();
 }
 $('#btnPhoto').addEventListener('click', enterPhoto);
 $('#photoExit').addEventListener('click', exitPhoto);
-$('#photoHide').addEventListener('click', () => photoUI.classList.toggle('min'));
-$('#photoLens').addEventListener('input', (e) => {
-  const f = +e.target.value;
-  camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(24 / (2 * f)));
-  camera.updateProjectionMatrix(); $('#photoLensOut').textContent = `${f}mm`; requestRender();
+$('#photoHide').addEventListener('click', () => { photoUI.classList.toggle('min'); sfx.click(); });
+$('#photoGrid').addEventListener('click', () => { ph.grid = !ph.grid; savePh(); $('#phGrid').hidden = !ph.grid; $('#photoGrid').classList.toggle('on', ph.grid); sfx.click(); });
+$('#photoReset').addEventListener('click', () => {
+  Object.assign(ph, PH_DEFAULT, { tool: ph.tool }); savePh();
+  camera.fov = lensFov(ph.lens); camera.updateProjectionMatrix();
+  particles.set(ph.particles, ph.pAmount, ph.pSize);
+  $('#phGrid').hidden = !ph.grid; $('#photoGrid').classList.remove('on');
+  renderPhotoPanel(); updatePhotoStatus(); requestRender(); toast('Photo settings reset');
 });
+function updatePhotoStatus() {
+  $('#phStatus').textContent = `${ph.lens}mm · ${fmtF()}${ph.motion > 0.01 ? ` · ${Math.round(ph.motion * 160)} km/h` : ''}`;
+}
+
+// a slider row whose track fills up to the value
+function phSlider(label, min, max, step, value, fmt, onInput) {
+  const out = h('output', {}, fmt(value));
+  const fill = (v) => inp.style.setProperty('--p', `${((v - min) / (max - min)) * 100}%`);
+  const inp = h('input', { type: 'range', min, max, step, value, 'aria-label': label, oninput: (e) => { const v = +e.target.value; out.textContent = fmt(v); fill(v); onInput(v); requestRender(); } });
+  fill(value);
+  return h('div', { class: 'ph-row' }, h('div', { class: 'ph-row-h' }, h('label', {}, label), out), inp);
+}
+const phChips = (items, cur, onPick, cls = '') => h('div', { class: 'ph-chips hscroll ' + cls },
+  items.map((it) => h('button', { class: 'ph-chip' + (it.id === cur ? ' on' : ''), onclick: () => { onPick(it.id); sfx.click(); renderPhotoPanel(); requestRender(); } }, it.swatch || null, it.name)));
+
+const TIMES = [['Dawn', 5.7], ['Morning', 9], ['Midday', 12.5], ['Golden', 17.3], ['Sunset', 17.95], ['Blue hour', 18.35], ['Night', 21.5]];
+function renderPhotoPanel() {
+  const P = $('#phPanel'); P.textContent = '';
+  for (const b of document.querySelectorAll('#phTools button')) b.classList.toggle('on', b.dataset.tool === ph.tool);
+  P.hidden = !ph.tool;
+  const t = ph.tool;
+  if (t === 'lens') {
+    P.append(phChips([18, 24, 35, 50, 85, 135].map((mm) => ({ id: mm, name: `${mm}` })), ph.lens, (mm) => { ph.lens = mm; camera.fov = lensFov(mm); camera.updateProjectionMatrix(); savePh(); updatePhotoStatus(); }, 'lens-chips'));
+    P.append(phSlider('Focal length', 14, 135, 1, ph.lens, (v) => `${v}mm`, (v) => { ph.lens = v; camera.fov = lensFov(v); camera.updateProjectionMatrix(); savePh(); updatePhotoStatus(); }));
+    P.append(phSlider('Tilt', -30, 30, 0.5, ph.roll, (v) => (Math.abs(v) < 0.25 ? 'Level' : `${v > 0 ? '' : '−'}${Math.abs(v).toFixed(v % 1 ? 1 : 0)}°`), (v) => { ph.roll = v; savePh(); }));
+  } else if (t === 'focus') {
+    P.append(phSlider('Aperture', 0, 1, 0.01, ph.dof, () => fmtF(), (v) => { ph.dof = v; savePh(); updatePhotoStatus(); }));
+    P.append(phSlider('Bokeh glow', 0, 1, 0.01, ph.bokeh, (v) => `${Math.round(v * 100)}%`, (v) => { ph.bokeh = v; savePh(); }));
+    P.append(phChips([{ id: 0, name: 'Circle' }, { id: 1, name: 'Hexagon' }, { id: 2, name: 'Heart' }, { id: 3, name: 'Star' }], ph.shape, (v) => { ph.shape = v; savePh(); }));
+    P.append(phChips([{ id: 'car', name: 'Focus on car' }, { id: 'tap', name: ph.focusMode === 'tap' ? 'Focus point set' : 'Tap scene to focus' }], ph.focusMode, (v) => { ph.focusMode = v; }));
+  } else if (t === 'motion') {
+    P.append(phSlider('Speed', 0, 1, 0.01, ph.motion, (v) => (v < 0.01 ? 'Parked' : `${Math.round(v * 160)} km/h`), (v) => { ph.motion = v; savePh(); updatePhotoStatus(); }));
+  } else if (t === 'filter') {
+    P.append(phChips(FILTERS.map((f) => ({ id: f.id, name: f.name, swatch: h('i', { class: 'sw-' + f.id }) })), ph.filter, (v) => { ph.filter = v; savePh(); }));
+    P.append(phSlider('Strength', 0, 1, 0.01, ph.filterAmt, (v) => `${Math.round(v * 100)}%`, (v) => { ph.filterAmt = v; savePh(); }));
+    P.append(phSlider('Exposure', -1.5, 1.5, 0.05, ph.ev, (v) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(1)} EV`, (v) => { ph.ev = v; savePh(); }));
+    P.append(phSlider('Warmth', -1, 1, 0.02, ph.warmth, (v) => (Math.abs(v) < 0.02 ? 'Neutral' : `${v > 0 ? 'Warm' : 'Cool'} ${Math.round(Math.abs(v) * 100)}`), (v) => { ph.warmth = v; savePh(); }));
+  } else if (t === 'fx') {
+    P.append(phChips(PARTICLES.map((p2) => ({ id: p2.id, name: p2.name })), ph.particles, (v) => { ph.particles = v; particles.set(v, ph.pAmount, ph.pSize); savePh(); }));
+    if (ph.particles !== 'none') {
+      P.append(phSlider('Amount', 0, 1, 0.01, ph.pAmount, (v) => `${Math.round(v * 100)}%`, (v) => { ph.pAmount = v; savePh(); clearTimeout(renderPhotoPanel.t); renderPhotoPanel.t = setTimeout(() => particles.set(ph.particles, ph.pAmount, ph.pSize), 120); }));
+      P.append(phSlider('Size', 0.4, 2.5, 0.01, ph.pSize, (v) => `${Math.round(v * 100)}%`, (v) => { ph.pSize = v; savePh(); particles.uni.uSize.value = (PARTICLES.find((x) => x.id === ph.particles).size) * v; }));
+    }
+    P.append(phSlider('Glow', 0, 1, 0.01, ph.glow, (v) => `${Math.round(v * 100)}%`, (v) => { ph.glow = v; savePh(); }));
+    P.append(phSlider('Vignette', 0, 1, 0.01, ph.vignette, (v) => `${Math.round(v * 100)}%`, (v) => { ph.vignette = v; savePh(); }));
+    P.append(phSlider('Film grain', 0, 1, 0.01, ph.grain, (v) => `${Math.round(v * 100)}%`, (v) => { ph.grain = v; savePh(); }));
+  } else if (t === 'light') {
+    P.append(phChips(SCENES.filter((x) => x.ready).map((x) => ({ id: x.id, name: x.name })), build.scene, (v) => {
+      build.scene = v; backdrops.set(v); sfx.setScene(v); sfx.whoosh(); frame(overviewKey()); commit(false);
+    }));
+    const lamp = (key, label) => h('button', { class: 'ph-toggle' + ((key === 'tail' ? (build.fx.tail ?? build.fx.lights) : build.fx.lights) ? ' on' : ''), onclick: () => {
+      if (key === 'tail') build.fx.tail = !(build.fx.tail ?? build.fx.lights); else build.fx.lights = !build.fx.lights;
+      car.setLights(!!build.fx.lights, build.fx.tail ?? !!build.fx.lights); sfx.lights(); commit(false); renderPhotoPanel(); requestRender();
+    } }, h('i'), label);
+    P.append(h('div', { class: 'ph-toggles' }, lamp('head', 'Headlights'), lamp('tail', 'Taillights')));
+    if (build.scene === 'fuji') {
+      const lab = timeLabel(light.time);
+      const clock = h('div', { class: 'ph-clock' }, h('b', {}, lab.clock), h('span', {}, lab.name));
+      P.append(clock);
+      const row = phSlider('Time of day', 0, 24, 0.05, light.time, (v) => timeLabel(v).clock, (v) => {
+        light.time = v; const l = timeLabel(v); clock.firstChild.textContent = l.clock; clock.lastChild.textContent = l.name;
+        backdrops.applyLight(light); saveLight();
+      });
+      row.classList.add('ph-time');
+      P.append(row);
+      P.append(phChips(TIMES.map(([n, v]) => ({ id: v, name: n })), TIMES.find(([, v]) => Math.abs(v - light.time) < 0.03)?.[1], (v) => { light.time = v; backdrops.applyLight(light, true); saveLight(); }));
+    } else {
+      P.append(phSlider('Temperature', 2000, 10000, 50, light.temp, (v) => `${Math.round(v / 50) * 50} K`, (v) => { light.temp = v; backdrops.applyLight(light); saveLight(); }));
+      P.append(h('div', { class: 'ph-swatches' }, LIGHT_COLOURS.map((c) => h('button', {
+        class: 'ph-sw' + (light.colour === c.id ? ' on' : ''), 'aria-label': `${c.name} light`, style: c.hex == null ? '' : `--c:#${c.hex.toString(16).padStart(6, '0')}`,
+        onclick: () => { light.colour = c.id; backdrops.applyLight(light, true); saveLight(); sfx.click(); renderPhotoPanel(); },
+      }))));
+      if (light.colour !== 'none') P.append(phSlider('Colour', 0, 1, 0.01, light.amount, (v) => `${Math.round(v * 100)}%`, (v) => { light.amount = v; backdrops.applyLight(light); saveLight(); }));
+      P.append(phSlider('Brightness', 0.15, 1.6, 0.01, light.bright, (v) => `${Math.round(v * 100)}%`, (v) => { light.bright = v; backdrops.applyLight(light); saveLight(); }));
+    }
+  }
+}
+for (const b of document.querySelectorAll('#phTools button')) b.addEventListener('click', () => { ph.tool = ph.tool === b.dataset.tool ? null : b.dataset.tool; sfx.click(); renderPhotoPanel(); });
+
+// tap to focus: a quick tap (not a drag) on the scene focuses there
+{
+  let down = null;
+  canvas.addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY, t: performance.now() }; });
+  canvas.addEventListener('pointerup', (e) => {
+    if (!down || !inPhoto()) return;
+    const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y), dt = performance.now() - down.t; down = null;
+    if (moved > 8 || dt > 400) return;
+    const r = canvas.getBoundingClientRect();
+    ray.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), camera);
+    const hits = ray.intersectObjects(scene.children, true).filter((x) => x.object.visible && x.object.name !== 'Sky' && x.distance > camera.near);
+    if (!hits.length) return;
+    focusPoint.copy(hits[0].point); ph.focusMode = 'tap';
+    if (ph.dof < 0.05) { ph.dof = 0.45; savePh(); updatePhotoStatus(); }
+    const f = $('#phFocus'); f.style.left = `${e.clientX}px`; f.style.top = `${e.clientY}px`;
+    f.classList.remove('show'); void f.offsetWidth; f.classList.add('show');
+    sfx.click();
+    if (ph.tool === 'focus') renderPhotoPanel();
+    requestRender();
+  });
+}
+// where the lens is focused, in metres from the camera
+function photoFocus() {
+  if (ph.focusMode === 'tap') return camera.position.distanceTo(focusPoint);
+  const c = new THREE.Vector3(); if (car.root) { car.root.getWorldPosition(c); c.y += 0.6; }
+  return camera.position.distanceTo(c);
+}
+// what the effects need, for this frame
+function photoSettings() { return { ...ph, focus: photoFocus(), lens: ph.lens }; }
+function renderPhoto(t) {
+  const db = renderer.getDrawingBufferSize(new THREE.Vector2());
+  if (particles.active) particles.update(0, db.y, camera, car.root ? car.root.position : null);
+  photoFX.render(scene, camera, photoSettings(), car, t, particles);
+}
 
 let lastPhoto = null;
 function capture(longEdge = 2400) {
@@ -752,7 +897,7 @@ function capture(longEdge = 2400) {
   const prev = renderer.getPixelRatio();
   renderer.setPixelRatio(scale);
   renderer.setSize(w, hgt, false);
-  renderer.render(scene, camera);
+  if (inPhoto()) renderPhoto(performance.now() / 1000); else renderer.render(scene, camera);
   return new Promise((res) => renderer.domElement.toBlob((b) => {
     renderer.setPixelRatio(prev); renderer.setSize(w, hgt, false); requestRender();
     res(b);
@@ -760,18 +905,22 @@ function capture(longEdge = 2400) {
 }
 $('#photoShutter').addEventListener('click', async () => {
   sfx.shutter();
+  const fl = $('#phFlash'); fl.classList.remove('go'); void fl.offsetWidth; fl.classList.add('go');
   const blob = await capture();
   if (!blob) { toast('Could not capture the image'); return; }
   const name = `charcars-${(build.name || 'build').toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${Date.now().toString(36)}.png`;
   lastPhoto = new File([blob], name, { type: 'image/png' });
   const url = URL.createObjectURL(blob);
   $('#photoImg').src = url;
+  const th = $('#photoLast'); th.querySelector('img').src = url; th.classList.add('has');
+  th.classList.remove('pop'); void th.offsetWidth; th.classList.add('pop');
   const dl = $('#photoDownload'); dl.href = url; dl.download = name;
   const canShare = !!(navigator.canShare && navigator.canShare({ files: [lastPhoto] }));
   $('#photoShare').hidden = !canShare;
   $('#photoHint').textContent = canShare ? 'Share sends it to Photos, Messages and more. You can also press and hold the picture.' : 'Use Save image, or press and hold the picture to save it.';
-  $('#photoResult').hidden = false;
 });
+$('#photoLast').addEventListener('click', () => { if (lastPhoto) $('#photoResult').hidden = false; });
+$('#photoLast').hidden = false;
 $('#photoShare').addEventListener('click', async () => {
   try { await navigator.share({ files: [lastPhoto], title: 'CharCars', text: build.name }); }
   catch (e) { if (e.name !== 'AbortError') toast('Sharing is not available here: use Save image'); }
@@ -895,11 +1044,18 @@ function loop() {
     }
   }
   if (controls.update()) anim = true;
+  const photo = document.body.classList.contains('photo');
+  if (photo) {
+    // tilt: roll the camera about its view axis (OrbitControls re-levels it every update)
+    if (ph.roll) camera.rotateZ(THREE.MathUtils.degToRad(-ph.roll));
+    if (particles.active) { particles.uni.uTime.value += dt; anim = true; }
+  }
   if ((anim || dirty) && !coverScene) {
     // keep the near plane as far out as the view allows: much finer depth precision on phone GPUs
     const nn = THREE.MathUtils.clamp(camera.position.distanceTo(controls.target) * 0.04, 0.03, 0.3);
     if (Math.abs(nn - camera.near) > 0.004) { camera.near = nn; camera.updateProjectionMatrix(); }
-    renderer.render(scene, camera); dirty = false;
+    if (photo) renderPhoto(clock.elapsedTime); else renderer.render(scene, camera);
+    dirty = false;
   }
 }
 
@@ -920,6 +1076,11 @@ async function boot() {
   // for the thud, otherwise do it straight away (usually while the Start button is showing)
   if (seqRunning) await thudP;
   scene.add(car.root);
+  // for Photo Mode's motion blur: the car's long axis and the wheel radius
+  { const b = new THREE.Box3().setFromObject(car.root), sz = b.getSize(new THREE.Vector3());
+    car.forward = sz.x > sz.z ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 0, 1);
+    const wb = new THREE.Box3().setFromObject(car.wheelMounts.FL.mount); car.wheelRadius = Math.max(0.2, wb.getSize(new THREE.Vector3()).y / 2); }
+  car.setupLampLights();
   decals = new DecalManager(car, requestRender);
   applyBuild(true);
   renderPanel();
@@ -942,7 +1103,7 @@ function revealApp() {
   document.body.classList.add('arrive');
   document.body.classList.remove('booting');
   splashDone.then(() => {
-    window.__charcars = { car, garage, get build() { return build; }, frame, decals, audio, sfx, sheet: sheetCtl, renderer, scene, camera, controls, backdrops, capture, openBuild, applyBuild, PRESETS };
+    window.__charcars = { car, garage, get build() { return build; }, frame, decals, audio, sfx, sheet: sheetCtl, renderer, scene, camera, controls, backdrops, capture, openBuild, applyBuild, PRESETS, photo: { ph, light, renderPhotoPanel, particles, photoFX, enterPhoto, exitPhoto, requestRender } };
     setTimeout(() => { document.body.classList.remove('arrive'); document.documentElement.dataset.ready = '1'; }, 900);
   });
 }
