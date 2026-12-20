@@ -1,7 +1,38 @@
-# CharCars v1: Christmas test build
+# CharCars v2
 
 Charlie's true-3D car-customisation garage: one bespoke hot hatch, 100 swappable parts, paint, decals,
 sounds, two scenes and a photo mode. It's a Wardstar Games app.
+
+## New in v2
+- **Controls panel.** It starts in the lower third of the screen in portrait. Drag or flick the grab
+  handle (or the tab bar) to change its size:
+  - **Peek** shows one row: the parts, colours, decals or scenes for the current tab.
+  - **Third** is the default size.
+  - **Full** takes over the whole screen.
+
+  It remembers the size you last used. In landscape it stays docked on the right.
+- **Steady UI.** Tapping an option, swatch or tab no longer scrolls the panel or its rows back to
+  the start. Picking a part leaves your camera where you put it; only choosing a different slot or
+  tab moves the view.
+- **Music and ambience.** Gentle generated music plays in the background: lo-fi keys with a soft
+  beat in the workshop, and sparse pentatonic plucks at Fuji. Each scene has its own ambience:
+  - **Workshop:** room tone, light hum, ratchets, clanks, an air gun and the compressor.
+  - **Fuji:** wind, birdsong, cicadas and the odd crow.
+
+  Each layer has its own switch and volume in the Sound tab.
+- **Workshop sounds.** Each change you make has its own sound:
+  - Paint makes a spray hiss and alloys get the wheel gun.
+  - Bumpers, bonnets and spoilers make bolt ratchets and panel clunks.
+  - Grilles make clip snaps, and splitters and skirts get a driver.
+  - Exhausts make a pipe clank, and decals a peel and squeegee.
+  - Plates make screws, and doors make latches and thunks.
+  - Scenes, lights and the photo shutter have their own sounds too.
+- **Exhaust voices.** Each of the 10 exhaust tips has its own tone, from a quiet OEM hum (01) to an
+  unhinged metallic race-cam snarl (10). The meter on each tip matches how wild it sounds. Tap one
+  in the Sound tab to fit it and hear it.
+- **Extras off by default.** Turbo flutter, pops and bangs, and flames start switched off; turn them
+  on in the Sound tab. Builds saved by v1 are switched off once, on upgrade.
+- **New app icon.**
 
 ## What's in v1
 - **The car.** A bespoke 3-door hot hatch modelled in Blender from a script. It has a cabin, an engine
@@ -25,8 +56,8 @@ sounds, two scenes and a photo mode. It's a Wardstar Games app.
   - UK-style front and rear plates with editable text.
   - Text and shape decals with colour, size, rotation, flip, drag-to-move and nudging, on the
     panel you choose. They ride with the doors, bonnet and boot, and appear in photos.
-- **Sound.** Stationary engine with start, rev and blip, plus a rasp control, turbo flutter, overrun
-  pops and bangs, optional exhaust flames, and mute.
+- **Sound.** Stationary engine with start, rev and blip, optional turbo flutter, overrun pops and
+  bangs and exhaust flames, and mute.
 - **Scenes.** A workshop and a Mount Fuji pass. Silverstone, Whilton Mill and London are listed as
   coming later.
 - **Garage.** A local library: save automatically, open, duplicate, rename and delete builds. It

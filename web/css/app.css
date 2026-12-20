@@ -76,14 +76,35 @@ body.photo .ui{opacity:0;pointer-events:none}
 .q-sep{height:4px}
 
 /* bottom sheet */
-#sheet{position:fixed;z-index:10;left:0;right:0;bottom:0;background:linear-gradient(to bottom,rgba(22,23,27,.94),rgba(18,19,22,.98));border-top:1px solid var(--line);border-radius:22px 22px 0 0;padding:0 0 calc(var(--sab) + 6px);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
-#tabs{display:flex;gap:4px;overflow-x:auto;padding:10px calc(var(--sar) + 12px) 6px calc(var(--sal) + 12px);scrollbar-width:none}
+#sheet{position:fixed;z-index:12;left:0;right:0;bottom:0;background:linear-gradient(to bottom,rgba(22,23,27,.94),rgba(18,19,22,.98));border-top:1px solid var(--line);border-radius:22px 22px 0 0;padding:0 0 calc(var(--sab) + 6px);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+#tabs{display:flex;gap:4px;overflow-x:auto;padding:0 calc(var(--sar) + 12px) 6px calc(var(--sal) + 12px);scrollbar-width:none;touch-action:pan-x}
+#grab{display:block;width:100%;height:22px;touch-action:none;cursor:grab}
+#grab i{display:block;width:40px;height:5px;border-radius:3px;background:var(--line2);margin:8px auto 0;transition:background .2s,width .2s}
+#grab:active i,#sheet.dragging #grab i{background:var(--acc);width:52px}
+#satProbe{position:fixed;top:0;left:0;width:0;height:var(--sat);pointer-events:none;visibility:hidden}
+#sheet.snapping #panel{transition:height .32s cubic-bezier(.2,.8,.2,1)}
+#sheet[data-size=full]{z-index:16;padding-top:var(--sat);border-radius:0;border-top-color:transparent}
+#sheet[data-size=full]{background:rgba(18,19,22,.985)}
+/* peek: only the most useful row of each tab */
+#sheet[data-size=peek] #panel{overflow:hidden;padding-top:2px}
+#sheet[data-size=peek] #panel > :not(.prime){display:none}
+#sheet[data-size=peek] .prime.swatches{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 calc(-14px - var(--sar)) 0 calc(-14px - var(--sal));padding:4px calc(var(--sar) + 14px) 6px calc(var(--sal) + 14px)}
+#sheet[data-size=peek] .prime.swatches::-webkit-scrollbar,#sheet[data-size=peek] .prime.grid2::-webkit-scrollbar{display:none}
+#sheet[data-size=peek] .prime .sw{flex:0 0 auto}
+#sheet[data-size=peek] .opt{flex-direction:row;align-items:center;gap:8px;width:auto;padding:8px 12px}
+#sheet[data-size=peek] .opt .nm{min-height:0;white-space:nowrap;font-size:13px}
+#sheet[data-size=peek] .opt .meter,#sheet[data-size=peek] .opt .meter-cap,#sheet[data-size=peek] .opt .no span:last-child{display:none}
+#sheet[data-size=peek] .prime.grid2{display:flex;overflow-x:auto;scrollbar-width:none}
+#sheet[data-size=peek] .prime.grid2 > *{flex:0 0 auto;min-height:0}
+#sheet[data-size=peek] .scene-card span{display:none}
+#sheet[data-size=peek] .prime.row{margin:2px 0}
+#sheet[data-size=peek] .hold-btn{height:40px;font-size:13px}
 #tabs::-webkit-scrollbar,.hscroll::-webkit-scrollbar{display:none}
 #tabs button{flex:0 0 auto;height:34px;padding:0 14px;border-radius:999px;font-weight:800;font-size:13px;color:var(--mut)}
 #tabs button.on{background:var(--tx);color:var(--bg)}
-#panel{height:var(--sheet-h);overflow-y:auto;padding:4px calc(var(--sar) + 14px) 8px calc(var(--sal) + 14px);-webkit-overflow-scrolling:touch}
+#panel{height:var(--panel-h,var(--sheet-h));overflow-y:auto;overscroll-behavior:contain;padding:4px calc(var(--sar) + 14px) 8px calc(var(--sal) + 14px);-webkit-overflow-scrolling:touch}
 
-.sec-label{font-size:10px;font-weight:800;letter-spacing:.2em;color:var(--mut);margin:10px 0 7px;display:flex;align-items:center;gap:8px}
+.sec-label{font-size:10px;font-weight:800;letter-spacing:.2em;color:var(--mut);margin:8px 0 6px;display:flex;align-items:center;gap:8px}
 .sec-label b{color:var(--acc);font-weight:800}
 .sec-label .grow{flex:1;height:1px;background:var(--line)}
 .hscroll{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 calc(-14px - var(--sar)) 0 calc(-14px - var(--sal));padding:2px calc(var(--sar) + 14px) 4px calc(var(--sal) + 14px);scroll-snap-type:x proximity}
@@ -92,7 +113,7 @@ body.photo .ui{opacity:0;pointer-events:none}
 .chip .n{font-size:10px;color:var(--mut);font-variant-numeric:tabular-nums}
 
 /* option cards with instrument-style meter */
-.opt{flex:0 0 auto;width:132px;scroll-snap-align:start;border-radius:var(--r);background:var(--bg2);border:1px solid var(--line);padding:10px 11px 11px;text-align:left;display:flex;flex-direction:column;gap:7px}
+.opt{flex:0 0 auto;width:128px;scroll-snap-align:start;border-radius:var(--r);background:var(--bg2);border:1px solid var(--line);padding:9px 11px 10px;text-align:left;display:flex;flex-direction:column;gap:6px}
 .opt.on{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
 .opt .no{font-family:Unbounded;font-weight:600;font-size:11px;color:var(--mut);font-variant-numeric:tabular-nums;display:flex;justify-content:space-between}
 .opt.on .no{color:var(--acc)}
@@ -123,6 +144,7 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
 .seg button{flex:1;height:30px;border-radius:999px;font-size:12px;font-weight:800;color:var(--mut);padding:0 10px;white-space:nowrap}
 .seg button.on{background:var(--tx);color:var(--bg)}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.mix-tog{min-width:128px}
 .note{font-size:12px;color:var(--mut);line-height:1.45;margin:6px 0}
 .hold-btn{height:64px;border-radius:18px;background:var(--acc);color:#1a0f06;font-family:Unbounded;font-weight:800;font-size:16px;letter-spacing:.04em;flex:1;touch-action:none}
 .hold-btn:active,.hold-btn.held{background:#ffa25e;transform:scale(.98)}
@@ -193,7 +215,9 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
 @media (orientation:landscape) and (max-height:520px){
   :root{--sheet-h:calc(100vh - 150px)}
   #sheet{left:auto;right:0;top:calc(var(--sat) + 58px);width:min(400px,46vw);border-radius:22px 0 0 0;border-left:1px solid var(--line)}
-  #panel{height:calc(100vh - 120px - var(--sat) - var(--sab))}
+  #panel{height:calc(100vh - 120px - var(--sat) - var(--sab))!important}
+  #grab{display:none}
+  #tabs{padding-top:10px}
 }
 @media (max-height:760px){
   #quick{gap:5px;top:calc(var(--sat) + 60px)}

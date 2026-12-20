@@ -55,6 +55,26 @@ The build must print `fitment checks: N run, 0 failed`. Do not ship a GLB from a
 - Box UVs are normalised: 1 UV unit = 5 m. Tiling textures use repeat = tiles-per-metre × 5.
 - Adding a part: model it in the right `cc_var_*.py` function, add a fitment check in
   `build_car.py`, rebuild, then add its intensity in `INTENSITY` in `web/js/main.js`.
+  A new exhaust tip also needs a voice in `EXHAUST_VOICES` (`web/js/audio.js`), and its meter
+  level must match how wild that voice sounds.
+
+## Sound
+- Everything is synthesised live with Web Audio: no samples and no downloads.
+  - `audio.js` owns the AudioContext, the mix buses (`engine`, `music`, `amb`, `sfx`) and the
+    engine voices.
+  - `sound.js` holds the music, the scene ambience and the mod effects.
+- Audio starts on the player's first touch, because iOS requires a user gesture. The top-bar
+  button mutes everything.
+- Turbo flutter, pops and flames are off by default. Keep them opt-in.
+- Keep the music subtle: the background bed measures around −42 dBFS RMS.
+
+## UI stability
+- `renderPanel()` rebuilds the panel but restores its vertical scroll and every horizontal row's
+  position, per tab. Give a row a `data-key` when its contents depend on state (e.g. `opts-<slot>`),
+  and add `data-reveal` if it should start at the selected item the first time it is shown.
+- Mark the single most useful row of each tab with class `prime`: it is all that shows in the
+  peek size.
+- Don't move the camera on repeated selections; only slot and tab changes frame a view.
 
 ## Testing
 ```

@@ -47,6 +47,23 @@ try {
   console.log(JSON.stringify(r));
   await new Promise((r2) => setTimeout(r2, 1500));
   await shot('wk-01-modded-open');
+  // v2: sheet sizes and the sound system (a WebDriver click counts as a user gesture)
+  const grab = await S('POST', '/element', { using: 'css selector', value: '#grab' });
+  const gid = Object.values(grab)[0];
+  const sz = [];
+  for (let i = 0; i < 2; i++) { await S('POST', `/element/${gid}/click`, {}); await new Promise((r2) => setTimeout(r2, 700)); sz.push(await js('const s=document.getElementById("sheet");return s.dataset.size+":"+Math.round(innerHeight-s.getBoundingClientRect().top)+"/"+innerHeight')); }
+  console.log('sheet sizes after handle taps', JSON.stringify(sz));
+  await js('__charcars.sheet.setSize("mid", false)');
+  const snd = await jsa(`const done = arguments[arguments.length-1]; (async () => {
+    const c = __charcars, a = c.audio, s = c.sfx, r = {};
+    r.ctx = a.ctx && a.ctx.state; r.music = !!(s.music && s.music.timer); r.amb = s.amb && s.amb.scene;
+    for (const f of ['spray','wheelGun','decal','plate','tint','trim','lights','whoosh','shutter','click']) s[f]();
+    s.part('fbumper', 6); s.part('exhaust', 7); s.hinge(true); s.hinge(false, true);
+    a.setVoice('ex09'); await a.start(); a.throttle(true); await new Promise(r2 => setTimeout(r2, 900)); r.rpm = Math.round(a.rpm); a.throttle(false);
+    await new Promise(r2 => setTimeout(r2, 800)); a.stop();
+    r.fx = c.build.fx; done(r);
+  })().catch(e => done({ error: String(e) }));`);
+  console.log('sound', JSON.stringify(snd));
   // reload: saved build restored?
   await S('POST', '/refresh', {});
   const t1 = Date.now();
