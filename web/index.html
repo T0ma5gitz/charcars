@@ -95,12 +95,33 @@
 
 <!-- Photo mode overlay -->
 <div id="photoUI" hidden>
-  <button id="photoExit" class="icon-btn glass" aria-label="Exit photo mode"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-  <div class="photo-bottom">
-    <label class="lens"><span>LENS</span><input id="photoLens" type="range" min="18" max="100" step="1" value="40"><output id="photoLensOut">40mm</output></label>
-    <button id="photoShutter" aria-label="Take photo"><span></span></button>
-    <button id="photoHide" class="icon-btn glass" aria-label="Hide photo controls"><svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
+  <div class="ph-top">
+    <button id="photoExit" class="ph-btn" aria-label="Exit photo mode"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <div class="ph-title"><span>PHOTO MODE</span><b id="phStatus">40mm</b></div>
+    <div class="ph-top-r">
+      <button id="photoGrid" class="ph-btn" aria-label="Show grid"><svg viewBox="0 0 24 24"><path d="M9 4v16M15 4v16M4 9h16M4 15h16"/><rect x="4" y="4" width="16" height="16" rx="3"/></svg></button>
+      <button id="photoReset" class="ph-btn" aria-label="Reset photo settings"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v5h5"/></svg></button>
+    </div>
   </div>
+  <div id="phGrid" class="ph-grid" hidden><i></i><i></i><i></i><i></i></div>
+  <div id="phFocus" class="ph-focus" aria-hidden="true"></div>
+  <div class="ph-dock">
+    <div id="phPanel" class="ph-panel"></div>
+    <div id="phTools" class="ph-tools" role="tablist">
+      <button data-tool="lens"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3.5"/><path d="M12 3.5l3 5.5M20.5 12l-5.5 3M12 20.5L9 15M3.5 12L9 9"/></svg><span>Lens</span></button>
+      <button data-tool="focus"><svg viewBox="0 0 24 24"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><circle cx="12" cy="12" r="3"/></svg><span>Focus</span></button>
+      <button data-tool="motion"><svg viewBox="0 0 24 24"><path d="M3 9h7M2 13h6M4 17h5"/><path d="M11 16h9l-1.5-4.5a2 2 0 0 0-1.9-1.5H13l-2 6z"/><circle cx="13.5" cy="17" r="1.6"/><circle cx="18.5" cy="17" r="1.6"/></svg><span>Motion</span></button>
+      <button data-tool="filter"><svg viewBox="0 0 24 24"><circle cx="9" cy="9.5" r="5"/><circle cx="15" cy="9.5" r="5"/><circle cx="12" cy="14.5" r="5"/></svg><span>Filter</span></button>
+      <button data-tool="fx"><svg viewBox="0 0 24 24"><path d="M12 3l1.6 4.4L18 9l-4.4 1.6L12 15l-1.6-4.4L6 9l4.4-1.6z"/><path d="M18.5 14l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8zM6 15.5l.6 1.4 1.4.6-1.4.6L6 19.5l-.6-1.4-1.4-.6 1.4-.6z"/></svg><span>FX</span></button>
+      <button data-tool="light"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg><span>Light</span></button>
+    </div>
+    <div class="ph-shoot">
+      <button id="photoLast" class="ph-thumb" aria-label="Open last photo" hidden><img alt=""></button>
+      <button id="photoShutter" aria-label="Take photo"><span></span></button>
+      <button id="photoHide" class="ph-btn" aria-label="Hide photo controls"><svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
+    </div>
+  </div>
+  <div id="phFlash" class="ph-flash"></div>
 </div>
 <div id="photoResult" hidden>
   <div class="pr-card">

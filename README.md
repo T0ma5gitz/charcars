@@ -84,8 +84,24 @@ sounds, two scenes and a photo mode. It's a Wardstar Games app.
   comes seeded with "Dad's terrible spec", which you can edit.
 - **Profile picture.** Centred in the top bar. Tap it and it zooms up to fill the screen; tap
   outside the circle and it shrinks back.
-- **Photo Mode.** Hides the UI, gives free camera and lens control, and exports a clean PNG through
-  the share sheet where supported, or Save image plus press-and-hold as a fallback.
+- **Photo Mode.** A viewfinder with six tools under the shutter. Tap a tool to open its controls;
+  tap it again to fold them away. The eye button hides everything for a clean view.
+  - **Lens:** focal length (14–135 mm), camera tilt and a rule-of-thirds grid.
+  - **Focus:** depth of field, bokeh highlights and bokeh shape (circle, hexagon, heart, star).
+    Focus follows the car, or tap anywhere in the scene to focus there.
+  - **Motion:** a speed slider that streaks the scenery along the car's direction of travel and
+    spins the wheels with rotational blur, so the car looks like it's moving.
+  - **Filter:** nine looks (Natural, Vivid, Film, Teal & Orange, Noir, 70s, Neon, Chrome, Sepia)
+    with strength, warmth and exposure.
+  - **FX:** particles (dust, embers, petals, snow, fireflies, confetti) that pick up bokeh when
+    they're out of focus, plus glow, vignette and film grain.
+  - **Light:** switch scene, and turn the headlights and taillights on or off (they light the
+    scene). In the workshop, set the colour temperature (2000–10000 K), a colour tint and
+    brightness; the reflections update to match. At Mount Fuji, drag the time of day: the sun and
+    moon move, the sky changes from dawn to golden hour to blue hour, and stars and the Milky Way
+    come out at night.
+  - Photos are taken at 1105×2400 with every effect applied, and shared through the share sheet
+    where supported, or Save image plus press-and-hold as a fallback.
 - **Launch.** A single Start button in the bottom half of the screen. Tapping it draws in the rev
   dial and traces the CharCars lettering (with a glassy draw-in sound), then the needle appears at
   idle, blips, dips and revs to the limiter in sync with a synthesised engine, lands a bass thud

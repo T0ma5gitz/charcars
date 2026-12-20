@@ -105,6 +105,27 @@ The build must print `fitment checks: N run, 0 failed`. Do not ship a GLB from a
   a 56 px column on an iPhone Air (420 px wide).
 - Don't move the camera on repeated selections; only slot and tab changes frame a view.
 
+## Photo Mode
+- `js/photofx.js` is the post-processing chain, used only in photo mode and for captures:
+  1. Scene to an MSAA half-float target with depth.
+  2. Car mask: body on layer 1, wheels on layer 2, rendered with flat override colours.
+  3. Motion blur: background streaks along the car's screen-space travel (`car.forward`), and
+     rotational blur on the wheels (`car.wheelRadius`).
+  4. Depth of field: one-pass golden-angle gather with bokeh shapes.
+  5. Particles: drawn after DoF as per-particle bokeh sprites, occluded by scene depth.
+  6. Bloom, then the final pass (tone mapping, filters, vignette, grain, chromatic aberration).
+  
+  Keep the normal garage view on the plain renderer; it must stay cheap.
+- Lighting lives in `scenes.js` (`applyLight`).
+  - Workshop: kelvin, tint and brightness.
+  - Fuji: time of day drives sun and moon position, sky keyframes (`SKY_KEYS`) and the stars.
+  - The environment map is rebuilt, throttled, so reflections match.
+- Lamps: `car.setupLampLights()` adds real spot lights for the headlights and point lights for the
+  taillights, at intensity 0, so toggling never recompiles shaders. `build.fx.tail` follows
+  `build.fx.lights` until it is set on its own.
+- Settings persist in `charcars.photo` and `charcars.light`. `tools/photo-checks.mjs` checks every
+  tool and screenshots each effect.
+
 ## Testing
 ```
 cd tools && node serve.mjs .. 8099 &

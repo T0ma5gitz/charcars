@@ -264,20 +264,95 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
 #toast{position:fixed;z-index:60;left:50%;top:calc(var(--sat) + 60px);transform:translate(-50%,-10px);background:var(--tx);color:var(--bg);font-weight:800;font-size:13px;padding:9px 16px;border-radius:999px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;max-width:86vw;text-align:center}
 #toast.show{opacity:1;transform:translate(-50%,0)}
 
-/* photo */
-#photoUI{position:fixed;inset:0;z-index:20;pointer-events:none}
+/* photo mode: a viewfinder. Glass top bar, then from the bottom up: shutter row, tool tabs, and the
+   active tool's controls on a glass card. The eye button hides everything but itself. */
+#photoUI{position:fixed;inset:0;z-index:20;pointer-events:none;--glass:rgba(16,17,20,.62)}
 #photoUI > *{pointer-events:auto}
-#photoExit{position:absolute;top:calc(var(--sat) + 12px);right:calc(var(--sar) + 14px)}
-.photo-bottom{position:absolute;left:0;right:0;bottom:calc(var(--sab) + 18px);display:flex;align-items:center;justify-content:center;gap:22px;padding:0 16px;transition:opacity .25s}
-#photoUI.min .photo-bottom > :not(#photoHide){opacity:0;pointer-events:none}
-#photoUI.min #photoExit{opacity:0;pointer-events:none}
-#photoShutter{width:74px;height:74px;border-radius:50%;border:4px solid #fff;display:grid;place-items:center;background:rgba(0,0,0,.2)}
-#photoShutter span{width:58px;height:58px;border-radius:50%;background:var(--acc)}
-#photoShutter:active span{transform:scale(.9)}
-.lens{display:flex;flex-direction:column;align-items:center;gap:2px;width:104px;background:rgba(18,19,22,.55);border-radius:14px;padding:6px 10px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
-.lens span{font-size:9px;font-weight:800;letter-spacing:.2em;color:var(--mut)}
-.lens input{width:100%}
-.lens output{font-family:Unbounded;font-size:11px}
+#photoUI .ph-grid,#photoUI .ph-focus,#photoUI .ph-flash{pointer-events:none}
+.ph-btn{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--glass);border:1px solid rgba(255,255,255,.1);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);transition:transform .15s,background .2s}
+.ph-btn svg{width:20px;height:20px;fill:none;stroke:var(--tx);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ph-btn:active{transform:scale(.92)}
+.ph-btn.on{background:var(--acc);border-color:var(--acc)}
+.ph-btn.on svg{stroke:#1a0f06}
+.ph-top{position:absolute;top:0;left:0;right:0;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:calc(var(--sat) + 10px) calc(var(--sar) + 14px) 0 calc(var(--sal) + 14px);transition:opacity .3s,transform .3s}
+.ph-top-r{display:flex;gap:8px}
+.ph-title{display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 16px;border-radius:999px;background:var(--glass);border:1px solid rgba(255,255,255,.08);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.ph-title span{font-size:8.5px;font-weight:800;letter-spacing:.28em;color:var(--acc)}
+.ph-title b{font-family:Unbounded;font-size:11px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ph-grid{position:absolute;inset:0}
+.ph-grid i{position:absolute;background:rgba(255,255,255,.28)}
+.ph-grid i:nth-child(1){left:33.333%;top:0;bottom:0;width:1px}.ph-grid i:nth-child(2){left:66.666%;top:0;bottom:0;width:1px}
+.ph-grid i:nth-child(3){top:33.333%;left:0;right:0;height:1px}.ph-grid i:nth-child(4){top:66.666%;left:0;right:0;height:1px}
+.ph-focus{position:absolute;width:74px;height:74px;margin:-37px 0 0 -37px;border:1.5px solid var(--acc);border-radius:16px;opacity:0}
+.ph-focus::after{content:"";position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:var(--acc)}
+.ph-focus.show{animation:phFocus 1.3s ease forwards}
+@keyframes phFocus{0%{opacity:0;transform:scale(1.5)}15%{opacity:1;transform:scale(1)}25%{transform:scale(1.06)}35%{transform:scale(1)}75%{opacity:1}100%{opacity:0}}
+.ph-flash{position:absolute;inset:0;background:#fff;opacity:0}
+.ph-flash.go{animation:phFlash .45s ease-out}
+@keyframes phFlash{0%{opacity:.85}100%{opacity:0}}
+
+.ph-dock{position:absolute;left:0;right:0;bottom:0;padding:0 calc(var(--sar) + 10px) calc(var(--sab) + 12px) calc(var(--sal) + 10px);display:flex;flex-direction:column;gap:8px;transition:opacity .3s,transform .35s cubic-bezier(.2,.9,.25,1)}
+.ph-panel[hidden]{display:none}
+.ph-panel{animation:panelIn .28s cubic-bezier(.2,.9,.25,1);background:var(--glass);border:1px solid rgba(255,255,255,.08);border-radius:20px;padding:10px 14px 8px;backdrop-filter:blur(18px) saturate(1.3);-webkit-backdrop-filter:blur(18px) saturate(1.3);max-height:34vh;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:2px}
+.ph-row{padding:4px 0}
+.ph-row-h{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:-2px}
+.ph-row label{font-size:10px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--mut)}
+.ph-row output{font-family:Unbounded;font-size:11px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--tx)}
+.ph-row input{width:100%;height:28px;display:block}
+.ph-row input::-webkit-slider-runnable-track{background:linear-gradient(to right,var(--acc) 0 var(--p,0%),rgba(255,255,255,.16) var(--p,0%) 100%)}
+.ph-row input::-webkit-slider-thumb{width:22px;height:22px;margin-top:-9px;border:0;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.45),0 0 0 4px rgba(255,132,43,.35)}
+.ph-chips{display:flex;gap:6px;overflow-x:auto;padding:5px 0 4px;scrollbar-width:none}
+.ph-chips::-webkit-scrollbar{display:none}
+.ph-chip{flex:0 0 auto;height:32px;padding:0 13px;border-radius:999px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);font-size:12.5px;font-weight:700;color:var(--tx);display:flex;align-items:center;gap:7px;transition:background .2s,border-color .2s}
+.ph-chip.on{background:var(--acc);border-color:var(--acc);color:#1a0f06}
+.lens-chips .ph-chip{min-width:48px;justify-content:center;font-family:Unbounded;font-size:11px}
+.ph-chip i{width:14px;height:14px;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:linear-gradient(135deg,#ff9b5a,#4a78c8)}
+.ph-chip .sw-vivid{background:linear-gradient(135deg,#ff3d6e,#ffd23f,#1fd1ff)}
+.ph-chip .sw-film{background:linear-gradient(135deg,#e9c99a,#7f9db2)}
+.ph-chip .sw-teal{background:linear-gradient(135deg,#ff9a3c 50%,#1c8a99 50%)}
+.ph-chip .sw-noir{background:linear-gradient(135deg,#fff,#111)}
+.ph-chip .sw-retro{background:linear-gradient(135deg,#e3a14f,#a8552d)}
+.ph-chip .sw-neon{background:linear-gradient(135deg,#ff2bd6,#2be4ff)}
+.ph-chip .sw-chrome{background:linear-gradient(135deg,#dfe8f2,#7d8a99)}
+.ph-chip .sw-sepia{background:linear-gradient(135deg,#d9b98a,#6b4a2b)}
+.ph-chip.on i{border-color:rgba(0,0,0,.4)}
+.ph-swatches{display:flex;gap:9px;padding:6px 0 4px;flex-wrap:wrap}
+.ph-sw{width:32px;height:32px;border-radius:50%;background:var(--c,linear-gradient(135deg,#fff,#cfd8e6));border:2px solid rgba(255,255,255,.18);box-shadow:inset 0 0 0 2px rgba(0,0,0,.25)}
+.ph-sw.on{border-color:#fff;box-shadow:0 0 0 3px var(--acc),0 0 14px var(--c,#fff)}
+.ph-toggles{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:4px 0 6px}
+.ph-toggle{height:38px;border-radius:12px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);display:flex;align-items:center;justify-content:center;gap:9px;font-size:12.5px;font-weight:800;color:var(--tx);transition:background .2s,border-color .2s}
+.ph-toggle i{width:10px;height:10px;border-radius:50%;background:rgba(255,255,255,.25);transition:background .2s,box-shadow .2s}
+.ph-toggle.on{background:var(--acc-t);border-color:var(--acc)}
+.ph-toggle.on i{background:#fff;box-shadow:0 0 10px #fff,0 0 3px var(--acc)}
+.ph-toggle.on:last-child i{background:#ff3a2a;box-shadow:0 0 10px #ff3a2a}
+.ph-clock{display:flex;align-items:baseline;gap:10px;padding:2px 0 0}
+.ph-clock b{font-family:Unbounded;font-size:22px;font-weight:800;font-variant-numeric:tabular-nums}
+.ph-clock span{font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--acc)}
+.ph-time input::-webkit-slider-runnable-track{background:linear-gradient(to right,#0a1022 0%,#3a3a62 22%,#ffb070 25.5%,#8fb6ea 32%,#b8cfee 50%,#8fb6ea 68%,#ffb070 74.5%,#3a3a62 78%,#0a1022 100%)}
+.ph-tools{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;background:var(--glass);border:1px solid rgba(255,255,255,.08);border-radius:18px;padding:4px;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+.ph-tools button{height:48px;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:var(--mut);font-size:10.5px;font-weight:800;transition:background .2s,color .2s}
+.ph-tools button svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.ph-tools button.on{background:var(--acc-t);color:var(--acc)}
+.ph-shoot{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:4px 8px 0}
+.ph-shoot #photoHide{justify-self:end}
+.ph-thumb{visibility:hidden;justify-self:start;width:48px;height:48px;border-radius:12px;overflow:hidden;border:2px solid rgba(255,255,255,.85);box-shadow:0 4px 14px rgba(0,0,0,.5)}
+.ph-thumb.has{visibility:visible}
+.ph-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.ph-thumb.pop{animation:thumbPop .5s cubic-bezier(.2,1.6,.4,1)}
+@keyframes panelIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes thumbPop{0%{transform:scale(.4);opacity:0}100%{transform:none;opacity:1}}
+#photoShutter{width:76px;height:76px;border-radius:50%;border:4px solid #fff;display:grid;place-items:center;background:rgba(0,0,0,.22);box-shadow:0 6px 24px rgba(0,0,0,.45)}
+#photoShutter span{width:60px;height:60px;border-radius:50%;background:var(--acc);transition:transform .12s}
+#photoShutter:active span{transform:scale(.86)}
+/* clean view: hide everything but the eye */
+#photoUI.min .ph-top{opacity:0;transform:translateY(-12px);pointer-events:none}
+#photoUI.min .ph-panel,#photoUI.min .ph-tools,#photoUI.min #photoShutter,#photoUI.min .ph-thumb{opacity:0;pointer-events:none}
+#photoUI.min .ph-panel,#photoUI.min .ph-tools,#photoUI.min #photoShutter,#photoUI.min .ph-thumb{transition:opacity .25s}
+#photoUI.min .ph-grid{opacity:.6}
+@media (orientation:landscape) and (max-height:500px){
+  .ph-dock{left:auto;width:min(400px,46vw)}
+  .ph-panel{max-height:42vh}
+}
 #photoResult{position:fixed;inset:0;z-index:30;background:rgba(10,10,12,.82);display:grid;place-items:center;padding:calc(var(--sat) + 16px) 16px calc(var(--sab) + 16px)}
 .pr-card{width:min(560px,100%);background:var(--bg2);border:1px solid var(--line);border-radius:22px;padding:12px;display:flex;flex-direction:column;gap:10px}
 .pr-card img{width:100%;border-radius:14px;display:block;-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto}
@@ -311,3 +386,11 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
   .ui{transition:none}
   .ld-ring{animation-duration:3s}
 }
+/* photo mode entrance: the top bar drops in and the dock rises, staggered (replays each time #photoUI is unhidden) */
+#photoUI .ph-top{animation:phTopIn .45s cubic-bezier(.2,.9,.25,1) backwards}
+#photoUI .ph-dock{animation:phDockIn .55s .06s cubic-bezier(.2,.9,.25,1) backwards}
+#photoUI .ph-tools{animation:phFade .5s .16s backwards}
+@keyframes phTopIn{from{opacity:0;transform:translateY(-24px)}}
+@keyframes phDockIn{from{opacity:0;transform:translateY(40px)}}
+@keyframes phFade{from{opacity:0}}
+@media (prefers-reduced-motion:reduce){#photoUI .ph-top,#photoUI .ph-dock,#photoUI .ph-tools{animation:none}}

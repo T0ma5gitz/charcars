@@ -76,6 +76,27 @@ try {
     r.fx = c.build.fx; done(r);
   })().catch(e => done({ error: String(e) }));`);
   console.log('sound', JSON.stringify(snd));
+  // v4 photo mode: the full effects stack (DoF, motion, filter, particles, Fuji night, lamps) in WebKit
+  const pb = await S('POST', '/element', { using: 'css selector', value: '#btnPhoto' });
+  await S('POST', `/element/${Object.values(pb)[0]}/click`, {});
+  await new Promise((r2) => setTimeout(r2, 1500));
+  const ph = await jsa(`const done = arguments[arguments.length-1]; (async () => {
+    const c = __charcars, P = c.photo, r = {};
+    r.open = document.body.classList.contains('photo') && !document.getElementById('photoUI').hidden;
+    Object.assign(P.ph, { dof: 0.6, motion: 0.5, filter: 'teal', particles: 'embers', pAmount: 0.7, roll: 0.06 });
+    P.particles.set('embers', 0.7, 1);
+    P.light.time = 21.5; c.backdrops.light = P.light;
+    c.build.scene = 'fuji'; if (c.backdrops.id !== 'fuji') c.backdrops.set('fuji');
+    c.backdrops.applyLight(P.light, true);
+    c.build.fx.lights = true; c.car.setLights(true, true);
+    c.frame('hero_fuji', 1, true); P.renderPhotoPanel(); P.requestRender();
+    await new Promise(r2 => setTimeout(r2, 2500));
+    const blob = await c.capture(1600);
+    r.capture = blob ? Math.round(blob.size / 1024) + ' KB' : null;
+    done(r);
+  })().catch(e => done({ error: String(e) }));`);
+  console.log('photo', JSON.stringify(ph));
+  await shot('wk-02-photo-fuji-night');
   // reload: saved build restored?
   await S('POST', '/refresh', {});
   await new Promise((r2) => setTimeout(r2, 2600));

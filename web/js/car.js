@@ -237,9 +237,40 @@ export class Car {
     M.carpet.color.set(new THREE.Color(c.trim).multiplyScalar(0.7));
   }
 
-  setLights(on) {
+  setLights(on, tail = on) {
     this.M.lamp_led.emissiveIntensity = on ? 3.2 : 0.6;
-    this.M.lamp_red.emissiveIntensity = on ? 1.6 : 0.5;
     this.M.lamp_amber.emissiveIntensity = on ? 0.6 : 0.25;
+    this.M.lamp_red.emissiveIntensity = tail ? 2.2 : 0.5;
+    // real light from the lamps: beams onto the ground ahead, a red glow behind
+    if (this.lampLights) {
+      for (const l of this.lampLights.head) l.intensity = on ? 26 : 0;
+      for (const l of this.lampLights.tail) l.intensity = tail ? 0.9 : 0;
+    }
+  }
+  // Lights that sit in the lamp units. Created once, always present (at zero when off) so switching
+  // them never recompiles the shaders.
+  setupLampLights() {
+    const find = (mat) => { const pts = []; this.root.updateMatrixWorld(true);
+      this.root.traverse((o) => { if (o.isMesh && o.material === mat && o.visible) { const b = new THREE.Box3().setFromObject(o); if (!b.isEmpty()) pts.push(b.getCenter(new THREE.Vector3())); } });
+      return pts; };
+    const head = find(this.M.lamp_led), tail = find(this.M.lamp_red);
+    if (!head.length) return;
+    const c = new THREE.Box3().setFromObject(this.root).getCenter(new THREE.Vector3());
+    const avg = (pts) => pts.reduce((a, p) => a.add(p), new THREE.Vector3()).divideScalar(pts.length);
+    const hc = avg(head), fwd = hc.clone().sub(c); fwd.y = 0; fwd.normalize();
+    const side = new THREE.Vector3(-fwd.z, 0, fwd.x);
+    const split = (pts) => { const l = pts.filter((p) => p.clone().sub(c).dot(side) < 0), r = pts.filter((p) => p.clone().sub(c).dot(side) >= 0); return [l, r].filter((x) => x.length).map(avg); };
+    this.lampLights = { head: [], tail: [] };
+    for (const p of split(head)) {
+      const l = new THREE.SpotLight(0xeaf3ff, 0, 30, 0.42, 0.65, 1.4);
+      l.position.copy(this.root.worldToLocal(p.clone()));
+      l.target.position.copy(this.root.worldToLocal(p.clone().addScaledVector(fwd, 8).add(new THREE.Vector3(0, -0.55, 0))));
+      this.root.add(l, l.target); this.lampLights.head.push(l);
+    }
+    for (const p of tail.length ? split(tail) : []) {
+      const l = new THREE.PointLight(0xff2010, 0, 3.2, 2);
+      l.position.copy(this.root.worldToLocal(p.clone().addScaledVector(fwd, -0.15)));
+      this.root.add(l); this.lampLights.tail.push(l);
+    }
   }
 }
