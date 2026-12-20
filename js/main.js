@@ -830,6 +830,44 @@ function renameInline(b, el) {
 function openLibrary() { saveNow(); renderLibrary(); $('#library').hidden = false; }
 function closeLibrary() { $('#library').hidden = true; }
 $('#buildName').addEventListener('click', openLibrary);
+
+// profile picture: tap it and it grows from the top bar to fill the screen; tap outside the circle
+// and it shrinks back into place
+{
+  const btn = $('#profileBtn'), zoom = $('#profileZoom'), img = zoom.querySelector('img');
+  let open = false, busy = false;
+  // the transform that puts the big picture exactly over the small one
+  const toSmall = () => {
+    const a = btn.getBoundingClientRect(), b = img.getBoundingClientRect();
+    const k = a.width / b.width;
+    return `translate(${a.left + a.width / 2 - (b.left + b.width / 2)}px, ${a.top + a.height / 2 - (b.top + b.height / 2)}px) scale(${k})`;
+  };
+  const show = () => {
+    if (open || busy) return;
+    open = true; busy = true;
+    zoom.hidden = false;
+    img.classList.remove('anim'); img.style.transform = toSmall();
+    btn.classList.add('away');
+    void img.offsetWidth;            // start from the small picture
+    img.classList.add('anim'); img.style.transform = 'none';
+    zoom.classList.add('open');
+    sfx.whoosh();
+    setTimeout(() => { busy = false; }, 520);
+  };
+  const hide = () => {
+    if (!open || busy) return;
+    busy = true;
+    img.classList.add('anim'); img.style.transform = toSmall();
+    zoom.classList.remove('open');
+    setTimeout(() => { zoom.hidden = true; btn.classList.remove('away'); img.classList.remove('anim'); open = false; busy = false; }, 520);
+  };
+  btn.addEventListener('click', show);
+  zoom.addEventListener('click', (e) => {
+    const r = img.getBoundingClientRect(), dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
+    if (Math.hypot(dx, dy) > r.width / 2) hide();   // taps on the picture itself do nothing
+  });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') hide(); });
+}
 $('#libClose').addEventListener('click', closeLibrary);
 $('#library').addEventListener('click', (e) => { if (e.target.id === 'library') closeLibrary(); });
 $('#libNew').addEventListener('click', () => { saveNow(); build = garage.create(`Build ${garage.builds.length + 1}`); applyBuild(true); renderPanel(); renderLibrary(); toast('New stock build'); });

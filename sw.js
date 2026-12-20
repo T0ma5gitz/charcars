@@ -1,6 +1,6 @@
 // CharCars offline cache. Bump CACHE on every release.
 // Install fetches with cache:'reload' so a new version never copies stale files from the HTTP cache.
-const CACHE = 'charcars-v3.4.0';
+const CACHE = 'charcars-v3.5.0';
 const CORE = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
   'js/main.js', 'js/car.js', 'js/materials.js', 'js/decals.js', 'js/audio.js', 'js/scenes.js', 'js/garage.js', 'js/splash.js', 'js/sheet.js', 'js/sound.js',
@@ -11,7 +11,7 @@ const CORE = [
   'fonts/unbounded-latin-800-normal.woff2', 'fonts/unbounded-latin-600-normal.woff2',
   'fonts/manrope-latin-500-normal.woff2', 'fonts/manrope-latin-700-normal.woff2', 'fonts/manrope-latin-800-normal.woff2',
   'icons/apple-touch-icon.png', 'icons/icon-192.png', 'icons/icon-512.png',
-  'assets/charcars.glb',
+  'assets/charcars.glb', 'assets/profile.webp', 'assets/profile-sm.webp',
 ];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE.map((u) => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
