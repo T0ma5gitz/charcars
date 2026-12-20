@@ -40,7 +40,8 @@ svg{display:block}
 .em-needle{transform-box:view-box;transform-origin:60px 60px;transform:rotate(-118deg)}
 .em-hub{transform-box:fill-box;transform-origin:center;transform:scale(0)}
 
-.splash-start{grid-area:1/1;position:relative;display:inline-flex;align-items:center;gap:10px;height:58px;padding:0 34px 0 28px;border:0;border-radius:999px;
+/* centred in the bottom half of the screen, where the thumb is (top 75% minus half its 58px height) */
+.splash-start{position:absolute;left:0;right:0;top:75%;margin:-29px auto 0;width:max-content;display:inline-flex;align-items:center;gap:10px;height:58px;padding:0 34px 0 28px;border:0;border-radius:999px;
   background:var(--acc);color:#1a0f06;font-family:Unbounded,system-ui;font-weight:800;font-size:16px;letter-spacing:.14em;text-transform:uppercase;
   box-shadow:0 10px 30px rgba(255,132,43,.28),inset 0 1px 0 rgba(255,255,255,.35);cursor:pointer;-webkit-tap-highlight-color:transparent;
   opacity:0;animation:startIn .5s .1s cubic-bezier(.2,.9,.25,1) forwards}
