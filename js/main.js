@@ -4,7 +4,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { Car, SLOTS } from './car.js';
 import { PANELS, PANEL_KEYS, FINISHES, PAINT_SWATCHES } from './materials.js';
 import { DecalManager, hitToLocal, SHAPES, DECAL_FONTS } from './decals.js';
-import { EngineAudio, EXHAUST_VOICES } from './audio.js';
+import { EngineAudio } from './audio.js';
 import { Sound } from './sound.js';
 import { Backdrops, SCENES } from './scenes.js';
 import { Garage, uid } from './garage.js';
@@ -247,7 +247,7 @@ function fitScale() {
 }
 window.addEventListener('resize', resize);
 let sheetCtl = null;
-sheetCtl = initSheet({ onLayout: layout, onSnap: () => sfx.click() });
+sheetCtl = initSheet({ onLayout: layout });
 
 // ------------------------------------------------------------------ flames + pops
 const flameTex = (() => {
@@ -302,7 +302,8 @@ const shadow = (() => {
   gr.addColorStop(0, 'rgba(0,0,0,0.78)'); gr.addColorStop(0.6, 'rgba(0,0,0,0.5)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
   g.fillStyle = gr; g.fillRect(-64, -64, 128, 128); g.restore();
   const m = new THREE.Mesh(new THREE.PlaneGeometry(2.5, 5.0), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, toneMapped: false }));
-  m.rotation.x = -Math.PI / 2; m.position.y = 0.006; m.renderOrder = 1;
+  m.material.polygonOffset = true; m.material.polygonOffsetFactor = -3; m.material.polygonOffsetUnits = -6;
+  m.rotation.x = -Math.PI / 2; m.position.y = 0.009; m.renderOrder = 1;
   return m;
 })();
 scene.add(shadow);
@@ -389,9 +390,10 @@ function slider(label, min, max, step, value, fmt, onInput, cls = '') {
 }
 
 const INTENSITY = {
-  fbumper: [1, 3, 5, 4, 6, 8, 3, 6, 7, 10], splitter: [1, 3, 4, 6, 7, 2, 7, 9, 5, 10], grille: [1, 4, 3, 4, 2, 5, 4, 6, 5, 3],
-  bonnet: [1, 3, 5, 4, 6, 7, 7, 8, 8, 10], arches: [1, 3, 8, 6, 7, 9, 4, 9, 5, 10], skirts: [1, 3, 4, 5, 5, 6, 4, 6, 10, 7],
-  rbumper: [1, 3, 6, 5, 7, 3, 9, 4, 10, 6], exhaust: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],   // matches the exhaust voices spoiler: [1, 3, 4, 6, 8, 9, 9, 6, 10, 5],
+  fbumper: [1, 4, 5, 6, 5, 8, 3, 7, 8, 10], splitter: [1, 3, 4, 6, 7, 2, 7, 9, 5, 10], grille: [1, 4, 3, 5, 2, 3, 4, 6, 8, 7],
+  bonnet: [1, 3, 6, 4, 6, 8, 7, 7, 5, 10], arches: [1, 3, 8, 6, 7, 9, 4, 9, 5, 10], skirts: [1, 3, 4, 5, 5, 6, 4, 6, 10, 7],
+  rbumper: [1, 3, 6, 5, 7, 3, 9, 2, 10, 7], exhaust: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],   // exhaust matches the voices
+  spoiler: [1, 3, 4, 6, 8, 9, 9, 6, 10, 5],
   alloy: [1, 2, 3, 4, 6, 5, 8, 6, 7, 7],
 };
 
@@ -436,8 +438,7 @@ function renderPanel() {
 function panelParts(P) {
   const chips = h('div', { class: 'hscroll', 'data-key': 'slots', 'data-reveal': '' });
   for (const [slot, name] of SLOTS) {
-    const n = (car.labels[slot] || []).length;
-    chips.append(h('button', { class: 'chip' + (slot === activeSlot ? ' on' : ''), onclick: () => { if (activeSlot === slot) return; activeSlot = slot; sfx.click(); frame(slot); renderPanel(); } }, name, h('span', { class: 'n' }, String(n))));
+    chips.append(h('button', { class: 'chip' + (slot === activeSlot ? ' on' : ''), onclick: () => { if (activeSlot === slot) return; activeSlot = slot; sfx.click(); frame(slot); renderPanel(); } }, name));
   }
   P.append(chips);
   const opts = car.labels[activeSlot] || [];
@@ -467,8 +468,6 @@ function panelParts(P) {
     P.append(secLabel('BRAKE CALIPERS'));
     P.append(swatchRow(['#FF842B', '#C8102E', '#FFD400', '#2F7DE1', '#9ACD32', '#111214', '#E8E6E1'], W.caliper, (c) => { W.caliper = c; car.applyWheels(W); sfx.spray(); commit(false); }));
   }
-  const ride = h('p', { class: 'note' }, 'Every option is a separately modelled part. Doors, bonnet and boot still open with every combination.');
-  P.append(ride);
 }
 
 function afterPartChange(slot) {
@@ -546,7 +545,7 @@ function panelDecals(P) {
   const add = h('div', { class: 'hscroll prime', 'data-key': 'add' });
   for (const [k, n] of SHAPES) add.append(h('button', { class: 'chip', onclick: () => newDecal(k) }, '+ ' + n));
   P.append(add);
-  if (!build.decals.length) { P.append(h('p', { class: 'note' }, 'Add text or a shape, then drag it around on the panel. Decals stick to the car, open with the doors and show up in photos.')); return; }
+  if (!build.decals.length) return;
   P.append(secLabel('ON THE CAR', String(build.decals.length)));
   const list = h('div', { class: 'decal-list' });
   for (const d of build.decals) {
@@ -556,7 +555,7 @@ function panelDecals(P) {
   }
   P.append(list);
   const d = build.decals.find((x) => x.id === selDecal);
-  if (!d) { P.append(h('p', { class: 'note' }, 'Select a decal to edit, move or delete it.')); return; }
+  if (!d) return;
   P.append(secLabel('EDIT', (PANELS.find((p) => p[0] === d.panel)?.[1] || '').toUpperCase()));
   if (d.kind === 'text' || d.kind === 'roundel') {
     P.append(h('div', { class: 'row' }, h('input', { class: 'text-in', value: d.text, maxlength: d.kind === 'roundel' ? 3 : 24, 'aria-label': 'Decal text', oninput: (e) => { d.text = e.target.value; decals.set(d); commit(false); } })));
@@ -581,7 +580,6 @@ function panelDecals(P) {
       h('button', { class: 'btn small' + (decalMove ? ' on' : ''), onclick: () => { decalMove = !decalMove; renderPanel(); } }, decalMove ? 'Drag to move: on' : 'Drag to move: off'),
       h('button', { class: 'btn small', onclick: () => { const c = { ...JSON.parse(JSON.stringify(d)), id: uid() }; build.decals.push(c); selDecal = c.id; decals.set(c); sfx.decal(); commit(false); renderPanel(); } }, 'Duplicate'),
       h('button', { class: 'btn small', onclick: () => { build.decals = build.decals.filter((x) => x.id !== d.id); decals.remove(d.id); selDecal = null; sfx.decal(); commit(false); renderPanel(); requestRender(); } }, 'Delete'))));
-  P.append(h('p', { class: 'note' }, 'Tap any painted panel to move this decal onto it.'));
 }
 
 function panelCabin(P) {
@@ -607,7 +605,6 @@ function panelPlates(P) {
   P.append(secLabel('REAR PLATE'));
   P.append(h('div', { class: 'row' }, h('input', { class: 'text-in', value: build.plates.rear, maxlength: 8, autocapitalize: 'characters', 'aria-label': 'Rear plate text', onfocus: () => frame('plate_rear', 1), oninput: (e) => { const v = clean(e.target.value); if (v !== e.target.value) e.target.value = v; build.plates.rear = v; car.setPlate('rear', v); sfx.key(); commit(false); } })));
   P.append(h('div', { class: 'row' }, h('button', { class: 'btn small', onclick: () => { build.plates.rear = build.plates.front; car.setPlate('rear', build.plates.rear); sfx.plate(); commit(false); renderPanel(); } }, 'Match rear to front')));
-  P.append(h('p', { class: 'note' }, 'Up to 8 letters and numbers. Show plates only: not for road use.'));
 }
 
 let revBtn = null;
@@ -643,9 +640,8 @@ function panelSound(P) {
     }, h('div', { class: 'no' }, h('span', {}, String(i + 1).padStart(2, '0')), h('span', {}, o.code.toUpperCase())), h('div', { class: 'nm' }, o.label), meter(INTENSITY.exhaust[i]), h('div', { class: 'meter-cap' }, h('span', {}, 'SUBTLE'), h('span', {}, 'WILD'))));
   });
   P.append(row);
-  P.append(h('p', { class: 'note' }, (EXHAUST_VOICES[cur] || EXHAUST_VOICES.ex00).desc + ' Tap a tip to fit it and hear it.'));
 
-  P.append(secLabel('EXTRAS', 'OFF BY DEFAULT'));
+  P.append(secLabel('EXTRAS'));
   const tog = (k, on, off) => h('button', { class: 'btn small' + (fx[k] ? ' on' : ''), onclick: () => { fx[k] = !fx[k]; audio.turbo = !!fx.turbo; audio.pops = !!fx.pops; sfx.click(); commit(false); renderPanel(); } }, fx[k] ? on : off);
   P.append(h('div', { class: 'row', style: 'flex-wrap:wrap' }, tog('turbo', 'Turbo flutter on', 'Turbo flutter off'), tog('pops', 'Pops & bangs on', 'Pops & bangs off'), tog('flames', 'Flames on', 'Flames off')));
   P.append(h('div', { class: 'grid2' },
@@ -659,7 +655,6 @@ function panelSound(P) {
   P.append(mixRow('Music', sfx.musicOn, (v) => sfx.setMusic(v), 'music'));
   P.append(mixRow('Ambience', sfx.ambOn, (v) => sfx.setAmbience(v), 'amb'));
   P.append(h('div', { class: 'row' }, h('label', {}, 'Effects'), h('input', { type: 'range', min: 0, max: 1, step: 0.01, value: audio.mix.sfx, 'aria-label': 'Workshop effects volume', oninput: (e) => audio.setMix('sfx', +e.target.value) })));
-  P.append(h('p', { class: 'note' }, 'Stationary preview only. On iPhone, sound follows the silent switch: turn it off if you hear nothing. The speaker button at the top mutes everything.'));
 }
 // update the engine button in place (a full rebuild would drop the rev button mid-press)
 function renderPanelSoundState() {
@@ -675,13 +670,13 @@ audio.onRpm = (rpm) => {
 function panelScene(P) {
   P.append(secLabel('BACKDROP'));
   const g = h('div', { class: 'grid2 prime', 'data-key': 'scenes' });
-  for (const s of SCENES) {
-    g.append(h('button', { class: 'scene-card' + (build.scene === s.id ? ' on' : ''), disabled: !s.ready, onclick: () => { if (!s.ready) return; build.scene = s.id; backdrops.set(s.id); sfx.setScene(s.id); sfx.whoosh(); frame(overviewKey()); commit(false); renderPanel(); requestRender(); } }, h('b', {}, s.name), h('span', {}, s.note)));
+  for (const s of SCENES.filter((x) => x.ready)) {
+    g.append(h('button', { class: 'scene-card' + (build.scene === s.id ? ' on' : ''), onclick: () => { build.scene = s.id; backdrops.set(s.id); sfx.setScene(s.id); sfx.whoosh(); frame(overviewKey()); commit(false); renderPanel(); requestRender(); } }, h('b', {}, s.name)));
   }
   P.append(g);
 }
 
-// ------------------------------------------------------------------ tabs, top bar, quick controls
+// ------------------------------------------------------------------ tabs and top bar
 document.querySelectorAll('#tabs button').forEach((b) => b.addEventListener('click', () => {
   if (tab === b.dataset.tab) return;   // tapping the open tab does nothing: no camera move, no rebuild
   tab = b.dataset.tab;
@@ -695,16 +690,8 @@ document.querySelectorAll('#tabs button').forEach((b) => b.addEventListener('cli
 function toggleHinge(k) {
   const open = car.toggleHinge(k);
   sfx.hinge(open, k === 'bonnet' || k === 'boot');
-  syncHingeButtons(); requestRender();
+  requestRender();
 }
-function syncHingeButtons() {
-  document.querySelectorAll('[data-hinge]').forEach((b) => b.classList.toggle('on', car.hinge[b.dataset.hinge]?.target > 0.5));
-}
-document.querySelectorAll('[data-hinge]').forEach((b) => b.addEventListener('click', () => {
-  toggleHinge(b.dataset.hinge);
-}));
-$('#btnUnder').addEventListener('click', () => frame('under'));
-$('#btnReset').addEventListener('click', () => frame(overviewKey()));
 
 const muteBtn = $('#btnMute');
 const syncMute = () => { muteBtn.classList.toggle('muted', audio.muted); muteBtn.setAttribute('aria-label', audio.muted ? 'Unmute sound' : 'Mute sound'); };
@@ -837,7 +824,7 @@ function loop() {
   const dt = Math.min(clock.getDelta(), 0.05);
   let anim = stepTween(dt);
   if (car.root) {
-    if (car.update(dt)) { anim = true; syncHingeButtons(); }
+    if (car.update(dt)) anim = true;
     if (audio.running) {
       const t = performance.now() / 1000, fire = audio.rpm / 30;
       car.root.position.y = Math.sin(t * fire * 0.5) * 0.0007 * (1 + audio.rpm / 4000);
@@ -851,7 +838,12 @@ function loop() {
     }
   }
   if (controls.update()) anim = true;
-  if (anim || dirty) { renderer.render(scene, camera); dirty = false; }
+  if (anim || dirty) {
+    // keep the near plane as far out as the view allows: much finer depth precision on phone GPUs
+    const nn = THREE.MathUtils.clamp(camera.position.distanceTo(controls.target) * 0.04, 0.03, 0.3);
+    if (Math.abs(nn - camera.near) > 0.004) { camera.near = nn; camera.updateProjectionMatrix(); }
+    renderer.render(scene, camera); dirty = false;
+  }
 }
 
 // ------------------------------------------------------------------ boot

@@ -61,32 +61,19 @@
   </div>
 </header>
 
-<!-- Side quick controls -->
-<nav id="quick" class="ui" aria-label="Opening panels and views">
-  <button class="q-btn" data-hinge="door_r" aria-label="Driver door"><svg viewBox="0 0 24 24"><path d="M5 20V9l5-5h9v16z"/><path d="M5 11h14M15 14h2"/></svg><span>R door</span></button>
-  <button class="q-btn" data-hinge="door_l" aria-label="Passenger door"><svg viewBox="0 0 24 24"><path d="M19 20V9l-5-5H5v16z"/><path d="M19 11H5M9 14H7"/></svg><span>L door</span></button>
-  <button class="q-btn" data-hinge="bonnet" aria-label="Bonnet"><svg viewBox="0 0 24 24"><path d="M3 16h18M5 16l3-6 12-3"/><path d="M6 19h12"/></svg><span>Bonnet</span></button>
-  <button class="q-btn" data-hinge="boot" aria-label="Boot"><svg viewBox="0 0 24 24"><path d="M3 16h18M19 16l-3-6L4 7"/><path d="M6 19h12"/></svg><span>Boot</span></button>
-  <div class="q-sep"></div>
-  <button class="q-btn" id="btnUnder" aria-label="Look underneath"><svg viewBox="0 0 24 24"><path d="M3 9h18M6 9l2 6h8l2-6"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/><path d="M12 3v3"/></svg><span>Under</span></button>
-  <button class="q-btn" id="btnReset" aria-label="Reset view"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.5-5.8"/><path d="M4 4v4h4"/></svg><span>View</span></button>
-</nav>
-
 <!-- Bottom sheet -->
-<section id="sheet" class="ui" aria-label="Customise" data-size="mid">
-  <button id="grab" aria-label="Resize the controls panel"><i></i></button>
+<section id="sheet" class="ui" aria-label="Customise">
   <div id="tabs" role="tablist">
-    <button role="tab" data-tab="parts" class="on">Parts</button>
-    <button role="tab" data-tab="paint">Paint</button>
-    <button role="tab" data-tab="decals">Decals</button>
-    <button role="tab" data-tab="cabin">Glass &amp; cabin</button>
-    <button role="tab" data-tab="plates">Plates</button>
-    <button role="tab" data-tab="sound">Sound</button>
-    <button role="tab" data-tab="scene">Scene</button>
+    <button role="tab" data-tab="parts" class="on" aria-label="Parts"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5a4 4 0 0 0-5 5L4 16l4 4 5.5-5.5a4 4 0 0 0 5-5l-2.5 2.5-2.5-.5-.5-2.5z"/></svg><span>Parts</span></button>
+    <button role="tab" data-tab="paint" aria-label="Paint"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11v5H5z"/><path d="M16 6.5h3v5l-7 1.5v3"/><path d="M10.5 16h3v4h-3z"/></svg><span>Paint</span></button>
+    <button role="tab" data-tab="decals" aria-label="Decals"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg><span>Decals</span></button>
+    <button role="tab" data-tab="cabin" aria-label="Cabin"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 20v-3h10v3"/><path d="M8 17l-1.5-9.5A2 2 0 0 1 8.5 5h7a2 2 0 0 1 2 2.5L16 17"/></svg><span>Cabin</span></button>
+    <button role="tab" data-tab="plates" aria-label="Plates"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="10" rx="2"/><path d="M7 12h2M11 12h2M15 12h2"/></svg><span>Plates</span></button>
+    <button role="tab" data-tab="sound" aria-label="Sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4M7 7v10M11 4v16M15 8v8M19 10.5v3"/></svg><span>Sound</span></button>
+    <button role="tab" data-tab="scene" aria-label="Scene"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19l6-9 4 6 3-4 5 7z"/><circle cx="17" cy="6" r="2"/></svg><span>Scene</span></button>
   </div>
   <div id="panel"></div>
 </section>
-<div id="satProbe" aria-hidden="true"></div>
 
 <!-- Photo mode overlay -->
 <div id="photoUI" hidden>
@@ -100,7 +87,7 @@
 <div id="photoResult" hidden>
   <div class="pr-card">
     <img id="photoImg" alt="Your CharCars photo">
-    <p class="pr-hint" id="photoHint">Saved. On iPhone you can also press and hold the picture to save it to Photos.</p>
+    <p class="pr-hint" id="photoHint">Press and hold the picture to save it to Photos.</p>
     <div class="pr-actions">
       <button id="photoShare" class="btn primary">Share</button>
       <a id="photoDownload" class="btn" download="charcars.png">Save image</a>
