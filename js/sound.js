@@ -444,6 +444,26 @@ export class Sound {
     noiseHit(this, this.fxOut, t, { type: 'bandpass', freq: 1800, q: 3, amp: 0.3, dur: 0.03 });
     tone(this, this.fxOut, t + 0.03, { freq: 120, amp: 0.06, dur: 0.12 });
   }
+  air(down = true) {   // air ride: a valve click and a hiss of air as the bags fill or dump
+    if (!this._ok('air', 260)) return;
+    const t = this._t(), d = this.fxOut;
+    noiseHit(this, d, t, { type: 'bandpass', freq: 1900, q: 3, amp: 0.2, dur: 0.03 });
+    noiseHit(this, d, t + 0.03, { type: 'bandpass', freq: down ? 3800 : 2600, q: 0.9, amp: 0.22, dur: 0.42, attack: 0.03, sweepTo: down ? 1800 : 4200 });
+  }
+  glow(on = true) {    // underglow: a relay click and the tubes striking
+    if (!this._ok('glow', 120)) return;
+    const t = this._t(), d = this.fxOut;
+    noiseHit(this, d, t, { type: 'bandpass', freq: 2200, q: 3, amp: 0.25, dur: 0.025 });
+    if (on) { tone(this, d, t + 0.02, { freq: 100, amp: 0.05, dur: 0.18 }); noiseHit(this, d, t + 0.02, { type: 'highpass', freq: 7000, amp: 0.05, dur: 0.15, attack: 0.02 }); }
+  }
+  roofMotor(dur = 2.2) {   // the convertible top's motor whirring, then the latch
+    if (!this._ok('roof', 400)) return;
+    const t = this._t(), d = this.fxOut;
+    tone(this, d, t, { freq: 190, to: 230, amp: 0.05, dur });
+    noiseHit(this, d, t, { type: 'bandpass', freq: 900, q: 2, amp: 0.06, dur, attack: 0.15 });
+    noiseHit(this, d, t + dur, { type: 'bandpass', freq: 1600, q: 2, amp: 0.3, dur: 0.04 });
+    tone(this, d, t + dur, { freq: 120, to: 70, amp: 0.2, dur: 0.12 });
+  }
   whoosh() {
     if (!this._ok('whoosh', 300)) return;
     noiseHit(this, this.fxOut, this._t(), { type: 'bandpass', freq: 300, q: 0.8, amp: 0.25, dur: 0.9, attack: 0.35, sweepTo: 2400 });
