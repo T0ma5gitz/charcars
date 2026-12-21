@@ -13,6 +13,7 @@ import { runSplash } from './splash.js';
 import { PhotoFX, Particles, PARTICLES, FILTERS } from './photofx.js';
 import { initSheet } from './sheet.js';
 import { Underglow } from './underglow.js';
+import { makeCard, prepareCard } from './sharecard.js';
 
 const $ = (s) => document.querySelector(s);
 const V3 = (a) => new THREE.Vector3().fromArray(a);
@@ -1154,7 +1155,8 @@ function renderPhoto(t) {
   photoFX.render(scene, camera, photoSettings(), car, t, particles);
 }
 
-let lastPhoto = null;
+let lastPhoto = null, lastCard = null, cardJob = null, prView = 'card';
+const SHARE_TEXT = 'Check out my latest CharCars creation!';
 function capture(longEdge = 2400) {
   const w = window.innerWidth, hgt = window.innerHeight;
   const scale = Math.min(longEdge / Math.max(w, hgt), 3);
@@ -1167,26 +1169,85 @@ function capture(longEdge = 2400) {
     res(b);
   }, 'image/png'));
 }
+// where the car sits in the picture (0..1 across and down), so the card frames it
+function carFocus() {
+  if (!car || !car.root) return null;
+  // only what is on show: every slot's other designs and the body kits hang under the car too
+  const box = new THREE.Box3(), b = new THREE.Box3();
+  car.root.updateMatrixWorld(true);
+  car.root.traverseVisible((o) => {
+    if (!o.isMesh || !o.geometry) return;
+    if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+    box.union(b.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld));
+  });
+  if (box.isEmpty()) return null;
+  let x0 = 1, x1 = 0, y0 = 1, y1 = 0;
+  const v = new THREE.Vector3();
+  for (let i = 0; i < 8; i++) {
+    v.set(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z).project(camera);
+    const sx = (v.x + 1) / 2, sy = (1 - v.y) / 2;
+    x0 = Math.min(x0, sx); x1 = Math.max(x1, sx); y0 = Math.min(y0, sy); y1 = Math.max(y1, sy);
+  }
+  const c = (a) => Math.max(0, Math.min(1, a));
+  return { x0: c(x0), x1: c(x1), y0: c(y0), y1: c(y1) };
+}
+function cardInfo(img, focus) {
+  const P = build.paint, body = P.mode === 'panels' ? (P.panels.body || P.all) : P.all;
+  const fin = FINISHES.find((f) => f[0] === body.finish);
+  const chips = [(fin ? fin[1] : 'Gloss').toUpperCase(), `${(build.stance && build.stance.size) || 18}" ALLOYS`];
+  const kit = car.kits.find((k) => k.code === car.kit);
+  if (kit) chips.push(kit.label.toUpperCase());
+  else if (build.stance && build.stance.height >= 0.6) chips.push('SLAMMED');
+  return { photo: img, focus, model: car.spec.name, name: build.name || car.spec.name, paint: body.color, chips, date: new Date() };
+}
+const fileName = (ext, tag = '') => `charcars-${(build.name || 'build').toLowerCase().replace(/[^a-z0-9]+/g, '-')}${tag}-${Date.now().toString(36)}.${ext}`;
+const photoURL = { photo: null, card: null };
+// the viewer shows the card or the plain photo; Share and Save use the one on show
+function showResult(view) {
+  prView = view;
+  const useCard = prView === 'card' && !!lastCard;
+  for (const b of document.querySelectorAll('#photoSeg button')) b.classList.toggle('on', b.dataset.v === prView);
+  const url = useCard ? photoURL.card : photoURL.photo;
+  $('#photoImg').src = url;
+  $('#photoImg').classList.toggle('is-card', !!useCard);
+  const dl = $('#photoDownload'); dl.href = url; dl.download = (useCard ? lastCard : lastPhoto).name;
+  const f = useCard ? lastCard : lastPhoto;
+  const canShare = !!(navigator.canShare && navigator.canShare({ files: [f] }));
+  $('#photoShare').hidden = !canShare;
+  $('#photoHint').textContent = canShare ? 'Share sends it to Photos, Messages and more. You can also press and hold the picture.' : 'Use Save image, or press and hold the picture to save it.';
+}
 $('#photoShutter').addEventListener('click', async () => {
   sfx.shutter();
   const fl = $('#phFlash'); fl.classList.remove('go'); void fl.offsetWidth; fl.classList.add('go');
+  const focus = carFocus();
   const blob = await capture();
   if (!blob) { toast('Could not capture the image'); return; }
-  const name = `charcars-${(build.name || 'build').toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${Date.now().toString(36)}.png`;
-  lastPhoto = new File([blob], name, { type: 'image/png' });
-  const url = URL.createObjectURL(blob);
-  $('#photoImg').src = url;
+  lastPhoto = new File([blob], fileName('png'), { type: 'image/png' });
+  lastCard = null;
+  for (const k of ['photo', 'card']) if (photoURL[k]) URL.revokeObjectURL(photoURL[k]);
+  photoURL.card = null;
+  const url = photoURL.photo = URL.createObjectURL(blob);
   const th = $('#photoLast'); th.querySelector('img').src = url; th.classList.add('has');
   th.classList.remove('pop'); void th.offsetWidth; th.classList.add('pop');
-  const dl = $('#photoDownload'); dl.href = url; dl.download = name;
-  const canShare = !!(navigator.canShare && navigator.canShare({ files: [lastPhoto] }));
-  $('#photoShare').hidden = !canShare;
-  $('#photoHint').textContent = canShare ? 'Share sends it to Photos, Messages and more. You can also press and hold the picture.' : 'Use Save image, or press and hold the picture to save it.';
+  showResult(prView);
+  // the share card is made straight away, so Share can open the sheet in the same tap
+  const info = cardInfo(null, focus);
+  const job = cardJob = (async () => {
+    const img = new Image(); img.src = url; await img.decode();
+    const cb = await makeCard({ ...info, photo: img });
+    if (!cb || cardJob !== job) return;
+    lastCard = new File([cb], fileName('jpg', '-card'), { type: 'image/jpeg' });
+    photoURL.card = URL.createObjectURL(cb);
+    showResult(prView);
+  })().catch((e) => { console.warn('share card', e); });
 });
-$('#photoLast').addEventListener('click', () => { if (lastPhoto) $('#photoResult').hidden = false; });
+$('#photoLast').addEventListener('click', () => { if (lastPhoto) { showResult(prView); $('#photoResult').hidden = false; } });
 $('#photoLast').hidden = false;
+for (const b of document.querySelectorAll('#photoSeg button')) b.addEventListener('click', () => { if (b.dataset.v !== prView) { sfx.click(); showResult(b.dataset.v); } });
 $('#photoShare').addEventListener('click', async () => {
-  try { await navigator.share({ files: [lastPhoto], title: 'CharCars', text: build.name }); }
+  if (prView === 'card' && !lastCard && cardJob) await cardJob;   // only if tapped before the card is ready
+  const f = prView === 'card' && lastCard ? lastCard : lastPhoto;
+  try { await navigator.share({ files: [f], text: SHARE_TEXT }); }
   catch (e) { if (e.name !== 'AbortError') toast('Sharing is not available here: use Save image'); }
 });
 const closeResult = () => { $('#photoResult').hidden = true; };
@@ -1508,7 +1569,7 @@ function revealApp() {
   document.body.classList.remove('booting');
   splashDone.then(() => {
     window.__charcars = { get car() { return car; }, garage, get build() { return build; }, frame, get decals() { return decals; }, switchCar, get switching() { return switching; }, CARS, audio, sfx, sheet: sheetCtl, renderer, scene, camera, controls, backdrops, capture, openBuild, applyBuild, PRESETS, THREE, requestRender, photo: { ph, light, renderPhotoPanel, particles, photoFX, enterPhoto, exitPhoto, requestRender } };
-    setTimeout(() => { document.body.classList.remove('arrive'); document.documentElement.dataset.ready = '1'; }, 900);
+    setTimeout(() => { document.body.classList.remove('arrive'); document.documentElement.dataset.ready = '1'; prepareCard(); }, 900);
     // once settled, get the other backdrop ready so the first switch to it fades smoothly
     setTimeout(() => backdrops.prewarm(camera), 2500);
   });

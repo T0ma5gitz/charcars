@@ -354,14 +354,14 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
   .ph-dock{left:auto;width:min(400px,46vw)}
   .ph-panel{max-height:42vh}
 }
-#photoResult{position:fixed;inset:0;z-index:30;background:rgba(10,10,12,.86);display:flex;align-items:center;justify-content:center;padding:calc(var(--sat) + 64px) calc(var(--sar) + 14px) calc(var(--sab) + 14px) calc(var(--sal) + 14px);overflow:hidden;--pr-chrome:150px}
+#photoResult{position:fixed;inset:0;z-index:30;background:rgba(10,10,12,.86);display:flex;align-items:center;justify-content:center;padding:calc(var(--sat) + 64px) calc(var(--sar) + 14px) calc(var(--sab) + 14px) calc(var(--sal) + 14px);overflow:hidden;--pr-chrome:196px}
 /* the picture always fits: its height is capped to the screen minus the close button row, the card padding, the hint and the buttons */
 .pr-card{width:min(560px,100%);max-height:100%;background:var(--bg2);border:1px solid var(--line);border-radius:22px;padding:12px;display:flex;flex-direction:column;gap:10px;min-height:0}
 .pr-card img{display:block;align-self:center;width:auto;height:auto;max-width:100%;max-height:calc(100vh - var(--sat) - var(--sab) - 78px - var(--pr-chrome));max-height:calc(100dvh - var(--sat) - var(--sab) - 78px - var(--pr-chrome));object-fit:contain;border-radius:14px;-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto}
 .pr-hint{font-size:12px;color:var(--mut);margin:0 4px;flex:none}
 .pr-actions{display:flex;gap:8px;flex-wrap:nowrap;flex:none}
 .pr-close{position:absolute;top:calc(var(--sat) + 10px);right:calc(var(--sar) + 14px);z-index:1}
-@media (orientation:landscape) and (max-height:520px){#photoResult{padding-top:calc(var(--sat) + 14px);--pr-chrome:120px}.pr-hint{display:none}.pr-card{width:auto;max-width:min(560px,100%)}}
+@media (orientation:landscape) and (max-height:520px){#photoResult{padding-top:calc(var(--sat) + 14px);--pr-chrome:166px}.pr-hint{display:none}.pr-card{width:auto;max-width:min(560px,100%)}}
 .pr-actions .btn{flex:1}
 
 /* modal library */
@@ -444,3 +444,7 @@ body.swapping #sheet{opacity:.55;transition:opacity .3s}
 .kit-note b{font-size:13px;opacity:1}
 .kit-note .btn{align-self:flex-start;margin-top:4px}
 .opt.kitopt .nm{font-weight:900}
+/* photo viewer: Card / Photo switch */
+.pr-seg{align-self:center;display:flex;gap:2px;padding:3px;border-radius:999px;background:var(--bg3);border:1px solid var(--line);flex:none}
+.pr-seg button{min-width:86px;height:32px;padding:0 16px;border-radius:999px;font-family:Unbounded,Manrope,sans-serif;font-weight:600;font-size:12px;letter-spacing:.04em;color:var(--mut);transition:background .18s,color .18s}
+.pr-seg button.on{background:var(--acc);color:#1a0f06}

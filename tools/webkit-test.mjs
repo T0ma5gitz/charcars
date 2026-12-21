@@ -108,6 +108,8 @@ try {
   await clickEl('#photoShutter'); await new Promise((r2) => setTimeout(r2, 4000));
   await clickEl('#photoLast'); await new Promise((r2) => setTimeout(r2, 800));
   console.log('result', JSON.stringify(await js('const r=(s)=>document.querySelector(s).getBoundingClientRect();const H=innerHeight;return {H,img:Math.round(r("#photoImg").bottom),done:Math.round(r("#photoClose").bottom),x:Math.round(r("#photoResultX").top),fits:r("#photoClose").bottom<=H&&r("#photoImg").top>=0}')));
+  for (let i = 0; i < 40 && !(await js('return document.getElementById("photoImg").classList.contains("is-card")')); i++) await new Promise((r2) => setTimeout(r2, 500));
+  console.log('share card', JSON.stringify(await js('const i=document.getElementById("photoImg");return {card:i.classList.contains("is-card"),w:i.naturalWidth,h:i.naturalHeight,seg:document.querySelector("#photoSeg .on").dataset.v,fonts:document.fonts.check("800 64px Unbounded")}')));
   await shot('wk-03-result');
   await clickEl('#photoClose'); await new Promise((r2) => setTimeout(r2, 400));
   console.log('result closed', await js('return document.getElementById("photoResult").hidden && document.body.classList.contains("photo")'));

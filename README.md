@@ -1,7 +1,14 @@
-# CharCars v4.3
+# CharCars v4.4
 
 Charlie's true-3D car-customisation garage: three bespoke cars, 120 swappable parts each, paint,
 decals, sounds, two scenes and a photo mode. It's a Wardstar Games app.
+
+## New in v4.4: share cards
+- Sharing a photo from Photo Mode now sends a **CharCars card**: the photo framed around the car,
+  the CharCars logo, Charlie's profile picture, the car and build name, the paint finish, wheel size
+  and body kit, with the message "Check out my latest CharCars creation!". A Card/Photo switch in
+  the photo viewer still lets you save or send the plain photo. The card is drawn as soon as the
+  photo is taken (`web/js/sharecard.js`), so Share opens the share sheet in the same tap.
 
 ## New in v4.3: stance, underglow, roofs, convertible tops and body kits
 - **Stance tab** (new): **Drop** lowers the car as far as its fitted parts allow (a slammed car never
