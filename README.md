@@ -18,7 +18,7 @@ decals, sounds, two scenes and a photo mode. It's a Wardstar Games app.
   targa's rear screen tilts up, the roof panel lifts out and stows under it, and the windows come
   back up. Paint has **Soft top** (cloth colours) and **Hard top** (match the roof, or its own
   colour and finish) sections.
-- **Body kits** (first chip in Parts): three per car, each a one-piece reshape of the whole car
+- **Body kits** (the last chip in Parts, as the most extreme mod): three per car, each a one-piece reshape of the whole car
   below the windows, with wider arches, a new nose and tail, sills and its own aero.
   - Rocket: Super Silhouette, Shark Speedline, Gravel Raid.
   - Ronin: Drift Missile, Autobahn Longtail, Group A Rally.
@@ -29,6 +29,8 @@ decals, sounds, two scenes and a photo mode. It's a Wardstar Games app.
   kit off. Every fit or removal offers **Undo**; "Remove body kit" is in the kit menu and on every
   locked menu.
 - Livery (decals and plates) shares a tab now, so the eight tabs still fit an iPhone.
+- v4.3.1: the Body kit chip moved to the end of Parts, and the Ronin's Drift Missile was redesigned:
+  riveted bolt-on overfenders, flat doors and a straight skirt shelf in place of the swollen sides.
 
 ## New in v4.2: lamps, an engine deck and smoother scenes
 - **Swappable headlights and taillights** on all three cars: ten of each, every one with its own

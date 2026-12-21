@@ -72,6 +72,10 @@ not ship a GLB from a run with failures.
   `kitdoor_l/r__kN`, `kitrdoor_l/r__kN`, `kitbonnet__kN`, `kitboot__kN` (with `PlateMountR__kN`).
   The kit checks count only contacts the kit itself makes (faces that touched on the stock car are
   the welds between shell, floor and engine bay).
+  Per-kit warp keys beyond the presets: `shelf` (a skirt step below the doors' bottom edge, so the
+  doors stay flat; use it on four-door cars, where a swell between the arches bunches up at the
+  door gaps), `seam` (the ramp back up ahead of a door gap), `ledge` (drops the swell's top edge
+  below the wing's shoulder) and the `rivets` add-on round each flare.
 
 ## Cars in the app
 - `web/js/cars.js` is the registry: id, name, kind, GLB and card picture, hinge angles (must match

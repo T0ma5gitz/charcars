@@ -31,6 +31,8 @@ export default async function (p, out) {
     // the menu: fit a kit by tapping its card, locked chips, then Undo
     await p.evaluate(() => { const C = window.__charcars; C.build.kit = null; C.applyBuild(false); });
     await p.tap('#tabs button[data-tab="parts"]'); await p.waitForTimeout(400);
+    const lastChip = await p.evaluate(() => { const c = [...document.querySelectorAll('#panel .hscroll[data-key="slots"] .chip')]; return c[c.length - 1].textContent; });
+    ok(lastChip === 'Body kit', `${id}: Body kit is the last Parts chip (${lastChip})`);
     await p.evaluate(() => [...document.querySelectorAll('#panel .chip')].find((b) => b.textContent === 'Body kit').click());
     await p.waitForTimeout(500);
     await p.evaluate(() => document.querySelectorAll('#panel .opt')[2].click());

@@ -63,10 +63,14 @@ KITS = {
              warp=_kit(RALLY)),
     ],
     'saloon': [
-        dict(code='k1', label='Drift Missile', track=0.06, addons=['canards', 'diffuser'],
+        # four doors leave little side between the arches: bolt-on overfenders round the wheels, flat
+        # doors and a skirt shelf under them, rather than one swell along the whole side
+        dict(code='k1', label='Drift Missile', track=0.06, addons=['canards', 'diffuser', 'rivets'],
              parts=dict(fbumper='fb04', rbumper='rb08', bonnet='bn04', grille='gr01', headlight='hl02', taillight='tl01',
                         spoiler='sp04', splitter='fs06', skirts='sk07', arches='ar00', exhaust='ex03'),
-             warp=_kit(WIDE, tail=dict(dy=0.06, dif=0.02, duck=0.05))),
+             warp=_kit(WIDE, flare=dict(A=0.08, shape=5.0, rin=0.02, rout=0.12), sill=dict(dx=0.0, dz=0.0),
+                       shelf=dict(dx=0.065, h=0.06), seam=(0.015, 0.075), ledge=0.06,
+                       tail=dict(dy=0.06, dif=0.02, duck=0.04))),
         dict(code='k2', label='Autobahn Longtail', track=0.025, addons=['strakes'],
              parts=dict(fbumper='fb02', rbumper='rb03', bonnet='bn06', grille='gr04', headlight='hl03', taillight='tl03',
                         spoiler='sp03', splitter='fs05', skirts='sk06', arches='ar00', exhaust='ex04'),
@@ -107,12 +111,13 @@ def kfs_np(keys, x):
     return ys[i] + (ys[i + 1] - ys[i]) * t
 
 
-def door_seam(y):
+def door_seam(y, ahead=(0.02, 0.13)):
     """1 away from the doors' leading edges, easing to 0 over them: a door swings out past the panel
-    ahead of it, so the two must not be pushed out there."""
+    ahead of it, so the two must not be pushed out there. `ahead` is the ramp back up on the panel
+    ahead of the gap."""
     m = np.ones_like(y)
     for D in [C.DOOR_FRONT_Y] + ([C.RDOOR_FRONT_Y] if getattr(C, 'REAR_DOORS', False) else []):
-        m = m * (1 - ss(D - 0.20, D - 0.07, y) * (1 - ss(D + 0.02, D + 0.13, y)))
+        m = m * (1 - ss(D - 0.20, D - 0.07, y) * (1 - ss(D + ahead[0], D + ahead[1], y)))
     return m
 
 
@@ -139,7 +144,8 @@ class Warp:
         zb = kfs_np(C.ZBELT, y)
         hw = kfs_np(C.W, y)
         zs = kfs_np(C.ZSILL, y)
-        low = 1 - ss(zb - 0.15, zb - 0.045, z)            # sides below the belt
+        lo = w.get('ledge', 0.0)                            # drops the swell's top edge below the shoulder
+        low = 1 - ss(zb - 0.15 - lo, zb - 0.045 - lo, z)    # sides below the belt
         under = 1 - ss(zb - 0.005, zb + 0.07, z)          # everything up to just over the belt
         xr = ss(self.tx - 0.10, self.tx + 0.08, ax)        # the wheel wells' inner walls stay put
         dx, dy, dz = np.zeros_like(x), np.zeros_like(x), np.zeros_like(x)
@@ -155,15 +161,22 @@ class Warp:
             between = ss(self.yR + self.R * 0.4, self.yR + self.R + 0.15, y) * (1 - ss(self.yF - self.R - 0.15, self.yF - self.R * 0.4, y))
             m = (1 - ss(zs + 0.02, zs + 0.20, z))
             out.append(s['dx'] * m * np.maximum(between, 0.0) + 0 * x)
-            dz -= s['dz'] * m * between * xr * door_seam(y)
+            dz -= s['dz'] * m * between * xr * door_seam(y, w.get('seam', (0.02, 0.13)))
         if w.get('width'):
             out.append(w['width'] * np.ones_like(x))
+        p = 6.0
         if out:
-            p = 6.0
             o = sum(np.maximum(t, 0) ** p for t in out) ** (1 / p)
             # the front doors swing out past the wings: the swell eases in to their leading edge
-            seam = door_seam(y)
-            dx += sx * o * xr * low * seam
+            o = o * door_seam(y, w.get('seam', (0.02, 0.13)))
+        else:
+            o = np.zeros_like(x)
+        if 'shelf' in w:
+            # a side-skirt shelf under the doors' bottom edge: it meets the flares, the doors stay flat
+            sh = w['shelf']
+            along = ss(self.yR + self.R - 0.10, self.yR + self.R + 0.02, y) * (1 - ss(self.yF - self.R - 0.02, self.yF - self.R + 0.10, y))
+            o = (o ** p + (sh['dx'] * along * (1 - ss(zs - sh.get('h', 0.07), zs - 0.004, z))) ** p) ** (1 / p)
+        dx += sx * o * xr * low
         if 'nose' in w:
             nn = w['nose']
             u = ss(self.yF + self.R + 0.02, self.nose, y)
@@ -318,6 +331,29 @@ def flaps(bvh, W, track):
     return o
 
 
+def rivets(bvh, W, k):
+    """Bolt heads round each overfender, just inside its lip (none on the opening doors)."""
+    o = MB()
+    f = k['warp']['flare']
+    n, r = f['shape'], C.ARCH_R + f['rin'] + 0.012
+    gaps = [(C.DOOR_REAR_Y, C.DOOR_FRONT_Y)] + ([(C.RDOOR_REAR_Y, C.RDOOR_FRONT_Y)] if getattr(C, 'REAR_DOORS', False) else [])
+    for ay in (C.WHEELBASE_F, C.WHEELBASE_R):
+        for i in range(13):
+            a = math.pi * i / 12
+            c, sn = math.cos(a), math.sin(a)
+            y = ay + r * math.copysign(abs(c) ** (2 / n), c)
+            z = C.AXLE_Z + r * abs(sn) ** (2 / n)
+            if z < kfs(C.ZSILL, y) + 0.05 or any(g0 - 0.015 < y < g1 + 0.015 for g0, g1 in gaps):
+                continue
+            for s in (-1, 1):
+                hit = bvh.ray_cast(Vector((s * 2.0, y, z)), Vector((-s, 0, 0)), 3.0)
+                if hit[0] is None:
+                    continue
+                nrm = hit[1] if hit[1].x * s > 0 else Vector((s, 0, 0))
+                o.extend(mb_cyl(hit[0] - nrm * 0.002, hit[0] + nrm * 0.0045, 0.0075, 'metal', seg=8, r1=0.005))
+    return o
+
+
 def spots(bvh, W):
     """A bar of four round spot lamps across the front."""
     o = MB()
@@ -409,7 +445,7 @@ def build_kits(root, parts, slots, add_variant):
         bvh0 = bvh_mb(MBS[code]['kit'][1])
         for a in k['addons']:
             main.extend({'canards': lambda: canards(bvh, W), 'diffuser': lambda: diffuser(bvh, W, avoid),
-                         'flaps': lambda: flaps(bvh, W, k['track']), 'spots': lambda: spots(bvh, W), 'strakes': lambda: strakes(bvh, bvh0, W)}[a]())
+                         'flaps': lambda: flaps(bvh, W, k['track']), 'rivets': lambda: rivets(bvh, W, k), 'spots': lambda: spots(bvh, W), 'strakes': lambda: strakes(bvh, bvh0, W)}[a]())
         ob = add_variant(slots['kit'], 'kit__' + code, None, main, k['label'],
                          {'track': k['track'], 'hide': ','.join(hide), 'slots': ','.join(OVERRIDES),
                           'parts': ','.join('%s:%s' % kv for kv in sorted(P.items()))})
