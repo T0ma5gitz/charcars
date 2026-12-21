@@ -1,22 +1,27 @@
-// Local garage library (localStorage only: no account, no server).
+// Local garage library (localStorage only: no account, no server). Every build belongs to one car;
+// each car remembers the build that was last open on it.
+import { carSpec, CAR_IDS } from './cars.js';
+
 const KEY = 'charcars.v1.builds';
 const CUR = 'charcars.v1.current';
+const CUR_BY_CAR = 'charcars.v1.currentByCar';
 
 export const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
 
-export function stockBuild(name = "Charlie's build") {
+export function stockBuild(name = "Charlie's build", carId = 'hatch') {
+  const s = carSpec(carId).stock;
   return {
-    v: 2, id: uid(), name, created: Date.now(), updated: Date.now(),
+    v: 3, car: carId, id: uid(), name, created: Date.now(), updated: Date.now(),
     parts: { fbumper: 'fb00', splitter: 'fs00', grille: 'gr00', bonnet: 'bn00', arches: 'ar00', skirts: 'sk00', rbumper: 'rb00', exhaust: 'ex00', spoiler: 'sp00', alloy: 'al00' },
     paint: {
       mode: 'all',
-      all: { color: '#FF842B', finish: 'metallic' },
+      all: { color: s.color, finish: s.finish },
       roof: null,
       panels: {},
     },
     wheels: { color: '#B9BCC1', finish: 'metallic', lip: 'polished', caliper: '#FF842B' },
     cabin: { tint: 0.35, main: '#232427', trim: '#18191b', accent: '#FF842B' },
-    plates: { front: 'CH4 RLY', rear: 'CH4 RLY' },
+    plates: { front: s.plate, rear: s.plate },
     decals: [],
     // turbo flutter, pops and flames are extras: off until the player turns them on
     fx: { flames: false, turbo: false, pops: false, lights: false },
@@ -70,11 +75,16 @@ export class Garage {
     let migrated = false;
     for (const b of this.builds) {
       if ((b.v || 1) < 2) { b.fx = { ...b.fx, turbo: false, pops: false, flames: false }; delete b.fx.rasp; b.v = 2; migrated = true; }
+      // v3: builds made before there was more than one car are all the hatch's
+      if (b.v < 3) { b.car = 'hatch'; b.v = 3; migrated = true; }
+      if (!CAR_IDS.includes(b.car)) { b.car = 'hatch'; migrated = true; }
     }
+    try { this.curByCar = JSON.parse(localStorage.getItem(CUR_BY_CAR) || '{}') || {}; } catch (e) { this.curByCar = {}; }
     if (!this.builds.length) {
       const a = stockBuild(), d = dadsBuild();
       this.builds = [a, d];
       this.currentId = a.id;
+      this.curByCar = { hatch: a.id };
       this.persist();
     } else {
       this.currentId = localStorage.getItem(CUR) || this.builds[0].id;
@@ -84,12 +94,26 @@ export class Garage {
   }
 
   get(id) { return this.builds.find((b) => b.id === id); }
+  forCar(carId) { return this.builds.filter((b) => b.car === carId); }
+
+  // The build to show when switching to a car: the one last open on it, else its newest, else a new
+  // stock build for it (first visit)
+  openCar(carId) {
+    let b = this.get(this.curByCar?.[carId]);
+    if (!b || b.car !== carId) b = this.forCar(carId).sort((x, y) => y.updated - x.updated)[0];
+    if (!b) { b = stockBuild(`Charlie's ${carSpec(carId).name}`, carId); this.builds.unshift(b); }
+    this.currentId = b.id; this.persist();
+    return b;
+  }
   get current() { return this.get(this.currentId); }
 
   persist() {
     try {
       localStorage.setItem(KEY, JSON.stringify(this.builds));
       localStorage.setItem(CUR, this.currentId);
+      const cur = this.current;
+      if (cur) this.curByCar[cur.car] = cur.id;
+      localStorage.setItem(CUR_BY_CAR, JSON.stringify(this.curByCar));
       return true;
     } catch (e) {
       // Storage full: drop thumbnails and try again
@@ -116,16 +140,19 @@ export class Garage {
     return b;
   }
 
-  create(name) {
-    const b = stockBuild(name);
+  create(name, carId = this.current?.car || 'hatch') {
+    const b = stockBuild(name, carId);
     this.builds.unshift(b); this.currentId = b.id; this.persist();
     return b;
   }
 
   remove(id) {
+    const gone = this.get(id);
     this.builds = this.builds.filter((b) => b.id !== id);
+    // a car is never left without a build while it is the one being shown
+    if (gone && this.currentId === id && !this.forCar(gone.car).length) this.builds.unshift(stockBuild(`Charlie's ${carSpec(gone.car).name}`, gone.car));
     if (!this.builds.length) this.builds.push(stockBuild());
-    if (this.currentId === id) this.currentId = this.builds[0].id;
+    if (this.currentId === id) this.currentId = (gone && this.forCar(gone.car)[0] || this.builds[0]).id;
     this.persist();
   }
 }

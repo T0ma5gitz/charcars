@@ -377,6 +377,20 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
 .lib-item .nm{font-weight:800;font-size:15px}
 .lib-item .dt{font-size:11px;color:var(--mut);margin:2px 0 6px}
 .lib-item .acts{display:flex;gap:6px;flex-wrap:wrap}
+/* the car picker: one card per car at the top of the Garage */
+.car-strip{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.car-card{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:6px 6px 8px;border-radius:16px;background:var(--bg);border:1px solid var(--line);color:var(--tx);text-align:left;font:inherit;cursor:pointer;transition:transform .15s,border-color .2s,box-shadow .2s;-webkit-tap-highlight-color:transparent}
+.car-card:active{transform:scale(.97)}
+.car-card img{width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:11px;background:var(--bg3);margin-bottom:5px}
+.car-card .cc-nm{font-family:Unbounded,system-ui;font-weight:800;font-size:13px;letter-spacing:-.01em;padding:0 2px}
+.car-card .cc-kind{font-size:10.5px;color:var(--mut);padding:0 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.car-card .cc-n{font-size:9px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--mut);padding:3px 2px 0}
+.car-card.on{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc),0 6px 22px rgba(255,132,43,.18)}
+.car-card.on .cc-n{color:var(--acc)}
+.lib-sec{font-size:10px;font-weight:800;letter-spacing:.2em;color:var(--mut);margin:2px 4px -4px}
+/* while one car drives out and the next rolls in, the controls rest */
+body.swapping #sheet,body.swapping #topbar{pointer-events:none}
+body.swapping #sheet{opacity:.55;transition:opacity .3s}
 
 @media (orientation:landscape) and (max-height:520px){
   :root{--sheet-h:calc(100vh - 150px)}

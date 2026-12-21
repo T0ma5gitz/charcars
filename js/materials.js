@@ -7,10 +7,13 @@ const repeatFor = (tilesPerMetre) => tilesPerMetre / UV_PER_M;
 
 export const PANELS = [
   ['body', 'Body sides'], ['roof', 'Roof'], ['bonnet', 'Bonnet'], ['door_l', 'Left door'], ['door_r', 'Right door'],
+  ['rdoor_l', 'Rear left door'], ['rdoor_r', 'Rear right door'],
   ['boot', 'Boot'], ['fbumper', 'Front bumper'], ['rbumper', 'Rear bumper'], ['mirrors', 'Mirrors'], ['skirts', 'Side skirts'],
   ['arches', 'Arches'], ['spoiler', 'Spoiler'], ['splitter', 'Splitter'],
 ];
 export const PANEL_KEYS = PANELS.map((p) => p[0]);
+// the panels a car actually has (rear doors only on four-door cars)
+export const panelsFor = (car) => PANELS.filter(([k]) => !k.startsWith('rdoor') || (car && car.hasRearDoors));
 
 export const FINISHES = [
   ['gloss', 'Gloss'], ['metallic', 'Metallic'], ['pearl', 'Pearl'], ['candy', 'Candy'], ['satin', 'Satin'],

@@ -2,7 +2,8 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { Car, SLOTS } from './car.js';
-import { PANELS, PANEL_KEYS, FINISHES, PAINT_SWATCHES } from './materials.js';
+import { PANELS, PANEL_KEYS, FINISHES, PAINT_SWATCHES, panelsFor } from './materials.js';
+import { CARS, carSpec, mapPreset } from './cars.js';
 import { DecalManager, hitToLocal, SHAPES, DECAL_FONTS } from './decals.js';
 import { EngineAudio } from './audio.js';
 import { Sound } from './sound.js';
@@ -30,8 +31,11 @@ const backdrops = new Backdrops(renderer, scene);
 // ------------------------------------------------------------------ state
 const garage = new Garage();
 let build = garage.current;
-const car = new Car();
+// the car on show, and every car loaded so far (kept, so switching back is instant)
+let car = new Car(carSpec(build.car));
+const carCache = {};
 let decals = null;
+let switching = false;
 const audio = new EngineAudio();
 const sfx = new Sound(audio);
 audio.onUnlock = () => sfx.ready();
@@ -89,13 +93,18 @@ const PRESETS = {
   roof: [[2.6, 3.2, 2.2], [0, 1.1, 0]],
   rear: [[2.6, 1.2, 4.6], [0, 0.6, 1.2]],
 };
-const PANEL_VIEW = { body: 'side', roof: 'roof', bonnet: 'bonnet', door_l: 'side', door_r: 'side', boot: 'rear', fbumper: 'fbumper', rbumper: 'rbumper', mirrors: 'side', skirts: 'skirts', arches: 'arches', spoiler: 'spoiler', splitter: 'splitter' };
-const SIDE_LOCKED = { door_l: -1, door_r: 1 };
+const PANEL_VIEW = { body: 'side', roof: 'roof', bonnet: 'bonnet', door_l: 'side', door_r: 'side', rdoor_l: 'side', rdoor_r: 'side', boot: 'rear', fbumper: 'fbumper', rbumper: 'rbumper', mirrors: 'side', skirts: 'skirts', arches: 'arches', spoiler: 'spoiler', splitter: 'splitter' };
+const SIDE_LOCKED = { door_l: -1, door_r: 1, rdoor_l: -1, rdoor_r: 1 };
 const overviewKey = () => (build.scene === 'fuji' ? 'hero_fuji' : 'overview');
 let tween = null;
 
+// whole-car views keep the whole car in frame (their distance scales with its length); the rest
+// look at one area, found on each car by its landmarks
+const WHOLE = new Set(['overview', 'hero_fuji', 'side', 'roof', 'under', 'rear', 'swap']);
+PRESETS.swap = [[5.4, 1.35, -3.6], [0, 0.55, -0.3]];   // the car swap: out past the camera's left, in from the right
+const presetFor = (key) => PRESETS[key] && mapPreset(car.spec, PRESETS[key], WHOLE.has(key));
 function frame(key, forceSide, instant, dur = 0.95) {
-  const p = PRESETS[key];
+  const p = presetFor(key);
   if (!p) return;
   const side = forceSide || (key === 'hero_fuji' ? 1 : camera.position.x < -0.3 ? -1 : 1);
   const toP = V3(p[0]); const toT = V3(p[1]);
@@ -196,7 +205,7 @@ function hingeOf(obj) {
 }
 
 function onTap(x, y) {
-  if (!car.root || document.body.classList.contains('photo')) return;
+  if (!car.root || switching || document.body.classList.contains('photo')) return;
   const hit = pick(x, y);
   if (!hit) return;
   const mat = hit.object.material.name;
@@ -344,7 +353,7 @@ function applyBuild(full = true) {
     tween = null;
     for (const d of build.decals) { if (d.seed) { snapDecal(d); delete d.seed; } decals.set(d); }
     if (backdrops.id !== build.scene) backdrops.set(build.scene);
-    $('#buildNameText').textContent = build.name;
+    updatePill();
   }
   setupFlames();
   requestRender();
@@ -417,6 +426,8 @@ const INTENSITY = {
   alloy: [1, 2, 3, 4, 6, 5, 8, 6, 7, 7],
 };
 
+// each car rates its own designs; the shared kit (splitters, arches, skirts, exhausts, alloys) uses these
+const intensity = (slot) => car.spec.intensity[slot] || INTENSITY[slot] || [];
 function meter(level) {
   const m = h('div', { class: 'meter' });
   for (let i = 1; i <= 10; i++) m.append(h('i', { class: i <= level ? 'f' : '', style: `height:${30 + i * 7}%` }));
@@ -467,7 +478,7 @@ function panelParts(P) {
   P.append(secLabel(SLOTS.find((s) => s[0] === activeSlot)[1].toUpperCase(), `${String(idx + 1).padStart(2, '0')} / ${opts.length}`));
   const row = h('div', { class: 'hscroll prime', 'data-key': `opts-${activeSlot}`, 'data-reveal': '' });
   opts.forEach((o, i) => {
-    const lvl = (INTENSITY[activeSlot] || [])[i] || i + 1;
+    const lvl = intensity(activeSlot)[i] || i + 1;
     const card = h('button', {
       class: 'opt' + (o.code === cur ? ' on' : ''),
       onclick: () => { build.parts[activeSlot] = o.code; car.select(activeSlot, o.code); afterPartChange(activeSlot); sfx.part(activeSlot, lvl); commit(false); renderPanel(); },
@@ -509,7 +520,7 @@ function panelPaint(P) {
   let target;
   if (paint.mode === 'panels') {
     const chips = h('div', { class: 'hscroll', style: 'margin-top:10px', 'data-key': 'panels', 'data-reveal': '' });
-    for (const [k, n] of PANELS) chips.append(h('button', { class: 'chip' + (k === paintPanel ? ' on' : ''), onclick: () => { paintPanel = k; sfx.click(); frame(PANEL_VIEW[k], SIDE_LOCKED[k]); renderPanel(); } }, h('span', { class: 'sw', style: `width:14px;height:14px;border-width:1px;background:${(paint.panels[k] || paint.all).color}` }), n));
+    for (const [k, n] of panelsFor(car)) chips.append(h('button', { class: 'chip' + (k === paintPanel ? ' on' : ''), onclick: () => { paintPanel = k; sfx.click(); frame(PANEL_VIEW[k], SIDE_LOCKED[k]); renderPanel(); } }, h('span', { class: 'sw', style: `width:14px;height:14px;border-width:1px;background:${(paint.panels[k] || paint.all).color}` }), n));
     P.append(chips);
     target = paint.panels[paintPanel] || (paint.panels[paintPanel] = { ...paint.all });
     P.append(secLabel(PANELS.find((p) => p[0] === paintPanel)[1].toUpperCase(), FINISHES.find((f) => f[0] === target.finish)[1].toUpperCase()));
@@ -956,8 +967,20 @@ function openBuild(id) {
 }
 
 function renderLibrary() {
+  // the cars: tap one to drive it into the bay
+  const S = $('#carStrip'); S.replaceChildren();
+  for (const c of CARS) {
+    const n = garage.forCar(c.id).length, on = c.id === car.id;
+    S.append(h('button', { class: 'car-card' + (on ? ' on' : ''), 'aria-pressed': on ? 'true' : 'false', 'data-car': c.id,
+      onclick: () => { if (on) return; sfx.click(); closeLibrary(); switchCar(c.id); } },
+      h('img', { src: c.thumb, alt: '' }),
+      h('div', { class: 'cc-nm' }, c.name),
+      h('div', { class: 'cc-kind' }, c.kind),
+      h('div', { class: 'cc-n' }, on ? 'In the bay' : n ? `${n} build${n > 1 ? 's' : ''}` : 'New')));
+  }
+  $('#libSec').textContent = `${car.spec.name.toUpperCase()} BUILDS`;
   const L = $('#libList'); L.replaceChildren();
-  for (const b of garage.builds) {
+  for (const b of garage.forCar(car.id)) {
     const nameEl = h('div', { class: 'nm' }, b.name);
     const li = h('li', { class: 'lib-item' + (b.id === build.id ? ' cur' : '') },
       b.thumb ? h('img', { src: b.thumb, alt: '' }) : h('div', { class: 'thumb' }),
@@ -983,7 +1006,7 @@ function renameInline(b, el) {
 }
 function openLibrary() { saveNow(); renderLibrary(); $('#library').hidden = false; }
 function closeLibrary() { $('#library').hidden = true; }
-$('#buildName').addEventListener('click', openLibrary);
+$('#buildName').addEventListener('click', () => { if (!switching) openLibrary(); });
 
 // profile picture: tap it and it grows from the top bar to fill the screen; tap outside the circle
 // and it shrinks back into place
@@ -1024,7 +1047,7 @@ $('#buildName').addEventListener('click', openLibrary);
 }
 $('#libClose').addEventListener('click', closeLibrary);
 $('#library').addEventListener('click', (e) => { if (e.target.id === 'library') closeLibrary(); });
-$('#libNew').addEventListener('click', () => { saveNow(); build = garage.create(`Build ${garage.builds.length + 1}`); applyBuild(true); renderPanel(); renderLibrary(); toast('New stock build'); });
+$('#libNew').addEventListener('click', () => { saveNow(); build = garage.create(`${car.spec.name} ${garage.forCar(car.id).length + 1}`, car.id); applyBuild(true); renderPanel(); renderLibrary(); toast('New stock build'); });
 $('#libDup').addEventListener('click', () => { saveNow(); build = garage.duplicate(build.id); applyBuild(true); renderPanel(); renderLibrary(); toast('Duplicated'); });
 window.addEventListener('pagehide', () => { try { garage.save(build); } catch (e) { /* ignore */ } });
 
@@ -1041,7 +1064,7 @@ function loop() {
       car.root.position.y = Math.sin(t * fire * 0.5) * 0.0007 * (1 + audio.rpm / 4000);
       car.root.rotation.z = Math.sin(t * 9.1) * 0.0012 * (audio.rpm / 7000);
       anim = true;
-    } else if (car.root.position.y !== 0) { car.root.position.y = 0; car.root.rotation.z = 0; anim = true; }
+    } else if (!switching && car.root.position.y !== 0) { car.root.position.y = 0; car.root.rotation.z = 0; anim = true; }
     if (flameUntil) {
       if (performance.now() > flameUntil) { flameUntil = 0; flameObjs.forEach((m) => { m.visible = false; }); popLight.intensity = 0; }
       else flameObjs.forEach((m) => { m.scale.z *= 0.96 + Math.random() * 0.1; });
@@ -1064,13 +1087,113 @@ function loop() {
   }
 }
 
+// ------------------------------------------------------------------ cars
+// one-off set-up once a car's GLB is in: Photo Mode's travel axis and wheel radius, lamp lights, decals
+function prepareCar(c) {
+  carCache[c.id] = c;
+  const b = new THREE.Box3().setFromObject(c.root), sz = b.getSize(new THREE.Vector3());
+  c.forward = sz.x > sz.z ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 0, 1);
+  c.length = Math.max(sz.x, sz.z); c.width = Math.min(sz.x, sz.z);
+  const wb = new THREE.Box3().setFromObject(c.wheelMounts.FL.mount); c.wheelRadius = Math.max(0.2, wb.getSize(new THREE.Vector3()).y / 2);
+  c.setupLampLights();
+  c.decals = new DecalManager(c, requestRender);
+}
+async function loadCar(id) {
+  if (carCache[id]) return carCache[id];
+  const c = new Car(carSpec(id));
+  await c.load(c.spec.url);
+  prepareCar(c);
+  return c;
+}
+// the soft shadow under the car is sized to it
+function fitShadow(c = car) { shadow.scale.set((c.width || 1.8) / 1.8 * 1.04, (c.length || 4) / 4, 1); }
+
+// Swap cars: the one on show pulls away out of the bay, the next rolls in from behind and settles on
+// its springs. Each car opens on the build last used on it (a stock build the first time).
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+function animate(dur, fn) {
+  return new Promise((res) => {
+    const t0 = performance.now();
+    const step = () => { const k = Math.min(1, (performance.now() - t0) / (dur * 1000)); fn(k); requestRender(); if (k < 1) requestAnimationFrame(step); else res(); };
+    requestAnimationFrame(step);
+  });
+}
+async function switchCar(id) {
+  if (switching || id === car.id || inPhoto()) return;
+  switching = true;
+  document.body.classList.add('swapping');
+  saveNow();
+  if (audio.running) { audio.stop(); if (tab === 'sound') renderPanel(); }
+  for (const k of Object.keys(car.hinge)) car.setHinge(k, false);
+  const old = car;
+  const next = loadCar(id).catch((e) => { console.error(e); return null; });
+  frame('swap', 1, false, 0.7);
+  await sleep(300);
+  sfx.driveOff();
+  // pull away: accelerate forwards (-Z) with the nose lifting, wheels rolling
+  const D = 14;
+  await animate(1.0, (k) => {
+    const z = -D * k * k;
+    old.root.position.z = z; old.roll(-z);
+    old.root.rotation.x = 0.018 * Math.sin(Math.min(1, k * 2.2) * Math.PI) ;
+    shadow.position.z = z;
+  });
+  // (it stays in the scene, out of shot, until the next car is in: the light count never changes,
+  // so no shader is rebuilt mid-drive)
+  const nc = await next;
+  if (!nc) { old.root.position.z = 0; old.root.rotation.x = 0; shadow.position.z = 0; toast('That car could not load. Check your connection.'); return endSwitch(); }
+  scene.remove(old.root);
+  old.root.position.z = 0; old.root.rotation.x = 0; old.roll(0);
+  // the next car, on its own build
+  car = nc; decals = car.decals;
+  if (!panelsFor(car).some((p) => p[0] === paintPanel)) paintPanel = 'body';
+  build = garage.openCar(id);
+  selDecal = null;
+  const DI = 12;   // (clear of the workshop's tool chests)
+  car.root.position.z = DI; car.root.rotation.x = 0;
+  scene.add(car.root);
+  fitShadow();
+  applyBuild(true);
+  // a different car: its lists start from the top and at its selected parts
+  for (const k of Object.keys(scrollMem)) delete scrollMem[k];
+  delete $('#panel').dataset.tab;
+  renderPanel();
+  try { if (renderer.compileAsync) await renderer.compileAsync(scene, camera); } catch (e) { /* draw compiles */ }
+  frame('swap', 1, false, 0.5);
+  sfx.driveIn();
+  // roll in from behind, braking to a stop
+  await animate(1.25, (k) => {
+    const e = 1 - (1 - k) ** 3, z = DI * (1 - e);
+    car.root.position.z = z; car.roll(-z);
+    car.root.rotation.x = -0.012 * Math.sin(Math.max(0, (k - 0.55) / 0.45) * Math.PI);
+    shadow.position.z = z;
+  });
+  // settle: a couple of small, damped bobs on the springs
+  sfx.settle();
+  await animate(0.7, (k) => { car.root.rotation.x = 0.006 * Math.sin(k * Math.PI * 2.5) * (1 - k); car.root.position.y = -0.006 * Math.sin(k * Math.PI * 2.5) * (1 - k); });
+  car.root.rotation.x = 0; car.root.position.set(0, 0, 0); shadow.position.z = 0;
+  frame(overviewKey(), 1, false, 1.1);
+  toast(`${car.spec.name} · ${car.spec.kind}`);
+  endSwitch();
+}
+function endSwitch() {
+  switching = false;
+  document.body.classList.remove('swapping');
+  updatePill();
+  requestRender();
+}
+function updatePill() {
+  $('#buildName .pill-label').textContent = car.spec.name.toUpperCase();
+  $('#buildNameText').textContent = build.name;
+}
+
 // ------------------------------------------------------------------ boot
 async function boot() {
   backdrops.set(build.scene || 'workshop');
   resize();
   loop();
   try {
-    await car.load('assets/charcars.glb', (p) => { loadPct = p; $('#ldPct').textContent = `${Math.round(p * 100)}%`; });
+    await car.load(car.spec.url, (p) => { loadPct = p; $('#ldPct').textContent = `${Math.round(p * 100)}%`; });
   } catch (e) {
     console.error(e);
     $('.ld-text').textContent = 'The car could not load. Check your connection and reopen the app.';
@@ -1080,13 +1203,10 @@ async function boot() {
   // heavy set-up (materials, shaders) would stutter the needle: if the sequence is mid-rev, wait
   // for the thud, otherwise do it straight away (usually while the Start button is showing)
   if (seqRunning) await thudP;
+  prepareCar(car);
   scene.add(car.root);
-  // for Photo Mode's motion blur: the car's long axis and the wheel radius
-  { const b = new THREE.Box3().setFromObject(car.root), sz = b.getSize(new THREE.Vector3());
-    car.forward = sz.x > sz.z ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 0, 1);
-    const wb = new THREE.Box3().setFromObject(car.wheelMounts.FL.mount); car.wheelRadius = Math.max(0.2, wb.getSize(new THREE.Vector3()).y / 2); }
-  car.setupLampLights();
-  decals = new DecalManager(car, requestRender);
+  decals = car.decals;
+  fitShadow();
   applyBuild(true);
   renderPanel();
   resize();
@@ -1108,7 +1228,7 @@ function revealApp() {
   document.body.classList.add('arrive');
   document.body.classList.remove('booting');
   splashDone.then(() => {
-    window.__charcars = { car, garage, get build() { return build; }, frame, decals, audio, sfx, sheet: sheetCtl, renderer, scene, camera, controls, backdrops, capture, openBuild, applyBuild, PRESETS, photo: { ph, light, renderPhotoPanel, particles, photoFX, enterPhoto, exitPhoto, requestRender } };
+    window.__charcars = { get car() { return car; }, garage, get build() { return build; }, frame, get decals() { return decals; }, switchCar, get switching() { return switching; }, CARS, audio, sfx, sheet: sheetCtl, renderer, scene, camera, controls, backdrops, capture, openBuild, applyBuild, PRESETS, photo: { ph, light, renderPhotoPanel, particles, photoFX, enterPhoto, exitPhoto, requestRender } };
     setTimeout(() => { document.body.classList.remove('arrive'); document.documentElement.dataset.ready = '1'; }, 900);
   });
 }
