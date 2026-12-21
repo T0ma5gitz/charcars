@@ -14,6 +14,7 @@ MAT_COLORS = {
     'paint_body': (0.9, 0.35, 0.05, 1), 'paint_roof': (0.9, 0.35, 0.05, 1),
     'paint_bonnet': (0.9, 0.35, 0.05, 1), 'paint_door_l': (0.9, 0.35, 0.05, 1),
     'paint_door_r': (0.9, 0.35, 0.05, 1), 'paint_boot': (0.9, 0.35, 0.05, 1),
+    'paint_rdoor_l': (0.9, 0.35, 0.05, 1), 'paint_rdoor_r': (0.9, 0.35, 0.05, 1),
     'paint_fbumper': (0.9, 0.35, 0.05, 1), 'paint_rbumper': (0.9, 0.35, 0.05, 1),
     'paint_mirrors': (0.9, 0.35, 0.05, 1), 'paint_skirts': (0.9, 0.35, 0.05, 1),
     'paint_arches': (0.9, 0.35, 0.05, 1), 'paint_spoiler': (0.9, 0.35, 0.05, 1),

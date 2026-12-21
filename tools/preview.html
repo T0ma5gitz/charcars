@@ -11,7 +11,7 @@ const cam=new THREE.PerspectiveCamera(+(q.get('fov')||30),innerWidth/innerHeight
 const [px,py,pz,tx,ty,tz]=(q.get('cam')||'5,2,5,0,0.6,0').split(',').map(Number); cam.position.set(px,py,pz); cam.lookAt(tx,ty,tz);
 sc.add(new THREE.HemisphereLight(0xffffff,0x333333,0.6)); const dl=new THREE.DirectionalLight(0xffffff,2); dl.position.set(3,6,4); sc.add(dl);
 const grid=new THREE.GridHelper(10,20,0x555555,0x3a3a3a); sc.add(grid);
-new GLTFLoader().load(q.get('glb')||'/blender/charcars-raw.glb',g=>{
+new GLTFLoader().load(q.get('glb')||'/blender/out/hatch-raw.glb',g=>{
   const show=(q.get('show')||'').split(',').filter(Boolean); const hide=(q.get('hide')||'').split(',').filter(Boolean);
   g.scene.traverse(o=>{ if(o.isMesh){ const n=o.material.name;
     if(n.startsWith('paint_')) o.material=new THREE.MeshPhysicalMaterial({color:n==='paint_roof'?0x222222:0xff6a1a,metalness:0.3,roughness:0.35,clearcoat:1,side:THREE.DoubleSide});

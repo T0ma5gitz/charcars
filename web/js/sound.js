@@ -448,6 +448,41 @@ export class Sound {
     if (!this._ok('whoosh', 300)) return;
     noiseHit(this, this.fxOut, this._t(), { type: 'bandpass', freq: 300, q: 0.8, amp: 0.25, dur: 0.9, attack: 0.35, sweepTo: 2400 });
   }
+  // ---- car swap (main.js switchCar): a rasping pull-away panned off to the right, the next car
+  // rolling in from the left and braking, then a soft clunk as it settles on its springs
+  _engineSweep(t, dur, f0, f1, amp, pan0, pan1, fadeIn) {
+    const c = this.ctx, out = c.createGain();
+    const pn = c.createStereoPanner ? c.createStereoPanner() : null;
+    if (pn) { pn.pan.setValueAtTime(pan0, t); pn.pan.linearRampToValueAtTime(pan1, t + dur); out.connect(pn).connect(this.fxOut); } else out.connect(this.fxOut);
+    const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 2;
+    lp.frequency.setValueAtTime(f0 * 6, t); lp.frequency.exponentialRampToValueAtTime(f1 * 6, t + dur);
+    lp.connect(out);
+    for (const [type, mul, a] of [['sawtooth', 1, 0.5], ['square', 0.5, 0.35], ['sawtooth', 1.5, 0.18]]) {
+      const os = c.createOscillator(); os.type = type;
+      os.frequency.setValueAtTime(f0 * mul, t); os.frequency.exponentialRampToValueAtTime(f1 * mul, t + dur);
+      const g = c.createGain(); g.gain.value = a; os.connect(g).connect(lp); os.start(t); os.stop(t + dur + 0.05);
+    }
+    if (fadeIn) { out.gain.setValueAtTime(0.0008, t); out.gain.exponentialRampToValueAtTime(amp, t + dur * 0.55); out.gain.exponentialRampToValueAtTime(0.0008, t + dur); }
+    else { out.gain.setValueAtTime(0, t); out.gain.linearRampToValueAtTime(amp, t + 0.06); out.gain.exponentialRampToValueAtTime(0.0008, t + dur); }
+  }
+  driveOff() {
+    if (!this.fxOut || this.ctx.state !== 'running') return;
+    const t = this._t();
+    this._engineSweep(t, 1.15, 52, 150, 0.22, 0, 0.8, false);
+    noiseHit(this, this.fxOut, t + 0.02, { type: 'bandpass', freq: 2600, q: 4, amp: 0.05, dur: 0.22, attack: 0.03 });   // a little tyre chirp
+  }
+  driveIn() {
+    if (!this.fxOut || this.ctx.state !== 'running') return;
+    const t = this._t();
+    this._engineSweep(t, 1.2, 120, 46, 0.2, -0.8, 0, true);
+    noiseHit(this, this.fxOut, t + 0.75, { type: 'bandpass', freq: 900, q: 1.2, amp: 0.06, dur: 0.4, attack: 0.08 });   // brakes
+  }
+  settle() {
+    if (!this.fxOut || this.ctx.state !== 'running') return;
+    const t = this._t();
+    tone(this, this.fxOut, t, { freq: 70, to: 48, amp: 0.22, dur: 0.3 });
+    noiseHit(this, this.fxOut, t, { type: 'lowpass', freq: 500, amp: 0.15, dur: 0.08 });
+  }
   // ---- launch sequence (js/splash.js): the draw-in, the rev, the thud ('dumm') and the whoosh.
   // Times are in seconds from now, so the sounds line up with what the splash shows.
   // plan: times from the tap; elapsed: how long ago the tap was

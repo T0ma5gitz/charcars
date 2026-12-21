@@ -10,49 +10,22 @@ import bmesh
 from mathutils import Vector
 from cc_lib import kf, kfs, lerp, mat, new_obj, box_uv, MB
 
-# ---------------------------------------------------------------- key dimensions (metres)
-WHEELBASE_F = 1.29      # front axle y
-WHEELBASE_R = -1.26     # rear axle y
-AXLE_Z = 0.315
-TRACK_X = 0.77
-ARCH_R = 0.372
-WHEEL_R = 0.315
+from cc_spec import C
 
-DOOR_FRONT_Y = 0.85
-DOOR_REAR_Y = -0.58
-HINGE_DOOR = (0.832, 0.842, 0.62)
-HINGE_BONNET = (0.0, 0.905, 0.99)
-HINGE_BOOT = (0.0, -1.488, 1.402)
-
-ST = [(-1.935, 0.0), (-1.932, 0.30), (-1.925, 0.56), (-1.915, 0.80), (-1.900, 0.93), (-1.875, 0.985),
-      (-1.84, 1), (-1.80, 1), (-1.78, 1), (-1.72, 1), (-1.63, 1), (-1.55, 1), (-1.50, 1), (-1.42, 1),
-      (-1.30, 1), (-1.15, 1), (-1.00, 1), (-0.80, 1), (-0.66, 1), (-0.62, 1), (-0.58, 1), (-0.54, 1),
-      (-0.40, 1), (-0.20, 1), (-0.05, 1), (0.10, 1), (0.30, 1), (0.50, 1), (0.70, 1), (0.81, 1),
-      (0.85, 1), (0.89, 1), (1.00, 1), (1.15, 1), (1.30, 1), (1.45, 1), (1.60, 1), (1.74, 1),
-      (1.80, 1), (1.86, 0.995), (1.91, 0.975), (1.95, 0.935), (1.985, 0.86), (2.01, 0.73), (2.03, 0.50),
-      (2.04, 0.26), (2.045, 0.0)]
-
-W = [(-1.935, 0.862), (-1.84, 0.878), (-1.60, 0.898), (-1.26, 0.908), (-0.95, 0.896), (-0.60, 0.874),
-     (0.0, 0.868), (0.85, 0.874), (1.29, 0.894), (1.74, 0.880), (1.91, 0.862), (2.045, 0.842)]
-ZBOT = [(-1.935, 0.30), (-1.90, 0.265), (-1.80, 0.225), (-1.63, 0.19), (1.66, 0.19), (1.86, 0.205), (2.045, 0.235)]
-ZSILL = [(-1.935, 0.34), (-1.84, 0.32), (-1.72, 0.30), (1.74, 0.30), (2.0, 0.32), (2.045, 0.33)]
-ZBT = [(-2.0, 0.625), (-1.0, 0.62), (1.5, 0.59), (2.045, 0.55)]
-ZHL = [(-2.0, 0.725), (0.0, 0.70), (1.74, 0.655), (2.045, 0.615)]
-ZSH = [(-1.935, 0.855), (-1.5, 0.862), (0.0, 0.832), (0.85, 0.808), (1.6, 0.765), (2.045, 0.70)]
-ZBELT = [(-1.935, 0.995), (-1.84, 1.022), (-1.5, 1.017), (-0.6, 0.976), (0.85, 0.936), (1.4, 0.886),
-         (1.91, 0.812), (2.045, 0.765)]
-ZROOF = [(-1.5, 1.398), (-1.0, 1.428), (-0.5, 1.434), (-0.05, 1.422)]
-ZDECK = [(-1.935, 1.028), (-1.84, 1.052), (0.85, 0.997), (1.4, 0.945), (1.91, 0.85), (2.045, 0.785)]
-WRE = [(-1.5, 0.676), (-0.6, 0.700), (-0.05, 0.694)]
-G = [(-1.935, 0), (-1.84, 0), (-1.50, 1), (-0.05, 1), (0.85, 0), (2.1, 0)]
-
-NROW = 20
-
-# front/rear face shaping: per-row y offset applied as (1-s) at collapse stations
-OFF_F = [-0.03, -0.02, -0.005, 0.02, 0.034, 0.038, 0.034, 0.02, 0.0, -0.02, -0.04, -0.06, -0.08,
-         -0.088, -0.094, -0.098, -0.10, -0.102, -0.104, -0.105]
-OFF_R = [-0.02, -0.012, 0.0, 0.018, 0.028, 0.03, 0.026, 0.016, 0.006, 0.0, -0.006, -0.012, -0.02,
-         -0.024, -0.028, -0.03, -0.032, -0.034, -0.035, -0.036]
+# ---------------------------------------------------------------- the car being built (cc_spec)
+WHEELBASE_F, WHEELBASE_R = C.WHEELBASE_F, C.WHEELBASE_R
+AXLE_Z, TRACK_X, ARCH_R, WHEEL_R = C.AXLE_Z, C.TRACK_X, C.ARCH_R, C.WHEEL_R
+DOOR_FRONT_Y, DOOR_REAR_Y = C.DOOR_FRONT_Y, C.DOOR_REAR_Y
+HINGE_DOOR, HINGE_BONNET, HINGE_BOOT = C.HINGE_DOOR, C.HINGE_BONNET, C.HINGE_BOOT
+ST, W, ZBOT, ZSILL, ZBT, ZHL, ZSH = C.ST, C.W, C.ZBOT, C.ZSILL, C.ZBT, C.ZHL, C.ZSH
+ZBELT, ZROOF, ZDECK, WRE, G = C.ZBELT, C.ZROOF, C.ZDECK, C.WRE, C.G
+NROW = C.NROW
+OFF_F, OFF_R = C.OFF_F, C.OFF_R
+classify = C.classify
+CREASE_ROWS = C.CREASE_ROWS
+# x offsets of the side rows j1..j10 from the half-width, and the step in to the glasshouse at the belt
+SIDE_DX = getattr(C, 'SIDE_DX', (-0.30, -0.07, -0.024, -0.007, 0.0, 0.004, 0.004, 0.001, -0.006, -0.021))
+TUMBLE = getattr(C, 'TUMBLE', 0.045)
 
 
 def profile(y, s):
@@ -68,22 +41,23 @@ def profile(y, s):
     zc = kfs(ZDECK, y)
     wre = kf(WRE, y)
     g = kf(G, y)
-    wb = w - 0.045
+    wb = w - TUMBLE
     P = []
     P.append((0.0, zbot))
-    P.append((w - 0.30, zbot))
-    P.append((w - 0.07, zbot + 0.004))
-    P.append((w - 0.024, zbot + 0.034))
-    P.append((w - 0.007, zsill))
+    d = SIDE_DX
+    P.append((w + d[0], zbot))
+    P.append((w + d[1], zbot + 0.004))
+    P.append((w + d[2], zbot + 0.034))
+    P.append((w + d[3], zsill))
     z7 = zbt
     z5 = lerp(zsill, z7, 0.36)
     z6 = lerp(zsill, z7, 0.70)
-    P.append((w, z5))
-    P.append((w + 0.004, z6))
-    P.append((w + 0.004, z7))
-    P.append((w + 0.001, zhl))
-    P.append((w - 0.006, zsh))
-    P.append((w - 0.021, zsh + 0.38 * (zb - zsh)))
+    P.append((w + d[4], z5))
+    P.append((w + d[5], z6))
+    P.append((w + d[6], z7))
+    P.append((w + d[7], zhl))
+    P.append((w + d[8], zsh))
+    P.append((w + d[9], zsh + 0.38 * (zb - zsh)))
     P.append((wb, zb))
     # cabin layout (greenhouse)
     zre = zr - 0.08
@@ -115,57 +89,13 @@ def profile(y, s):
             n = 2.5
             f = (1 - s ** n) ** (1 / n)
             if y > 0:
-                yb, yf = 1.80, 2.045 + OFF_F[j]
+                yb, yf = C.NOSE_BASE_Y, C.NOSE_Y + OFF_F[j]
             else:
-                yb, yf = -1.84, -1.935 - OFF_R[j]
+                yb, yf = C.TAIL_BASE_Y, C.TAIL_Y - OFF_R[j]
             yy = yb + (yf - yb) * f
         out.append((x * s, yy, z))
     return out
 
-
-def classify(ym, j, side):
-    S = 'l' if side < 0 else 'r'
-    if ym > 2.03 and 8 <= j <= 11:
-        return 'hole:grille'
-    if ym > 1.74 and j < 8:
-        return 'fbumper:paint'
-    if ym < -1.78 and j < 7:
-        return 'rbumper:paint'
-    if j <= 1:
-        return 'body:under'
-    if 1.91 < ym < 2.03 and 8 <= j < 12:
-        return 'hole:headlight_' + S
-    if 0.89 < ym < 1.91 and j >= 12:
-        return 'bonnet:paint'
-    if 0.85 < ym < 0.89 and j >= 15:
-        return 'body:trim'
-    if DOOR_REAR_Y < ym < DOOR_FRONT_Y and 4 <= j <= 15:
-        d = 'door_' + S
-        if 12 <= j <= 14 and -0.54 < ym < 0.81:
-            return d + ':glass'
-        if j >= 11:
-            return d + ':trim'
-        return d + ':paint'
-    if -1.15 < ym < -0.62 and 12 <= j <= 14:
-        return 'glass:glass'
-    if -1.15 < ym < -0.58 and 11 <= j <= 15:
-        return 'body:trim'
-    if -0.05 < ym < 0.85 and j >= 17:
-        return 'glass:glass'
-    if -1.50 < ym < -0.05 and j >= 16:
-        return 'body:roof'
-    if -1.915 < ym < -1.50 and j >= 16:
-        if -1.80 < ym < -1.55 and j >= 17:
-            return 'boot:glass'
-        return 'boot:paint'
-    if ym < -1.915 and j >= 7:
-        return 'boot:paint'
-    if -1.915 < ym < -1.72 and 8 <= j <= 10:
-        return 'hole:taillight_' + S
-    return 'body:paint'
-
-
-CREASE_ROWS = {9: 0.75, 3: 0.35, 11: 0.35, 4: 0.2, 16: 0.25}
 
 
 def build_cage(station_fn=profile):
@@ -355,6 +285,8 @@ REAL_MAT = {
     'door_l:trim': 'trim_black', 'door_r:trim': 'trim_black', 'door_l:glass': 'glass', 'door_r:glass': 'glass',
     'boot:paint': 'paint_boot', 'boot:glass': 'glass', 'fbumper:paint': 'paint_fbumper',
     'rbumper:paint': 'paint_rbumper', 'glass:glass': 'glass',
+    'rdoor_l:paint': 'paint_rdoor_l', 'rdoor_r:paint': 'paint_rdoor_r', 'rdoor_l:trim': 'trim_black',
+    'rdoor_r:trim': 'trim_black', 'rdoor_l:glass': 'glass', 'rdoor_r:glass': 'glass', 'boot:trim': 'trim_black',
 }
 
 

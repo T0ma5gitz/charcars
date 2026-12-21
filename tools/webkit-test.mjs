@@ -115,6 +115,18 @@ try {
   console.log('after reload', JSON.stringify(await js('const b=__charcars.build;return {name:b.name, fb:b.parts.fbumper, sp:b.parts.spoiler, door_r:__charcars.car.M.paint_door_r.color.getHexString()}')));
   await new Promise((r2) => setTimeout(r2, 2000));
   await shot('wk-02-reloaded');
+  // the car picker: drive each car into the bay through the Garage
+  for (const id of ['saloon', 'coupe', 'hatch']) {
+    await clickEl('#buildName'); await new Promise((r2) => setTimeout(r2, 600));
+    await clickEl(`.car-card[data-car="${id}"]`);
+    const t2 = Date.now();
+    await new Promise((r2) => setTimeout(r2, 1500));
+    if (id === 'saloon') await shot('wk-04-swap');
+    while (Date.now() - t2 < 90000) { if (await js('return !__charcars.switching')) break; await new Promise((r2) => setTimeout(r2, 500)); }
+    console.log('car', id, Date.now() - t2, 'ms', JSON.stringify(await js('const c=__charcars;return {car:c.car.id, build:c.build.car, pill:document.querySelector("#buildName .pill-label").textContent, hinges:Object.keys(c.car.hinge).length}')));
+    await new Promise((r2) => setTimeout(r2, 1800));
+    await shot(`wk-05-${id}`);
+  }
   const logs = await js('return (window.__errs||[]).slice(0,10)');
   console.log('page errors', JSON.stringify(logs));
 } finally {

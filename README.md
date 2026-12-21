@@ -1,7 +1,44 @@
-# CharCars v3
+# CharCars v4.1
 
-Charlie's true-3D car-customisation garage: one bespoke hot hatch, 100 swappable parts, paint, decals,
-sounds, two scenes and a photo mode. It's a Wardstar Games app.
+Charlie's true-3D car-customisation garage: three bespoke cars, 100 swappable parts each, paint,
+decals, sounds, two scenes and a photo mode. It's a Wardstar Games app.
+
+## New in v4.1: two more cars and a car picker
+- **Ronin (sports saloon).** A nineties Japanese four-door: long bonnet, upright glasshouse with
+  quarter windows, a short boot, triple-projector headlights and full-width tail lamps. Four doors
+  that all open, and its own engine bay, cabin and underside.
+  - **Front bumpers:** stock, tourer, kouki, VIP, drift missile, Group A, kaido, time attack,
+    street fang and widebody GT.
+  - **Rear bumpers:** stock, tourer, VIP, diffuser, kaido, Group A, rain light, time attack, drift
+    and widebody GT.
+  - **Grilles:** stock slats, black mesh, VIP chrome, kouki, shaved, egg crate, twin slot, punched
+    plate, carbon vanes and red-line honeycomb.
+  - **Bonnets:** stock, power bulge, twin vents, centre scoop, heat extractor, cowl induction, knife
+    creases, twin NACA, vented race and carbon dome.
+  - **Spoilers:** stock lip, ducktail, factory wing, lip and gurney, GT wing, swan neck, kaido
+    tower, dual element, time attack and rally blade.
+- **Kitsune (roadster coupe).** A small two-seat hardtop sports car: low, short and round, with
+  oval projector headlights, twin round tail lamps and a cosy two-seat cabin.
+  - **Front bumpers:** stock smile, roadster sport, club, retro chrome, fox snout, touge,
+    endurance, track day, time attack and widebody aggressor.
+  - **Rear bumpers:** stock, sport, retro chrome, diffuser, club, rain light, track, fox tail, time
+    attack and widebody.
+  - **Grilles:** stock mesh, chrome bar, shaved, honeycomb, twin port, egg crate, fox eyes, punched
+    plate, carbon vanes and rally lamp.
+  - **Bonnets:** stock, power dome, centre louvres, twin NACA, side gills, cowl, forward scoop, fox
+    ears, race pins and extractor.
+  - **Spoilers:** stock lip, ducktail, boot rack, bridge wing, GT wing, swan neck, dual element,
+    carbon gurney, time attack and hoop wing.
+- **Shared kit, refitted.** Splitters, side skirts, wings and arches, exhaust tips and alloys are
+  refitted to each car's shape. Every car passes its own 240 fitment checks (including all four of
+  the saloon's doors).
+- **Car picker.** Tap the build pill under the logo (it now shows the car's name) to open the
+  Garage. The three cars sit across the top: tap one and the car in the bay pulls away past the
+  camera, then the next one rolls in from behind, brakes and settles on its springs, with sound.
+  - Each car keeps its own builds and reopens on the one you last had on it. The first time, it
+    starts on its own stock build (Rocket orange, Ronin white, Kitsune red).
+  - Builds from earlier versions all belong to the Rocket.
+  - Camera views, part meters and paint panels (including the saloon's rear doors) follow the car.
 
 ## New in v3
 - **Bolder parts.** Front bumpers, rear bumpers, bonnets and grilles were redesigned so each option is

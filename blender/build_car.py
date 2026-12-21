@@ -1,7 +1,10 @@
-"""Build the CharCars hero car and all swappable parts, save .blend and export GLB.
+"""Build one CharCars car and all its swappable parts, check fitment, save .blend and export GLB.
 
-Run:  /opt/bvenv/bin/python blender/build_car.py   (Blender 5.x as the `bpy` module)
-Outputs: blender/charcars.blend, blender/charcars-raw.glb (compressed to web/assets/charcars.glb), blender/fitment.json
+Run:  CC_CAR=<hatch|saloon|coupe> /opt/bvenv/bin/python blender/build_car.py   (Blender 5.x as `bpy`)
+The car's spec is blender/car_<id>.py (via cc_spec); its own panel designs are blender/var_<id>.py
+(the hatch's are cc_var_front/rear.py).
+Outputs: blender/<id>.blend, blender/out/<id>-raw.glb (compressed to web/assets/cars/<id>.glb),
+blender/fit/<id>.json (fitment dimensions) and blender/fit/<id>_report.json (the last check run).
 """
 import os
 import sys
@@ -26,10 +29,12 @@ import cc_var_rear as VR
 import cc_var_side as VS
 from mathutils.bvhtree import BVHTree
 
+from cc_spec import C, CAR
+
 ROOT = os.path.dirname(HERE)
-OUT_GLB = os.path.join(HERE, 'charcars-raw.glb')   # compressed into web/assets/charcars.glb by gltf-transform
-OUT_BLEND = os.path.join(HERE, 'charcars.blend')
-STAGE = os.environ.get('CC_STAGE', 'all')
+OUT_GLB = os.path.join(HERE, 'out', CAR + '-raw.glb')   # compressed into web/assets/cars/<car>.glb
+OUT_BLEND = os.path.join(HERE, CAR + '.blend')
+STAGE = os.environ.get('CC_STAGE', 'all')               # 'body': body, lamps and wheels only (quick look)
 
 
 def reset():
@@ -56,6 +61,10 @@ def build_body(root):
     hinge_bt = L.empty('Hinge_Boot', B.HINGE_BOOT, root)
     bpy.context.view_layer.update()
     parts['hinges'] = dict(door_l=hinge_dl, door_r=hinge_dr, bonnet=hinge_bn, boot=hinge_bt)
+    if getattr(C, 'REAR_DOORS', False):
+        hx, hy, hz = C.HINGE_RDOOR
+        parts['hinges']['rdoor_l'] = L.empty('Hinge_RDoor_L', (-hx, hy, hz), root)
+        parts['hinges']['rdoor_r'] = L.empty('Hinge_RDoor_R', (hx, hy, hz), root)
 
     holes = {}
     for g, bmg in groups.items():
@@ -70,6 +79,9 @@ def build_body(root):
             parts['door_l'] = B.bm_to_named_obj(bmg, 'Door_L', regions, gap=0.0022, parent=hinge_dl)
         elif g == 'door_r':
             parts['door_r'] = B.bm_to_named_obj(bmg, 'Door_R', regions, gap=0.0022, parent=hinge_dr)
+        elif g in ('rdoor_l', 'rdoor_r'):
+            parts[g] = B.bm_to_named_obj(bmg, 'RDoor_' + g[-1].upper(), regions, gap=0.0022,
+                                         parent=parts['hinges'][g])
         elif g == 'bonnet':
             parts['bonnet_bm'] = bmg      # variants derive from this
         elif g == 'boot':
@@ -93,6 +105,8 @@ def export(path):
 
 
 def build_details(root, parts):
+    if hasattr(C, 'KIT'):
+        return build_details_kit(root, parts)
     hinges = parts['hinges']
     bvh = D.bvh_of([parts['body']])
     for side, sx in (('l', -1), ('r', 1)):
@@ -115,6 +129,51 @@ def build_details(root, parts):
     D.plate_mesh(mat='plate_rear').transformed(Matrix.Rotation(math.pi, 4, 'Z')).to_obj('Plate_R', parent=pr, local=True)
     pf = L.empty('PlateMount_F', (0, 2.07, 0.40), root)
     D.plate_mesh(mat='plate_front').to_obj('Plate_F', parent=pf, local=True)
+
+
+def build_details_kit(root, parts):
+    """Fixed details of the cars laid out by their spec (cc_kit)."""
+    import cc_kit as KT
+    k = C.KIT
+    hinges = parts['hinges']
+    build_lamps(root, parts)
+    bvh = D.bvh_of([parts['body']] + [parts[d] for d in ('door_l', 'door_r', 'rdoor_l', 'rdoor_r') if d in parts])
+    for side, sx in (('l', -1), ('r', 1)):
+        S = side.upper()
+        hd = hinges['door_' + side]
+        KT.mirror(sx, bvh, *k['mirror'], style=k.get('mirror_style', 'round')).to_obj('Mirror_' + S, parent=hd)
+        KT.door_handle(sx, bvh, *k['handle'], style=k.get('handle_style', 'pull')).to_obj('Handle_' + S, parent=hd)
+        KT.door_card(sx, *k['card']).to_obj('DoorCard_' + S, parent=hd)
+        if 'rdoor_' + side in hinges:
+            hr = hinges['rdoor_' + side]
+            KT.door_handle(sx, bvh, *k['rhandle'], style=k.get('handle_style', 'pull')).to_obj('RHandle_' + S, parent=hr)
+            KT.door_card(sx, *k['rcard']).to_obj('RDoorCard_' + S, parent=hr)
+    gl = D.bvh_of([parts['glass']])
+    KT.wipers(gl, k['wipers']).to_obj('Wipers', parent=root)
+    KT.interior(k['cabin']).to_obj('Interior', parent=root)
+    KT.engine_bay(k['bay']).to_obj('EngineBay', parent=root)
+    KT.underside(k['under']).to_obj('Underside', parent=root)
+    pz = k['rear_plate_z']
+    yb = D.face_y(D.bvh_of([parts['boot']]), 0.0, pz, front=False)
+    pr = L.empty('PlateMount_R', (0, yb - 0.006, pz), hinges['boot'])
+    D.plate_mesh(mat='plate_rear').transformed(Matrix.Rotation(math.pi, 4, 'Z')).to_obj('Plate_R', parent=pr, local=True)
+    pf = L.empty('PlateMount_F', (0, C.NOSE_Y + 0.03, 0.40), root)
+    D.plate_mesh(mat='plate_front').to_obj('Plate_F', parent=pf, local=True)
+
+
+def build_lamps(root, parts):
+    import cc_kit as KT
+    lamps = getattr(C, 'LAMPS', None)
+    for side in ('l', 'r'):
+        sx = -1 if side == 'l' else 1
+        hb, tb = parts['holes']['headlight_' + side], parts['holes']['taillight_' + side]
+        if lamps:
+            KT.headlight(hb, sx, lamps[0]).to_obj('Headlight_' + side.upper(), parent=root)
+            KT.taillight(tb, sx, lamps[1]).to_obj('Taillight_' + side.upper(), parent=root)
+        else:
+            D.headlight(hb, sx).to_obj('Headlight_' + side.upper(), parent=root)
+            D.taillight(tb, sx).to_obj('Taillight_' + side.upper(), parent=root)
+    D.recess(parts['holes']['grille'], 0.09, 'trim_black', 'mesh_dark').to_obj('GrilleCavity', parent=root)
 
 
 def build_wheels(root):
@@ -157,7 +216,7 @@ def hinge_matrix(hinge, axis, deg):
     return Matrix.Translation(p) @ Matrix.Rotation(math.radians(deg), 4, axis) @ Matrix.Translation(-p)
 
 
-OPEN = {'door_l': ('Z', -62), 'door_r': ('Z', 62), 'bonnet': ('X', 52), 'boot': ('X', -75)}
+OPEN = getattr(C, 'OPEN', {'door_l': ('Z', -62), 'door_r': ('Z', 62), 'bonnet': ('X', 52), 'boot': ('X', -75)})
 
 
 def add_variant(slot_empty, name, mesh_ob=None, extra=None, label='', props=None):
@@ -173,7 +232,17 @@ def add_variant(slot_empty, name, mesh_ob=None, extra=None, label='', props=None
     return mesh_ob
 
 
+def part_modules():
+    """Per-car designs for the car-specific slots; the shared kit always comes from the cc_var modules."""
+    if hasattr(C, 'PARTS'):
+        import importlib
+        M = importlib.import_module(C.PARTS)
+        return dict(fb=M, rb=M, bn=M, gr=M, sp=M)
+    return dict(fb=VF, rb=VR, bn=VS, gr=VF, sp=VR)
+
+
 def build_variants(root, parts):
+    PM = part_modules()
     hinges = parts['hinges']
     regions = parts['regions']
     holes = parts['holes']
@@ -184,7 +253,7 @@ def build_variants(root, parts):
     ctx['body_bvh'] = D.bvh_of([parts['body']])
     ctx['boot_bvh'] = D.bvh_of([parts['boot']])
     ctx['fb_bvh'] = bm_bvh(ctx['fb_stock'])
-    ctx['fb_lip_z'] = min(v.co.z for v in ctx['fb_stock'].verts if v.co.y > 1.98) + 0.004
+    ctx['fb_lip_z'] = min(v.co.z for v in ctx['fb_stock'].verts if v.co.y > C.NOSE_Y - 0.065) + 0.004
     gb = holes['grille']
     loop = D.boundary_loop(gb)
     ctx['grille_poly'] = SH.ccw([(v.co.x, v.co.z) for v in loop])
@@ -192,7 +261,7 @@ def build_variants(root, parts):
     ctx['grille_bm'] = gb
     ctx['grille_y'] = sum(v.co.y for v in gb.verts) / len(gb.verts)
     rbv = bm_bvh(ctx['rb_stock'])
-    ctx['rear_face_y'] = D.face_y(rbv, 0.0, 0.42, front=False)
+    ctx['rear_face_y'] = D.face_y(rbv, 0.0, getattr(C, 'REAR_FACE_Z', 0.42), front=False)
     ctx['rear_tip_y'] = ctx['rear_face_y'] - 0.018
     fit = {'front_lip_z': ctx['fb_lip_z'], 'rear_face_y': ctx['rear_face_y'], 'rear_tip_y': ctx['rear_tip_y'],
            'exhaust_zone': {'x': VR.ZONE_X, 'z': VR.ZONE_Z}, 'skirt_y': VS.SKIRT_Y, 'skirt_top_z': VS.SKIRT_Z,
@@ -208,19 +277,19 @@ def build_variants(root, parts):
 
     t0 = time.time()
     e = slot('fbumper', root)
-    for code in VF.FB_CODES:
-        bm, extra, label, plate = VF.make_fb(ctx, code)
+    for code in PM['fb'].FB_CODES:
+        bm, extra, label, plate = PM['fb'].make_fb(ctx, code)
         ob = B.bm_to_named_obj(bm, 'fbumper__' + code, regions, gap=0.0, parent=e, sharp_deg=30)
         add_variant(e, 'fbumper__' + code, ob, extra, label)
         L.empty('PlateMount__' + code, plate, ob)
     e = slot('rbumper', root)
-    for code in VR.RB_CODES:
-        bm, extra, label = VR.make_rb(ctx, code)
+    for code in PM['rb'].RB_CODES:
+        bm, extra, label = PM['rb'].make_rb(ctx, code)
         ob = B.bm_to_named_obj(bm, 'rbumper__' + code, regions, gap=0.0, parent=e, sharp_deg=30)
         add_variant(e, 'rbumper__' + code, ob, extra, label)
     e = slot('bonnet', hinges['bonnet'])
-    for code in VS.BN_CODES:
-        bm, extra, label = VS.make_bonnet(ctx, code)
+    for code in PM['bn'].BN_CODES:
+        bm, extra, label = PM['bn'].make_bonnet(ctx, code)
         ob = B.bm_to_named_obj(bm, 'bonnet__' + code, regions, gap=0.0, parent=e, sharp_deg=30)
         add_variant(e, 'bonnet__' + code, ob, extra, label)
     e = slot('splitter', root)
@@ -228,8 +297,8 @@ def build_variants(root, parts):
         mb, label = VF.make_splitter(ctx, code)
         add_variant(e, 'splitter__' + code, None, mb, label)
     e = slot('grille', root)
-    for code in VF.GRILLE_CODES:
-        mb, label = VF.make_grille(ctx, code)
+    for code in PM['gr'].GRILLE_CODES:
+        mb, label = PM['gr'].make_grille(ctx, code)
         add_variant(e, 'grille__' + code, None, mb, label)
     e = slot('skirts', root)
     for code in VS.SK_CODES:
@@ -240,8 +309,8 @@ def build_variants(root, parts):
         mb, label, track = VS.make_arches(ctx, code)
         add_variant(e, 'arches__' + code, None, mb, label, {'track': track})
     e = slot('spoiler', hinges['boot'])
-    for code in VR.SP_CODES:
-        mb, label = VR.make_spoiler(ctx, code)
+    for code in PM['sp'].SP_CODES:
+        mb, label = PM['sp'].make_spoiler(ctx, code)
         add_variant(e, 'spoiler__' + code, None, mb, label)
     e = slot('exhaust', root)
     for code in VR.EX_CODES:
@@ -272,9 +341,9 @@ def check_fitment(parts, slots, fit):
 
     body = bvh_world([parts['body']])
     glass = bvh_world([parts['glass']])
-    door_open = {s: bvh_world(mesh_children(hinges['door_' + s]), hinge_matrix(hinges['door_' + s], *OPEN['door_' + s]))
-                 for s in ('l', 'r')}
-    doors_closed = bvh_world(mesh_children(hinges['door_l']) + mesh_children(hinges['door_r']))
+    dnames = [d for d in ('door_l', 'door_r', 'rdoor_l', 'rdoor_r') if d in hinges]
+    door_open = {d: bvh_world(mesh_children(hinges[d]), hinge_matrix(hinges[d], *OPEN[d])) for d in dnames}
+    doors_closed = bvh_world(sum((mesh_children(hinges[d]) for d in dnames), []))
     engine = bvh_world([bpy.data.objects['EngineBay']])
 
     def record(name, n, note=''):
@@ -283,7 +352,7 @@ def check_fitment(parts, slots, fit):
     for v in var_list('skirts') + var_list('arches'):
         obs = mesh_children(v)
         t = bvh_world(obs)
-        n = ov(t, door_open['l']) + ov(t, door_open['r'])
+        n = sum(ov(t, door_open[d]) for d in dnames)
         record('doors open vs %s' % v.name, n)
         record('doors closed vs %s' % v.name, ov(t, doors_closed))
     for v in var_list('spoiler'):
@@ -351,6 +420,18 @@ def main():
     reset()
     root = L.empty('CharCar', (0, 0, 0))
     parts = build_body(root)
+    if STAGE == 'body':
+        if hasattr(C, 'KIT'):
+            build_details_kit(root, parts)
+        else:
+            build_lamps(root, parts)
+        build_wheels(root)
+        for k in ('fbumper', 'rbumper', 'bonnet'):
+            B.bm_to_named_obj(parts[k + '_bm'].copy(), 'Stock_' + k, parts['regions'], gap=0.0022,
+                              parent=root if k != 'bonnet' else parts['hinges']['bonnet'])
+        export(OUT_GLB)
+        print('exported body preview', OUT_GLB)
+        return
     build_details(root, parts)
     build_wheels(root)
     slots, fit, ctx = build_variants(root, parts)
@@ -359,9 +440,10 @@ def main():
     print('fitment checks: %d run, %d failed' % (len(rep['checks']), len(rep['failed'])))
     for f in rep['failed']:
         print('  FAIL', f['check'], f['overlaps'], f['note'])
-    with open(os.path.join(HERE, 'fitment.json'), 'w') as fh:
+    os.makedirs(os.path.join(HERE, 'fit'), exist_ok=True)
+    with open(os.path.join(HERE, 'fit', CAR + '.json'), 'w') as fh:
         json.dump(fit, fh, indent=1, default=list)
-    with open(os.path.join(HERE, 'fitment_report.json'), 'w') as fh:
+    with open(os.path.join(HERE, 'fit', CAR + '_report.json'), 'w') as fh:
         json.dump(rep, fh, indent=1)
     tris = sum(L.tri_count(o) for o in bpy.data.objects if o.type == 'MESH')
     print('triangles', tris)

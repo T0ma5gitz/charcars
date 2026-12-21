@@ -16,8 +16,23 @@ from cc_body import shrink_boundary, WHEELBASE_F, WHEELBASE_R, AXLE_Z, ARCH_R
 from cc_var_front import bvh_of_bm, bump
 import cc_sculpt as K
 
-SKIRT_Y = (0.915, -0.885)
-SKIRT_Z = 0.275
+from cc_spec import C as _C
+# the shared kit is drawn for the hatch; other cars refit it by mapping y (SK_A, SK_B), z offsets and x offsets
+SK_A = getattr(_C, 'SK_A', 1.0)
+SK_B = getattr(_C, 'SK_B', 0.0)
+SK_DZ = getattr(_C, 'SK_DZ', 0.0)
+SKIRT_Y = (0.915 * SK_A + SK_B, -0.885 * SK_A + SK_B)
+SKIRT_Z = 0.275 + SK_DZ
+AR_DY = WHEELBASE_F - 1.29          # 0 on the hatch
+AR_DZ = AXLE_Z - 0.315
+AR_DX = getattr(_C, 'TRACK_X', 0.77) - 0.77
+AR_DOOR = getattr(_C, 'AR_DOOR', 0.905)          # arch kits stop short of the front door shut line
+AR_RDOOR = getattr(_C, 'AR_RDOOR', None)         # ... and of the rear door's, on four-door cars
+AR_GILL_Z = getattr(_C, 'AR_GILL_Z', 0.745)
+
+
+def SY(y):
+    return y * SK_A + SK_B
 
 
 # ---------------------------------------------------------------- skirts
@@ -85,34 +100,34 @@ def make_skirt(ctx, code):
             side.add_f(rows[-1], P)
         xa = side_x(bvh, 0.0, SKIRT_Z, 1) or 0.87
         if code == 'sk03':
-            for yy in (-0.84, -0.76):
+            for yy in (SY(-0.84), SY(-0.76)):
                 side.extend(mb_extrude_poly([(yy, SKIRT_Z - 0.072), (yy - 0.05, SKIRT_Z - 0.072), (yy - 0.05, SKIRT_Z - 0.02)],
                                             -0.003, 0.003, 'carbon', plane='yz', at=xa + 0.05))
         elif code == 'sk04':
-            for yy in (-0.55, -0.62, -0.69, -0.76):
+            for yy in (SY(-0.55), SY(-0.62), SY(-0.69), SY(-0.76)):
                 side.extend(mb_box((xa + 0.034, yy, SKIRT_Z - 0.06), (0.004, 0.04, 0.05), 'mesh_dark', bevel=0.002))
         elif code == 'sk05':
             fl = MB()
-            fl.extend(mb_box((xa - 0.06, 0.875, 0.16), (0.18, 0.008, 0.2), 'rubber', bevel=0.003))
-            fl.extend(mb_box((xa - 0.06, 0.879, 0.11), (0.15, 0.004, 0.04), 'interior_accent'))
+            fl.extend(mb_box((xa - 0.06, SY(0.875), 0.16 + SK_DZ), (0.18, 0.008, 0.2), 'rubber', bevel=0.003))
+            fl.extend(mb_box((xa - 0.06, SY(0.879), 0.11 + SK_DZ), (0.15, 0.004, 0.04), 'interior_accent'))
             side.extend(fl)
         elif code == 'sk06':
-            for yy in (0.88, -0.85):
+            for yy in (SY(0.88), SY(-0.85)):
                 side.extend(mb_extrude_poly([(yy - 0.02, SKIRT_Z - 0.075), (yy + 0.02, SKIRT_Z - 0.075),
                                              (yy + 0.0, SKIRT_Z - 0.03)], -0.003, 0.003, 'carbon', plane='yz',
                                             at=xa + 0.066))
         elif code == 'sk07':
             pass
         elif code == 'sk08':
-            for yy in (0.5, 0.0, -0.5):
+            for yy in (SY(0.5), SY(0.0), SY(-0.5)):
                 side.extend(mb_extrude_poly([(yy + 0.06, 0), (yy - 0.06, 0), (yy - 0.04, 0.035)], -0.003, 0.003,
                                             'carbon', plane='yz', at=xa + 0.06).transformed(
                     Matrix.Translation((0, 0, SKIRT_Z - 0.07))))
         elif code == 'sk09':
-            y0, y1 = 0.82, -0.8
-            zz = 0.2
+            y0, y1 = SY(0.82), SY(-0.8)
+            zz = 0.2 + SK_DZ
             side.extend(mb_cyl((xa + 0.05, y0, zz), (xa + 0.05, y1, zz), 0.022, 'metal_dark', seg=12))
-            for yy in (0.7, 0.0, -0.7):
+            for yy in (SY(0.7), SY(0.0), SY(-0.7)):
                 side.extend(mb_box((xa, yy, zz), (0.1, 0.05, 0.02), 'metal_dark'))
             for yy in (y0, y1):
                 side.extend(mb_cyl((xa + 0.05, yy, zz), (xa - 0.04, yy + (0.08 if yy > 0 else -0.08), zz + 0.0),
@@ -212,7 +227,9 @@ def make_arches(ctx, code):
             rmax = 1.0
             if front and math.cos(a) < 0:
                 # keep the front kit clear of the door shut line (door swings forward ~3 cm)
-                rmax = max(0.0, (yc - 0.905) / -math.cos(a) - ARCH_R)
+                rmax = max(0.0, (yc - AR_DOOR) / -math.cos(a) - ARCH_R)
+            if not front and AR_RDOOR is not None and math.cos(a) > 0:
+                rmax = max(0.0, (AR_RDOOR - yc) / math.cos(a) - ARCH_R)
             for (dn, dr) in prof:
                 r = min(dr * e * boxk, rmax) if dr > 0 else dr
                 p, rad = arch_points(bvh, yc, a, r)
@@ -253,7 +270,7 @@ def make_arches(ctx, code):
                 side.extend(mb_cyl(p - nrm * 0.002, p + nrm * 0.004, 0.005, 'metal', seg=8))
         if code == 'ar04' and front:
             # dark vent behind the front wheel with conforming slats
-            yv0, yv1, zv0, zv1 = 0.93, 1.02, 0.55, 0.65
+            yv0, yv1, zv0, zv1 = 0.93 + AR_DY, 1.02 + AR_DY, 0.55 + AR_DZ, 0.65 + AR_DZ
 
             def vs(u, v):
                 return ssamp(u, v)
@@ -265,12 +282,12 @@ def make_arches(ctx, code):
                 if len(path) > 1:
                     side.extend(K.strip(path, 0.005, 0.008, 'trim_black'))
         if code == 'ar06' and front:
-            side.extend(mb_box((0.80, 0.935, 0.13), (0.18, 0.008, 0.18), 'rubber', bevel=0.003))
+            side.extend(mb_box((0.80 + AR_DX, 0.935 + AR_DY, 0.13 + AR_DZ), (0.18, 0.008, 0.18), 'rubber', bevel=0.003))
         if code == 'ar08' and front:
             # three raked gills on the wing above the arch, each a dark slot with a body-colour lip
             for k2 in range(3):
-                z = 0.745 + k2 * 0.026
-                ya, yb_ = 1.12 + k2 * 0.02, 1.40 + k2 * 0.02
+                z = AR_GILL_Z + k2 * 0.026
+                ya, yb_ = 1.12 + AR_DY + k2 * 0.02, 1.40 + AR_DY + k2 * 0.02
                 path = K.sample_line(lambda u, v: ssamp(u, v), (ya, z), (yb_, z), 10)
                 if len(path) > 1:
                     side.extend(K.strip(path, 0.007, 0.0015, 'mesh_dark'))

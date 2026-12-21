@@ -16,8 +16,12 @@ from cc_body import shrink_boundary
 from cc_var_front import bvh_of_bm, bump
 import cc_sculpt as K
 
-ZONE_X = 0.62
-ZONE_Z = 0.37
+from cc_spec import C as _C
+EX_DY = getattr(_C, 'EX_DY', 0.0)       # refit of the shared exhaust kit to other tails
+EX_DZ = getattr(_C, 'EX_DZ', 0.0)
+ZONE_X = getattr(_C, 'EX_ZONE_X', 0.62)
+ZONE_Z = 0.37 + EX_DZ
+ZONE_Y = -1.80 + EX_DY + getattr(_C, 'EX_ZONE_DY', 0.0)
 FIN_X = (0.22, 0.30)
 
 
@@ -26,7 +30,7 @@ def exhaust_zone(bm, ctx):
     kill = []
     for f in bm.faces:
         c = f.calc_center_median()
-        if abs(c.x) < ZONE_X and c.z < ZONE_Z and c.y < -1.80:
+        if abs(c.x) < ZONE_X and c.z < ZONE_Z and c.y < ZONE_Y:
             kill.append(f)
     was = {v for v in bm.verts if v.is_boundary}
     import bmesh
@@ -42,9 +46,9 @@ def exhaust_zone(bm, ctx):
     o = MB()
     yb = ctx['rear_face_y']
     # ceiling, side walls and front wall of the exhaust tunnel
-    o.extend(mb_box((0, (yb + 0.02 - 1.80) / 2, ZONE_Z + 0.002), (2 * ZONE_X, abs(yb + 0.02 + 1.80), 0.006), 'trim_black'))
+    o.extend(mb_box((0, (yb + 0.02 + ZONE_Y) / 2, ZONE_Z + 0.002), (2 * ZONE_X, abs(yb + 0.02 - ZONE_Y), 0.006), 'trim_black'))
     for sx in (1, -1):
-        o.extend(mb_box((sx * (ZONE_X + 0.002), (yb + 0.02 - 1.80) / 2, 0.315), (0.006, abs(yb + 0.02 + 1.80), 0.11),
+        o.extend(mb_box((sx * (ZONE_X + 0.002), (yb + 0.02 + ZONE_Y) / 2, 0.315 + EX_DZ), (0.006, abs(yb + 0.02 - ZONE_Y), 0.11),
                         'trim_black'))
     return o
 
@@ -294,7 +298,7 @@ def pipe_to(x, z, y_tip, length):
     """Connector from the silencer outlet to a tip."""
     o = MB()
     sx = 0.25 if x > 0.05 else (-0.25 if x < -0.05 else 0.0)
-    a = Vector((sx, -1.62, 0.27))
+    a = Vector((sx, -1.62 + EX_DY, 0.27 + EX_DZ))
     b = Vector((x, y_tip + length + 0.01, z))
     o.extend(mb_cyl(a, b, 0.026, 'metal', seg=12))
     return o
@@ -305,7 +309,7 @@ def make_exhaust(ctx, code):
     o = MB()
     flames = []
     label = ''
-    z = 0.285
+    z = 0.285 + EX_DZ
 
     def add(kind, x, zz, size, mat='exhaust_tip', length=0.2, cut=0.0, fr=None):
         o.extend(tip(kind, x, zz, size, y, mat, length, cut))
@@ -346,7 +350,7 @@ def make_exhaust(ctx, code):
     elif code == 'ex08':
         label = 'Stacked quad'
         for sx in (1, -1):
-            for zz in (0.258, 0.318):
+            for zz in (0.258 + EX_DZ, 0.318 + EX_DZ):
                 add('round', 0.46 * sx, zz, 0.026, mat='exhaust_burnt')
     elif code == 'ex09':
         label = 'Centre triple hex'

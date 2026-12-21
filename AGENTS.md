@@ -8,20 +8,31 @@ It is a standalone, buildless static web app with its own URL, manifest scope an
   storage with the sibling apps, or touch either GTA project.
 - HTTPS hosting only. No accounts, no paid services, no analytics, no third-party requests at runtime
   (fonts, three.js and the model are all served from this folder).
-- Do not substitute sprites or placeholder models for the Blender car.
+- Do not substitute sprites or placeholder models for the Blender cars.
 - Bump `CACHE` in `web/sw.js` on every release, or phones keep the old version.
 
 ## Layout
 - `web/`: the deployed site and nothing else. `index.html`, `css/`, `js/`, `vendor/three` (r170),
-  `fonts/` (OFL), `icons/`, `assets/charcars.glb`, `manifest.webmanifest`, `sw.js`.
-- `blender/`: the car source.
-  - `build_car.py` rebuilds everything from scratch: body, details, wheels, 9 slots × 10 variants,
-    the automated fitment checks, `charcars.blend` and `charcars-raw.glb`.
-  - `cc_*.py` are its modules.
-  - `fitment.json` holds the shared fitment dimensions for future base cars.
-  - `fitment_report.json` holds the last check run.
+  `fonts/` (OFL), `icons/`, `assets/cars/<id>.glb` and `<id>.webp` (picker card), `manifest.webmanifest`,
+  `sw.js`.
+- `blender/`: the cars' source. Three cars: `hatch` (Rocket), `saloon` (Ronin), `coupe` (Kitsune).
+  - `build_car.py` rebuilds one car from scratch (`CC_CAR=<id>`): body, details, wheels, 9 slots × 10
+    variants, the automated fitment checks, `<id>.blend` and `out/<id>-raw.glb` (git-ignored).
+  - `car_<id>.py` is each car's spec: body loft, doors (`RDOOR_*` for rear doors), glass, lamps,
+    wipers, engine bay, underside, hinge angles (`OPEN`) and the numbers that refit the shared kit
+    (`SPLIT_*`, `EX_*`, `SK_*`, `AR_*`). `cc_spec.py` picks the spec from `CC_CAR`.
+  - Car-specific panel designs (front/rear bumpers, grilles, bonnets, spoilers): the hatch's are in
+    `cc_var_front.py` / `cc_var_rear.py`; the others are `var_<id>.py` (named by `PARTS` in the
+    spec), built on the helpers in `cc_var_kit.py`. Splitters, skirts, arches, exhausts and alloys
+    are shared and refit from the spec.
+  - `cc_kit.py` holds the per-car detail kit (lamps, wipers, engine bay, interior, underside).
+  - `fit/<id>.json` holds each car's fitment dimensions; `fit/<id>_report.json` the last check run.
+  - The hatch must stay byte-identical when shared code changes: `out/hatch-raw.glb` md5
+    `bdd104ef43f6f2b1badeba1113bb54fd`. New spec knobs default to values that change nothing
+    (offsets 0.0, multipliers 1.0).
 - `tools/`: dev-only. The static server, the Playwright mobile test, the WebKit WebDriver test,
-  icon rendering and `preview.html`.
+  icon rendering, `preview.html`, `look.mjs` (render a GLB from set views) and `sheet.mjs` (a 5×2
+  contact sheet of one slot's 10 variants, for reviewing that designs read as distinct).
 - Deploy: `main` holds the whole project; `web/` alone is published to the `gh-pages` branch with
   `git subtree push --prefix web origin gh-pages` (Pages: branch `gh-pages`, root).
 
@@ -30,23 +41,39 @@ Blender runs as the `bpy` 5.x Python module (pip), in a venv at `/opt/bvenv`:
 
 ```
 python3 -m venv /opt/bvenv && /opt/bvenv/bin/pip install bpy
-cd tools && npm install && npm run car   # build + checks + meshopt-compress into web/assets
+cd tools && npm install && npm run car   # all three cars: build + checks + meshopt into web/assets/cars
+CARS=saloon npm run car                  # one car
 ```
 
-The build must print `fitment checks: N run, 0 failed`. Do not ship a GLB from a run with failures.
+Each car must print `fitment checks: 240 run, 0 failed`. Do not ship a GLB from a run with failures.
+
+## Cars in the app
+- `web/js/cars.js` is the registry: id, name, kind, GLB and card picture, hinge angles (must match
+  the spec's `OPEN`), framing landmarks (`geo`: nose, axles, tail, roof), stock paint and plate, and
+  the per-car part meters (`intensity`). Camera presets in `main.js` are drawn around the hatch;
+  `mapPreset` moves them onto another car by its landmarks.
+- Car picker: the build pill (top left, labelled with the car's name) opens the Garage, which has a
+  card per car above that car's builds. `switchCar()` drives the old car out and the next one in
+  (`sfx.driveOff/driveIn/settle`), keeping loaded cars cached. The old car stays in the scene, out
+  of shot, until the next one is added, so the light count never changes mid-drive.
+- Builds carry `car`; `garage.openCar(id)` reopens the build last used on that car
+  (`charcars.v1.currentByCar`) or makes its stock build. Builds without a `car` are the hatch's.
+- Wheels: `WheelSpin_*` (tyre, disc, alloy) turns with `car.roll(metres)`; the caliper does not.
+- Card pictures are captured from the app (photo mode, workshop, overview, glow off), cropped to
+  16:10 at 320×200 WebP.
+- `tools/car-checks.mjs` checks the picker, swaps, per-car builds, rear doors, paint panels, every
+  part on every car, reload and migration.
 
 ## Naming contract (Blender → web)
+- Each car's GLB follows the same contract.
 - Slots are empties `Slot_<slot>`. Variants are `<slot>__<code>`, with a `label` extra. A variant's
   extra parts are its children.
 - Slots: `fbumper fb00-09`, `rbumper rb00-09`, `splitter fs00-09`, `grille gr00-09`, `bonnet bn00-09`,
   `skirts sk00-09`, `arches ar00-09` (with a `track` extra that widens the wheels),
   `spoiler sp00-09`, `exhaust ex00-09`.
-- Hinges:
-  - `Hinge_Door_L/R` (Blender Z ∓62°)
-  - `Hinge_Bonnet` (X +52°)
-  - `Hinge_Boot` (X −75°)
-  
-  three.js uses the same signs: Blender Z becomes three Y.
+- Hinges: `Hinge_Door_L/R` (Blender Z), `Hinge_RDoor_L/R` (saloon rear doors, Z), `Hinge_Bonnet`
+  (X) and `Hinge_Boot` (X). Angles are per car (spec `OPEN`, mirrored in `cars.js` `open`); hatch:
+  doors ∓62°, bonnet +52°, boot −75°. three.js uses the same signs: Blender Z becomes three Y.
 - Wheels: `WheelLib` holds `Tyre`, `BrakeDisc`, `Caliper` and `Alloy__al00-09`, built for the right side.
   The app clones them into `Wheel_FL/FR/RL/RR` and mirrors the left side.
 - `PlateMount__fbXX` sits under each front bumper. `Flame__exXX_i` empties carry a `radius`.
@@ -59,8 +86,9 @@ The build must print `fitment checks: N run, 0 failed`. Do not ship a GLB from a
   stay straight and crisp. Bolt-ons must sample the real surface (`front_pt`, `top_pt`,
   `sample_line`, `strip`, `blade`, `surface_plate`); never place louvres or vents with plain boxes at
   a guessed height. Sample louvres from the surface *before* the opening is cut (`snapshot()`).
-- Adding a part: model it in the right `cc_var_*.py` function, add a fitment check in
-  `build_car.py`, rebuild, then add its intensity in `INTENSITY` in `web/js/main.js`.
+- Adding a part: model it in the right `cc_var_*.py` / `var_<id>.py` function, add a fitment check
+  in `build_car.py`, rebuild, then add its intensity in `INTENSITY` in `web/js/main.js` (shared
+  slots) or the car's `intensity` in `web/js/cars.js` (its own panel designs).
   A new exhaust tip also needs a voice in `EXHAUST_VOICES` (`web/js/audio.js`), and its meter
   level must match how wild that voice sounds.
 
@@ -140,4 +168,5 @@ VW=420 VH=912 node apptest.mjs ../test-shots v3-checks.mjs   # iPhone Air portra
 #   Xvfb :99 & DISPLAY=:99 WebKitWebDriver --port=4444 &
 #   DISPLAY=:99 node webkit-test.mjs ../test-shots
 ```
-`window.__charcars` exposes the car, garage, framing and capture helpers for tests.
+`window.__charcars` exposes the car on show, garage, framing, `switchCar` and capture helpers for
+tests. `VW=420 VH=912 node apptest.mjs ../test-shots car-checks.mjs` runs the multi-car checks.

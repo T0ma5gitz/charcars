@@ -1,6 +1,6 @@
 """Front-end variants: 10 front bumpers, 10 splitters, 10 grilles.
 
-Fitment rules (see fitment.json written by build_car.py):
+Fitment rules (see blender/fit/<car>.json written by build_car.py):
 - Front bumpers keep their whole boundary (the body interface) fixed; deformation fades to zero
   within 8 cm of it, and the lower edge (z < 0.27) is fixed so every splitter fits every bumper.
 - Splitters follow the common lower-edge outline sampled from the stock bumper.
@@ -320,13 +320,19 @@ FB_CODES = ['fb%02d' % i for i in range(10)]
 
 
 # ---------------------------------------------------------------- splitters
+# the shared splitters are drawn for the hatch and refitted to other noses by x scale and z offset
+from cc_spec import C as _C
+KX = getattr(_C, 'SPLIT_KX', 1.0)
+DZ = getattr(_C, 'SPLIT_DZ', 0.0)
+GAP = getattr(_C, 'SPLIT_GAP', 0.0015)       # clearance under the bumper's underside
+
 def splitter_outline(ctx, n=41):
     """Lower front outline of the stock bumper: list of (x, y) at the bottom edge height."""
     bvh = ctx['fb_bvh']
     pts = []
     z = ctx['fb_lip_z']
     for i in range(n):
-        x = lerp(-0.82, 0.82, i / (n - 1))
+        x = lerp(-0.82 * KX, 0.82 * KX, i / (n - 1))
         y = face_y(bvh, x, z + 0.012)
         if y is None:
             continue
@@ -345,7 +351,7 @@ def plate_from_outline(out, z, ext_fn, thick, mat, back=-0.12, u0=-1, u1=1, unde
         if under is not None:
             zu = under(x, y)
             if zu is not None:
-                zz = min(z, zu - 0.0015)
+                zz = min(z, zu - GAP)
         return zz
     T, Bt = [], []
     for (x, y) in pts:
@@ -376,7 +382,7 @@ def plate_from_outline(out, z, ext_fn, thick, mat, back=-0.12, u0=-1, u1=1, unde
 def make_splitter(ctx, code):
     """Splitters hang from the common lower lip. Plates conform to the stock underside (unchanged on
     every bumper) and anything rising toward the bumper stays in front of / below its face."""
-    out = [p for p in splitter_outline(ctx) if abs(p[0]) <= 0.74]
+    out = [p for p in splitter_outline(ctx) if abs(p[0]) <= 0.74 * KX]
     z = ctx['fb_lip_z']
     bvh = ctx['fb_bvh']
 
@@ -415,7 +421,7 @@ def make_splitter(ctx, code):
     label = ''
 
     def taper(x, e, edge=0.66):
-        return e * (1 - 0.6 * smooth((abs(x) - edge) / 0.08))
+        return e * (1 - 0.6 * smooth((abs(x) - edge * KX) / 0.08))
     if code == 'fs00':
         label = 'Rubber lip'
         o.extend(plate(z, lambda x: taper(x, 0.025), 0.012, 'rubber', back=-0.04))
@@ -423,64 +429,64 @@ def make_splitter(ctx, code):
         label = 'Flat blade'
         o.extend(plate(z, lambda x: taper(x, 0.06), 0.01, P))
         for sx in (1, -1):
-            o.extend(fin(0.72 * sx, 0.05, 0.02, P))
+            o.extend(fin(0.72 * KX * sx, 0.05, 0.02, P))
     elif code == 'fs02':
         label = 'Three piece'
-        o.extend(plate(z, lambda x: 0.05, 0.01, P, u0=-0.3, u1=0.3))
-        o.extend(plate(z, lambda x: taper(x, 0.065), 0.01, P, u0=0.33, u1=1))
-        o.extend(plate(z, lambda x: taper(x, 0.065), 0.01, P, u0=-1, u1=-0.33))
+        o.extend(plate(z, lambda x: 0.05, 0.01, P, u0=-0.3 * KX, u1=0.3 * KX))
+        o.extend(plate(z, lambda x: taper(x, 0.065), 0.01, P, u0=0.33 * KX, u1=1))
+        o.extend(plate(z, lambda x: taper(x, 0.065), 0.01, P, u0=-1, u1=-0.33 * KX))
     elif code == 'fs03':
         label = 'Strutted plate'
         o.extend(plate(z, lambda x: taper(x, 0.10), 0.012, P, back=-0.2))
         for sx in (1, -1):
             for x in (0.25, 0.55):
-                o.extend(strut(x * sx, 0.1))
+                o.extend(strut(x * KX * sx, 0.1))
     elif code == 'fs04':
         label = 'Endplate wings'
         o.extend(plate(z, lambda x: taper(x, 0.07), 0.01, P))
         for sx in (1, -1):
-            o.extend(fin(0.735 * sx, 0.07, 0.05, P))
+            o.extend(fin(0.735 * KX * sx, 0.07, 0.05, P))
     elif code == 'fs05':
         label = 'Smile lip'
-        o.extend(plate(z, lambda x: 0.075 - 0.05 * (x / 0.8) ** 2, 0.012, P))
+        o.extend(plate(z, lambda x: 0.075 - 0.05 * (x / (0.8 * KX)) ** 2, 0.012, P))
         for sx in (1, -1):
             for x in (0.2, 0.42):
-                xx = x * sx
+                xx = x * KX * sx
                 y = oy(out, xx)
                 o.extend(mb_box((xx, y + 0.04, z - 0.03), (0.006, 0.06, 0.03), P))
     elif code == 'fs06':
         label = 'Double tier'
         o.extend(plate(z, lambda x: taper(x, 0.05), 0.008, P))
-        o.extend(plate(z - 0.035, lambda x: taper(x, 0.1, 0.6), 0.008, P, back=-0.08, u0=-0.7, u1=0.7))
+        o.extend(plate(z - 0.035, lambda x: taper(x, 0.1, 0.6), 0.008, P, back=-0.08, u0=-0.7 * KX, u1=0.7 * KX))
         for sx in (1, -1):
-            xx = 0.68 * sx
+            xx = 0.68 * KX * sx
             y = oy(out, xx)
             o.extend(mb_box((xx, y + 0.04, z - 0.026), (0.008, 0.06, 0.034), P))
     elif code == 'fs07':
         label = 'Time attack plate'
         # deep undertray, cut back at the corners to clear the front tyres on the widest track
-        o.extend(plate(z, lambda x: 0.15, 0.014, P, back=lambda x: -0.35 + max(0.0, abs(x) - 0.5) * 1.1))
+        o.extend(plate(z, lambda x: 0.15, 0.014, P, back=lambda x: -0.35 + max(0.0, abs(x) - 0.5 * KX) * 1.1))
         for sx in (1, -1):
-            o.extend(fin(0.735 * sx, 0.15, 0.09, P))
+            o.extend(fin(0.735 * KX * sx, 0.15, 0.09, P))
             for xx in (0.3, 0.6):
-                o.extend(strut(xx * sx, 0.15))
+                o.extend(strut(xx * KX * sx, 0.15))
     elif code == 'fs08':
         label = 'Rally skid plate'
-        o.extend(plate(z - 0.03, lambda x: taper(x, -0.01, 0.55), 0.006, 'metal', back=-0.24, u0=-0.6, u1=0.6))
-        for x in (-0.4, -0.2, 0.0, 0.2, 0.4):
+        o.extend(plate(z - 0.03, lambda x: taper(x, -0.01, 0.55), 0.006, 'metal', back=-0.24, u0=-0.6 * KX, u1=0.6 * KX))
+        for x in (-0.4 * KX, -0.2 * KX, 0.0, 0.2 * KX, 0.4 * KX):
             y = oy(out, x)
             o.extend(mb_cyl((x, y - 0.1, z - 0.037), (x, y - 0.1, z - 0.041), 0.008, 'metal_dark', seg=8))
         for sx in (1, -1):
-            y = oy(out, 0.55 * sx)
-            o.extend(mb_box((0.55 * sx, y + 0.01, z - 0.03), (0.03, 0.02, 0.01), 'metal'))
+            y = oy(out, 0.55 * KX * sx)
+            o.extend(mb_box((0.55 * KX * sx, y + 0.01, z - 0.03), (0.03, 0.02, 0.01), 'metal'))
     elif code == 'fs09':
         label = 'Blade with dive planes'
         o.extend(plate(z, lambda x: taper(x, 0.08, 0.6) + 0.02, 0.01, P))
         side = MB()
-        for (zz, L_) in ((0.36, 0.09), (0.42, 0.07)):
+        for (zz, L_) in ((0.36 + DZ, 0.09), (0.42 + DZ, 0.07)):
             # dive planes mounted on the outer corner, clear of every bumper's corner surface
-            x = 0.70
-            y = max(fy(xx, z_) for xx in (0.69, 0.72, 0.75, 0.78, 0.81) for z_ in (zz - 0.035, zz, zz + 0.05, 0.34)) + 0.035
+            x = 0.70 * KX
+            y = max(fy(xx * KX, z_) for xx in (0.69, 0.72, 0.75, 0.78, 0.81) for z_ in (zz - 0.035, zz, zz + 0.05, 0.34 + DZ)) + 0.035
             pl = mb_extrude_poly([(0, 0.0), (L_, 0.02), (L_, 0.03), (0, 0.045)], -0.003, 0.003, P, plane='xy', at=zz)
             side.extend(pl.transformed(Matrix.Translation((x, y - 0.03, 0))))
             side.extend(mb_box((x + 0.01, y - 0.01, zz - 0.03), (0.006, 0.02, 0.06), 'trim_black'))
@@ -503,10 +509,8 @@ def _bm_to_mb(bm, mat):
     return o
 
 
-def make_grille(ctx, code):
-    """Nose grille. Stock fills the whole aperture; the others fit a shaped nose panel (a copy of the
-    aperture's own surface, so it sits flush with the body and keeps the seam) with a differently
-    shaped opening, and fill that opening with an insert."""
+def grille_tools(ctx, o):
+    """Grille-building helpers bound to the output MB `o` (shared by every car's grilles)."""
     poly = ctx['grille_poly']        # (x, z) outline of the aperture
     bvh = ctx['grille_bvh']
 
@@ -519,8 +523,6 @@ def make_grille(ctx, code):
     vs = [p[1] for p in poly]
     U0, U1, V0, V1 = min(us), max(us), min(vs), max(vs)
     VC = (V0 + V1) / 2
-    o = MB()
-    label = ''
 
     def frame(outline, mat_, w=0.012, out=0.006):
         f = MB()
@@ -649,6 +651,19 @@ def make_grille(ctx, code):
                                                else (None, None))(*K.front_pt(bvh, u, v)),
                                  area, 0.0, 'mesh_dark', res=0.02))
 
+    from types import SimpleNamespace
+    return SimpleNamespace(poly=poly, bvh=bvh, U0=U0, U1=U1, V0=V0, V1=V1, VC=VC, yat=yat, frame=frame, nose=nose, bars_h=bars_h, bars_v=bars_v, cells=cells, hex_ring=hex_ring, badge=badge, punched=punched)
+
+
+def make_grille(ctx, code):
+    """Nose grille. Stock fills the whole aperture; the others fit a shaped nose panel (a copy of the
+    aperture's own surface, so it sits flush with the body and keeps the seam) with a differently
+    shaped opening, and fill that opening with an insert."""
+    o = MB()
+    label = ''
+    g = grille_tools(ctx, o)
+    poly, bvh, U0, U1, V0, V1, VC = g.poly, g.bvh, g.U0, g.U1, g.V0, g.V1, g.VC
+    yat, frame, nose, bars_h, bars_v, cells, hex_ring, badge, punched = g.yat, g.frame, g.nose, g.bars_h, g.bars_v, g.cells, g.hex_ring, g.badge, g.punched
     full = S.shrink_poly(poly, 0.018)
     if code == 'gr00':
         label = 'Stock bars'

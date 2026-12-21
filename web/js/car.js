@@ -10,19 +10,20 @@ export const SLOTS = [
   ['spoiler', 'Spoiler'], ['alloy', 'Alloys'],
 ];
 
-// Opening angles: same signs as blender/build_car.py (Blender Z -> three Y)
-const HINGES = {
-  door_l: { node: 'Hinge_Door_L', axis: 'y', angle: THREE.MathUtils.degToRad(-62) },
-  door_r: { node: 'Hinge_Door_R', axis: 'y', angle: THREE.MathUtils.degToRad(62) },
-  bonnet: { node: 'Hinge_Bonnet', axis: 'x', angle: THREE.MathUtils.degToRad(52) },
-  boot: { node: 'Hinge_Boot', axis: 'x', angle: THREE.MathUtils.degToRad(-75) },
+// Hinge nodes in the GLB; opening angles come from the car's spec in cars.js (same signs as the
+// angles blender/build_car.py checks fitment at; Blender Z -> three Y)
+const HINGE_NODES = {
+  door_l: ['Hinge_Door_L', 'y'], door_r: ['Hinge_Door_R', 'y'], rdoor_l: ['Hinge_RDoor_L', 'y'], rdoor_r: ['Hinge_RDoor_R', 'y'],
+  bonnet: ['Hinge_Bonnet', 'x'], boot: ['Hinge_Boot', 'x'],
 };
 
 // Which pivot a decal on each panel rides with
-export const PANEL_FRAME = { door_l: 'door_l', door_r: 'door_r', bonnet: 'bonnet', boot: 'boot', spoiler: 'boot', mirrors: null };
+export const PANEL_FRAME = { door_l: 'door_l', door_r: 'door_r', rdoor_l: 'rdoor_l', rdoor_r: 'rdoor_r', bonnet: 'bonnet', boot: 'boot', spoiler: 'boot', mirrors: null };
 
 export class Car {
-  constructor() {
+  constructor(spec) {
+    this.spec = spec;
+    this.id = spec.id;
     this.root = null;
     this.M = makeMaterials();
     this.slots = {};     // slot -> {code: Object3D}
@@ -46,10 +47,13 @@ export class Car {
     this._setupMaterials(root);
     this._setupSlots(root);
     this._setupWheels(root);
-    for (const [k, h] of Object.entries(HINGES)) {
-      const obj = root.getObjectByName(h.node);
-      this.hinge[k] = { obj, axis: h.axis, angle: h.angle, t: 0, target: 0, base: obj.rotation[h.axis] };
+    for (const [k, [node, axis]] of Object.entries(HINGE_NODES)) {
+      const obj = root.getObjectByName(node);
+      if (!obj) continue;
+      const angle = THREE.MathUtils.degToRad(this.spec.open[k] ?? 0);
+      this.hinge[k] = { obj, axis, angle, t: 0, target: 0, base: obj.rotation[axis] };
     }
+    this.hasRearDoors = !!this.hinge.rdoor_l;
     this.plateF = root.getObjectByName('Plate_F');
     this.plateFOffset = this.plateF.position.clone();
     this._setupPlates();
@@ -129,13 +133,15 @@ export class Car {
       const m = root.getObjectByName('Wheel_' + n);
       m.userData.baseX = m.position.x;
       const holder = new THREE.Group(); holder.name = 'WheelHolder_' + n;
+      // spin: what turns when the car rolls (tyre, disc, alloy); the caliper stays put
+      const spin = new THREE.Group(); spin.name = 'WheelSpin_' + n; holder.add(spin);
       for (const pn of ['Tyre', 'BrakeDisc', 'Caliper']) {
         const src = lib.getObjectByName(pn);
-        const c = src.clone(); holder.add(c);
+        const c = src.clone(); (pn === 'Caliper' ? holder : spin).add(c);
       }
       m.add(holder);
       if (n[1] === 'L') m.scale.x = -1;
-      this.wheelMounts[n] = { mount: m, holder, alloy: null };
+      this.wheelMounts[n] = { mount: m, holder, spin, alloy: null };
     }
   }
 
@@ -174,8 +180,8 @@ export class Car {
     const src = this.alloys[code];
     if (!src) return;
     for (const w of Object.values(this.wheelMounts)) {
-      if (w.alloy) w.holder.remove(w.alloy);
-      w.alloy = src.clone(); w.holder.add(w.alloy);
+      if (w.alloy) w.spin.remove(w.alloy);
+      w.alloy = src.clone(); w.spin.add(w.alloy);
     }
     this.sel.alloy = code;
   }
@@ -190,6 +196,12 @@ export class Car {
   framePivot(panel) {
     const k = PANEL_FRAME[panel];
     return k ? this.hinge[k].obj : this.root;
+  }
+
+  // Roll the wheels by a distance travelled (metres, + = forwards)
+  roll(dist) {
+    const a = -dist / (this.wheelRadius || 0.3);
+    for (const w of Object.values(this.wheelMounts)) w.spin.rotation.x = a;
   }
 
   setHinge(key, open) { this.hinge[key].target = open ? 1 : 0; }
