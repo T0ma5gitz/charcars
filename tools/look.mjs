@@ -19,7 +19,7 @@ await p.goto(`http://localhost:8099/tools/preview.html?fov=24&glb=${encodeURICom
 await p.waitForFunction(() => document.title === 'ready', null, { timeout: 120000 });
 const files = [];
 for (const [i, v] of views.entries()) {
-  await p.evaluate(([c]) => window.view('', c), [VIEWS[v]]);
+  await p.evaluate(([c]) => window.view('', c), [VIEWS[v] || v.slice(2).split('/').map(Number)]);   // or c:x/y/z/tx/ty/tz
   const f = `/tmp/claude-0/s/918480415911/scratchpad/look-${i}.png`; fs.writeFileSync(f, await p.screenshot()); files.push(f);
 }
 await b.close();

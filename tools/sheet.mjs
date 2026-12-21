@@ -18,7 +18,7 @@ await p.waitForFunction(() => document.title === 'ready', null, { timeout: 12000
 const files = [];
 for (let i = 0; i < 10; i++) {
   const code = prefix + String(i).padStart(2, '0');
-  await p.evaluate(([s, c]) => window.view(s, c), [`${slot}:${code}${extraSel ? ',' + extraSel : ''}`, VIEWS[view]]);
+  await p.evaluate(([s, c]) => window.view(s, c), [`${slot}:${code}${extraSel ? "," + extraSel : ""}`, VIEWS[view] || view.slice(2).split("/").map(Number)]);
   const f = `/tmp/claude-0/s/918480415911/scratchpad/sheet-${i}.png`; fs.writeFileSync(f, await p.screenshot()); files.push(f);
 }
 await b.close();

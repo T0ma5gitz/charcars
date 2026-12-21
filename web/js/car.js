@@ -5,8 +5,8 @@ import { MeshoptDecoder } from '../vendor/three/addons/libs/meshopt_decoder.modu
 import { makeMaterials, applyFinish, setRimFinish, plateTexture, PANEL_KEYS } from './materials.js';
 
 export const SLOTS = [
-  ['fbumper', 'Front bumper'], ['splitter', 'Splitter'], ['grille', 'Grille'], ['bonnet', 'Bonnet'],
-  ['arches', 'Wings & arches'], ['skirts', 'Side skirts'], ['rbumper', 'Rear bumper'], ['exhaust', 'Exhaust tips'],
+  ['fbumper', 'Front bumper'], ['splitter', 'Splitter'], ['grille', 'Grille'], ['headlight', 'Headlights'], ['bonnet', 'Bonnet'],
+  ['arches', 'Wings & arches'], ['skirts', 'Side skirts'], ['rbumper', 'Rear bumper'], ['taillight', 'Taillights'], ['exhaust', 'Exhaust tips'],
   ['spoiler', 'Spoiler'], ['alloy', 'Alloys'],
 ];
 
@@ -33,6 +33,9 @@ export class Car {
     this.wheelMounts = {};
     this.trackOffset = 0;
     this.flames = {};    // exhaust code -> [{obj, radius}]
+    this.popups = {};    // headlight code -> [{obj, base, open}] (pop-up pods)
+    this.pop = { t: 0, target: 0, wink: false };
+    this.lightsOn = false;
     this.onChange = () => {};
   }
 
@@ -57,6 +60,13 @@ export class Car {
     this.plateF = root.getObjectByName('Plate_F');
     this.plateFOffset = this.plateF.position.clone();
     this._setupPlates();
+    // every slot starts on its first design (a build then picks its own)
+    for (const [slot, list] of Object.entries(this.labels)) if (list.length && slot !== 'alloy') this.select(slot, list[0].code);
+    // the body rides on its springs: everything but the wheels goes in a group that can roll and
+    // pitch (engine torque, braking), while the wheels stay planted on the ground
+    this.body = new THREE.Group(); this.body.name = 'Body';
+    for (const c of [...root.children]) if (!/^Wheel_/.test(c.name)) this.body.add(c);
+    root.add(this.body);
     root.traverse((o) => { if (o.isMesh) { o.frustumCulled = true; } });
     return this;
   }
@@ -108,6 +118,12 @@ export class Car {
       }
       this.labels[slot].sort((a, b) => a.code.localeCompare(b.code));
     });
+    // pop-up headlight pods: hinge empties whose local X is the hinge axis, `open` = raised angle
+    for (const [code, obj] of Object.entries(this.slots.headlight || {})) {
+      const list = [];
+      obj.traverse((c) => { if (c.name.startsWith('PopUp_')) list.push({ obj: c, base: c.quaternion.clone(), open: c.userData.open || 1.2 }); });
+      if (list.length) this.popups[code] = list;
+    }
     // flames
     for (const [code, obj] of Object.entries(this.slots.exhaust || {})) {
       const list = [];
@@ -166,6 +182,7 @@ export class Car {
     if (!parts || !parts[code]) return;
     for (const [c, obj] of Object.entries(parts)) obj.visible = c === code;
     this.sel[slot] = code;
+    if (slot === 'headlight') this._popTarget();
     if (slot === 'fbumper') {
       const pm = parts[code].getObjectByName('PlateMount__' + code);
       if (pm) { pm.add(this.plateF); this.plateF.position.copy(this.plateFOffset); }
@@ -195,13 +212,36 @@ export class Car {
 
   framePivot(panel) {
     const k = PANEL_FRAME[panel];
-    return k ? this.hinge[k].obj : this.root;
+    return k ? this.hinge[k].obj : this.body;
+  }
+
+  // The body's attitude on its springs: pitch (nose up +), roll (radians) and lift (metres), about
+  // a point on the centre line at roll-centre height
+  setBodyAttitude(pitch = 0, roll = 0, lift = 0) {
+    const h = 0.36, b = this.body;
+    b.rotation.set(pitch, 0, roll);
+    b.updateMatrix();
+    const p = new THREE.Vector3(0, h, 0), q = p.clone().applyQuaternion(b.quaternion);
+    b.position.set(p.x - q.x, p.y - q.y + lift, p.z - q.z);
   }
 
   // Roll the wheels by a distance travelled (metres, + = forwards)
   roll(dist) {
     const a = -dist / (this.wheelRadius || 0.3);
     for (const w of Object.values(this.wheelMounts)) w.spin.rotation.x = a;
+  }
+
+  // Pop-ups stand up while the headlights are on; wink() flips them up and back down once
+  _popTarget() {
+    this.pop.target = this.popups[this.sel.headlight] && (this.lightsOn || this.pop.wink) ? 1 : 0;
+  }
+  wink() {
+    if (!this.popups[this.sel.headlight] || this.lightsOn) return;
+    this.pop.wink = true; this._popTarget();
+  }
+  _popPose(e) {
+    const q = new THREE.Quaternion(), X = new THREE.Vector3(1, 0, 0);
+    for (const list of Object.values(this.popups)) for (const p of list) p.obj.quaternion.copy(p.base).multiply(q.setFromAxisAngle(X, p.open * e));
   }
 
   setHinge(key, open) { this.hinge[key].target = open ? 1 : 0; }
@@ -218,6 +258,14 @@ export class Car {
       h.obj.rotation[h.axis] = h.base + h.angle * e;
       moving = true;
     }
+    const P = this.pop;
+    if (Math.abs(P.t - P.target) > 1e-4) {
+      P.t += Math.sign(P.target - P.t) * Math.min(dt * 2.6, Math.abs(P.target - P.t));
+      // a little overshoot as the pod reaches the top, like the real motor's linkage
+      const t = P.t, e = P.target > 0.5 ? 1 - (1 - t) ** 3 + Math.sin(t * Math.PI) * 0.06 * t : t * t * (3 - 2 * t);
+      this._popPose(e);
+      moving = true;
+    } else if (P.wink) { P.wink = false; this._popTarget(); moving = true; }
     return moving;
   }
 
@@ -250,6 +298,7 @@ export class Car {
   }
 
   setLights(on, tail = on) {
+    this.lightsOn = on; this.pop.wink = false; this._popTarget();
     this.M.lamp_led.emissiveIntensity = on ? 3.2 : 0.6;
     this.M.lamp_amber.emissiveIntensity = on ? 0.6 : 0.25;
     this.M.lamp_red.emissiveIntensity = tail ? 2.2 : 0.5;
@@ -259,30 +308,33 @@ export class Car {
       for (const l of this.lampLights.tail) l.intensity = tail ? 0.9 : 0;
     }
   }
+  // The lamps' light signatures (DRL strips, halos, LED outlines), switched on their own
+  setSignature(on) {
+    this.M.lamp_sig.emissiveIntensity = on ? 2.6 : 0.08;
+    this.M.lamp_sig_red.emissiveIntensity = on ? 1.9 : 0.25;
+  }
+
   // Lights that sit in the lamp units. Created once, always present (at zero when off) so switching
   // them never recompiles the shaders.
   setupLampLights() {
-    const find = (mat) => { const pts = []; this.root.updateMatrixWorld(true);
-      this.root.traverse((o) => { if (o.isMesh && o.material === mat && o.visible) { const b = new THREE.Box3().setFromObject(o); if (!b.isEmpty()) pts.push(b.getCenter(new THREE.Vector3())); } });
-      return pts; };
-    const head = find(this.M.lamp_led), tail = find(this.M.lamp_red);
+    this.root.updateMatrixWorld(true);
+    const at = (n) => { const o = this.root.getObjectByName(n); return o ? o.getWorldPosition(new THREE.Vector3()) : null; };
+    const head = ['LampPos_Head_L', 'LampPos_Head_R'].map(at).filter(Boolean);
+    const tail = ['LampPos_Tail_L', 'LampPos_Tail_R'].map(at).filter(Boolean);
     if (!head.length) return;
     const c = new THREE.Box3().setFromObject(this.root).getCenter(new THREE.Vector3());
-    const avg = (pts) => pts.reduce((a, p) => a.add(p), new THREE.Vector3()).divideScalar(pts.length);
-    const hc = avg(head), fwd = hc.clone().sub(c); fwd.y = 0; fwd.normalize();
-    const side = new THREE.Vector3(-fwd.z, 0, fwd.x);
-    const split = (pts) => { const l = pts.filter((p) => p.clone().sub(c).dot(side) < 0), r = pts.filter((p) => p.clone().sub(c).dot(side) >= 0); return [l, r].filter((x) => x.length).map(avg); };
+    const fwd = head[0].clone().add(head[head.length - 1]).multiplyScalar(0.5).sub(c); fwd.y = 0; fwd.normalize();
     this.lampLights = { head: [], tail: [] };
-    for (const p of split(head)) {
+    for (const p of head) {
       const l = new THREE.SpotLight(0xeaf3ff, 0, 30, 0.42, 0.65, 1.4);
       l.position.copy(this.root.worldToLocal(p.clone()));
       l.target.position.copy(this.root.worldToLocal(p.clone().addScaledVector(fwd, 8).add(new THREE.Vector3(0, -0.55, 0))));
-      this.root.add(l, l.target); this.lampLights.head.push(l);
+      this.body.add(l, l.target); this.lampLights.head.push(l);
     }
-    for (const p of tail.length ? split(tail) : []) {
+    for (const p of tail) {
       const l = new THREE.PointLight(0xff2010, 0, 3.2, 2);
       l.position.copy(this.root.worldToLocal(p.clone().addScaledVector(fwd, -0.15)));
-      this.root.add(l); this.lampLights.tail.push(l);
+      this.body.add(l); this.lampLights.tail.push(l);
     }
   }
 }

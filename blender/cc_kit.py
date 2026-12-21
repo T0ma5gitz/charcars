@@ -386,7 +386,7 @@ def headlight(bm, sx, style):
     if style == 'triple':
         # three small projectors in a chrome reflector strip, a thin DRL along the bottom edge
         o.extend(bm_faces_mb(bm, 'trim_chrome', offset=-0.04, filt=lambda f: abs(f.normal.x) <= 0.62))
-        o.extend(bm_faces_mb(bm, 'lamp_led', offset=-0.01,
+        o.extend(bm_faces_mb(bm, 'lamp_sig', offset=-0.01,
                              filt=lambda f: z0 + 0.006 < f.calc_center_median().z < z0 + 0.018 and abs(f.normal.x) <= 0.62))
         for t in (0.14, 0.40, 0.66):
             x = lerp(x0, x1, t) + 0.02
@@ -407,7 +407,7 @@ def headlight(bm, sx, style):
             b_ = [ring.add_v((math.cos(2 * math.pi * i / seg) * 0.043, 0, math.sin(2 * math.pi * i / seg) * 0.043)) for i in range(seg)]
             for i in range(seg):
                 i2 = (i + 1) % seg
-                ring.add_f((a_[i], a_[i2], b_[i2], b_[i]), 'lamp_led')
+                ring.add_f((a_[i], a_[i2], b_[i2], b_[i]), 'lamp_sig')
             o.extend(ring.transformed(Matrix.Translation(p - n * 0.02) @ _align_y(n)))
         o.extend(bm_faces_mb(bm, 'trim_black', offset=-0.045, filt=lambda f: abs(f.normal.x) <= 0.62))
     return o
@@ -417,7 +417,7 @@ def taillight(bm, sx, style):
     from cc_details import bm_faces_mb, recess
     o = MB()
     o.extend(bm_faces_mb(bm, 'lens_red', offset=0.0005))
-    o.extend(recess(bm, 0.04, 'trim_black', 'trim_black'))
+    o.extend(recess(bm, 0.04, 'trim_black', 'trim_black', shrink=0.65, inset=0.003))
     cen, nrm, x0, x1, z0, z1 = _lamp_frame(bm)
     zc = (z0 + z1) / 2
     if style == 'bar':
@@ -427,6 +427,8 @@ def taillight(bm, sx, style):
                              filt=lambda f: f.calc_center_median().z <= zc and abs(f.calc_center_median().x) > lerp(x0, x1, 0.55)))
         o.extend(bm_faces_mb(bm, 'lamp_chrome', offset=-0.016,
                              filt=lambda f: f.calc_center_median().z <= zc and abs(f.calc_center_median().x) <= lerp(x0, x1, 0.55)))
+        o.extend(bm_faces_mb(bm, 'lamp_sig_red', offset=-0.008,
+                             filt=lambda f: z1 - 0.022 < f.calc_center_median().z < z1 - 0.008))
         for k in range(1, 5):
             z = lerp(z0, z1, k / 5)
             o.extend(bm_faces_mb(bm, 'trim_black', offset=-0.004,
@@ -445,5 +447,7 @@ def taillight(bm, sx, style):
             o.extend(mb_lathe([(r, -0.012), (r, 0.0), (r * 0.82, 0.003), (r * 0.3, 0.004), (0.0, 0.004)], 'lamp_red',
                               seg=24, axis='y', center=(0, 0, 0)).transformed(Matrix.Translation(p - n * 0.008) @ _align_y(n)))
             o.extend(mb_lathe([(r + 0.006, -0.012), (r + 0.006, 0.001), (r, 0.001)], 'trim_chrome', seg=24, axis='y',
+                              center=(0, 0, 0)).transformed(Matrix.Translation(p - n * 0.008) @ _align_y(n)))
+            o.extend(mb_lathe([(r * 0.97, 0.0046), (r * 0.78, 0.0046)], 'lamp_sig_red', seg=24, axis='y',
                               center=(0, 0, 0)).transformed(Matrix.Translation(p - n * 0.008) @ _align_y(n)))
     return o

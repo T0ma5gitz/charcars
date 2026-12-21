@@ -71,7 +71,13 @@ try {
     r.ctx = a.ctx && a.ctx.state; r.music = !!(s.music && s.music.timer); r.amb = s.amb && s.amb.scene;
     for (const f of ['spray','wheelGun','decal','plate','tint','trim','lights','whoosh','shutter','click']) s[f]();
     s.part('fbumper', 6); s.part('exhaust', 7); s.hinge(true); s.hinge(false, true);
-    a.setVoice('ex09'); await a.start(); a.throttle(true); await new Promise(r2 => setTimeout(r2, 900)); r.rpm = Math.round(a.rpm); a.throttle(false);
+    a.setEngine(c.build.engine); const t0 = performance.now(); await a.start(); r.caught = Math.round(performance.now() - t0);
+    a.throttle(true); await new Promise(r2 => setTimeout(r2, 900)); r.rpm = Math.round(a.rpm); a.throttle(false);
+    r.faders = document.querySelectorAll('.deck .fader').length;
+    const car = c.car; car.select('headlight', 'hl06'); car.setLights(true, true); car.setSignature(false);
+    await new Promise(r2 => setTimeout(r2, 1500));
+    r.popup = car.popups.hl06.map(x => +(x.obj.quaternion.angleTo(x.base) / x.open).toFixed(2)); r.sig = car.M.lamp_sig.emissiveIntensity;
+    car.setLights(false, false); car.setSignature(true); car.select('headlight', c.build.parts.headlight);
     await new Promise(r2 => setTimeout(r2, 800)); a.stop();
     r.fx = c.build.fx; done(r);
   })().catch(e => done({ error: String(e) }));`);

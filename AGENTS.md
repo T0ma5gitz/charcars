@@ -16,7 +16,7 @@ It is a standalone, buildless static web app with its own URL, manifest scope an
   `fonts/` (OFL), `icons/`, `assets/cars/<id>.glb` and `<id>.webp` (picker card), `manifest.webmanifest`,
   `sw.js`.
 - `blender/`: the cars' source. Three cars: `hatch` (Rocket), `saloon` (Ronin), `coupe` (Kitsune).
-  - `build_car.py` rebuilds one car from scratch (`CC_CAR=<id>`): body, details, wheels, 9 slots × 10
+  - `build_car.py` rebuilds one car from scratch (`CC_CAR=<id>`): body, details, wheels, 11 slots × 10
     variants, the automated fitment checks, `<id>.blend` and `out/<id>-raw.glb` (git-ignored).
   - `car_<id>.py` is each car's spec: body loft, doors (`RDOOR_*` for rear doors), glass, lamps,
     wipers, engine bay, underside, hinge angles (`OPEN`) and the numbers that refit the shared kit
@@ -25,10 +25,16 @@ It is a standalone, buildless static web app with its own URL, manifest scope an
     `cc_var_front.py` / `cc_var_rear.py`; the others are `var_<id>.py` (named by `PARTS` in the
     spec), built on the helpers in `cc_var_kit.py`. Splitters, skirts, arches, exhausts and alloys
     are shared and refit from the spec.
-  - `cc_kit.py` holds the per-car detail kit (lamps, wipers, engine bay, interior, underside).
+  - `cc_kit.py` holds the per-car detail kit (factory lamps, wipers, engine bay, interior, underside).
+  - `cc_lamps.py` holds the swappable lamps (`headlight hl00-09`, `taillight tl00-09`, the same ten
+    designs on every car; `hl00`/`tl00` are the car's factory lamps). A `LampFrame` maps a car's
+    right-hand lens patch to (u across, v up, n out); designs are laid out in that frame and sit
+    under the lens, so they fit every bumper and bonnet. The left lamp is the mirror (child
+    `Lamp_L__<code>`). Faces are oriented as they are built (the variants are exported with
+    `recalc=False`), so keep new primitives oriented: z out in their local frame.
   - `fit/<id>.json` holds each car's fitment dimensions; `fit/<id>_report.json` the last check run.
-  - The hatch must stay byte-identical when shared code changes: `out/hatch-raw.glb` md5
-    `bdd104ef43f6f2b1badeba1113bb54fd`. New spec knobs default to values that change nothing
+  - The hatch must stay byte-identical when shared code changes (record the md5 of
+    `out/hatch-raw.glb` before a change and compare after; v4.2's lamp slots changed it on purpose). New spec knobs default to values that change nothing
     (offsets 0.0, multipliers 1.0).
 - `tools/`: dev-only. The static server, the Playwright mobile test, the WebKit WebDriver test,
   icon rendering, `preview.html`, `look.mjs` (render a GLB from set views) and `sheet.mjs` (a 5×2
@@ -45,7 +51,7 @@ cd tools && npm install && npm run car   # all three cars: build + checks + mesh
 CARS=saloon npm run car                  # one car
 ```
 
-Each car must print `fitment checks: 240 run, 0 failed`. Do not ship a GLB from a run with failures.
+Each car must print `fitment checks: 314 run, 0 failed`. Do not ship a GLB from a run with failures.
 
 ## Cars in the app
 - `web/js/cars.js` is the registry: id, name, kind, GLB and card picture, hinge angles (must match
@@ -59,6 +65,12 @@ Each car must print `fitment checks: 240 run, 0 failed`. Do not ship a GLB from 
 - Builds carry `car`; `garage.openCar(id)` reopens the build last used on that car
   (`charcars.v1.currentByCar`) or makes its stock build. Builds without a `car` are the hatch's.
 - Wheels: `WheelSpin_*` (tyre, disc, alloy) turns with `car.roll(metres)`; the caliper does not.
+- `car.body` is a group holding everything but the `Wheel_*` mounts: `setBodyAttitude(pitch, roll,
+  lift)` tilts it on its springs (the rev roll, the swap's squat and dive) while the wheels stay on
+  the ground. Lights and anything else that rides on the car go in `car.body`.
+- Scenes: `backdrops.set(id, fade)` cross-fades (`renderFade` draws the old scene to a target and
+  blends it over the new one; progress steps per frame so a slow first frame cannot skip it).
+  `backdrops.prewarm()` compiles every scene after boot. A car swap keeps the current scene.
 - Card pictures are captured from the app (photo mode, workshop, overview, glow off), cropped to
   16:10 at 320×200 WebP.
 - `tools/car-checks.mjs` checks the picker, swaps, per-car builds, rear doors, paint panels, every
@@ -70,7 +82,13 @@ Each car must print `fitment checks: 240 run, 0 failed`. Do not ship a GLB from 
   extra parts are its children.
 - Slots: `fbumper fb00-09`, `rbumper rb00-09`, `splitter fs00-09`, `grille gr00-09`, `bonnet bn00-09`,
   `skirts sk00-09`, `arches ar00-09` (with a `track` extra that widens the wheels),
-  `spoiler sp00-09`, `exhaust ex00-09`.
+  `spoiler sp00-09`, `exhaust ex00-09`, `headlight hl00-09`, `taillight tl00-09`.
+- Lamps: `LampPos_Head_L/R` and `LampPos_Tail_L/R` mark where the real lights go. The pop-up
+  headlight (`hl06`) has hinge empties `PopUp_L/R` whose local X is the hinge axis, with an `open`
+  extra (radians); their pods are `PopPod_L/R`. `car.update()` raises them with the headlights
+  (`car.wink()` on select). Lamp materials: `lamp_led` (headlights), `lamp_red` (tail),
+  `lamp_sig` / `lamp_sig_red` (the signature, `car.setSignature()`, `build.fx.sig`), `lamp_amber`,
+  `lamp_chrome`, `lens_clear/red/smoke/yellow`.
 - Hinges: `Hinge_Door_L/R` (Blender Z), `Hinge_RDoor_L/R` (saloon rear doors, Z), `Hinge_Bonnet`
   (X) and `Hinge_Boot` (X). Angles are per car (spec `OPEN`, mirrored in `cars.js` `open`); hatch:
   doors ∓62°, bonnet +52°, boot −75°. three.js uses the same signs: Blender Z becomes three Y.
@@ -89,8 +107,7 @@ Each car must print `fitment checks: 240 run, 0 failed`. Do not ship a GLB from 
 - Adding a part: model it in the right `cc_var_*.py` / `var_<id>.py` function, add a fitment check
   in `build_car.py`, rebuild, then add its intensity in `INTENSITY` in `web/js/main.js` (shared
   slots) or the car's `intensity` in `web/js/cars.js` (its own panel designs).
-  A new exhaust tip also needs a voice in `EXHAUST_VOICES` (`web/js/audio.js`), and its meter
-  level must match how wild that voice sounds.
+  Exhaust tips are visual only; the engine's sound is the build's own `engine` settings.
 
 ## Sound
 - Everything is synthesised live with Web Audio: no samples and no downloads.
@@ -114,6 +131,11 @@ Each car must print `fitment checks: 240 run, 0 failed`. Do not ship a GLB from 
   (`body.booting` then `body.arrive`). Set-up waits for the thud if the rev is playing, so it
   can't stutter the needle. Tests tap `.splash-start` (`apptest.mjs`,
   `webkit-test.mjs`, `launch-checks.mjs`).
+- Engine: `build.engine` holds the deck's settings (`ENGINE_KEYS`: cyl, redline, idle, response,
+  bass, burble, growl, rasp, bright, metal, drive, and the `preset` id). `voiceOf()` turns them into
+  synth parameters; `ENGINE_PRESETS` are the deck's presets and each car's stock engine is named in
+  `cars.js`. `audio.start()` cranks a starter motor before the engine catches (`{crank:false}` to
+  skip); `sweep/place/hold` pan and level it for the car swap.
 - Turbo flutter, pops and flames are off by default. Keep them opt-in.
 - Keep the music subtle: the background bed measures around −42 dBFS RMS.
 

@@ -84,19 +84,49 @@ def boundary_loop(bm):
     return max(loops, key=len)
 
 
-def recess(bm, depth, wall_mat, back_mat, back=True):
-    """Walls from the hole boundary inward along vertex normals + a back plate."""
+def recess(bm, depth, wall_mat, back_mat, back=True, shrink=1.0, inset=0.0):
+    """Walls from the hole boundary inward along vertex normals + a back plate. shrink < 1 tapers the
+    housing: the back is scaled towards the hole's centre (keeps deep lamps clear of a neighbouring
+    panel that tucks in behind the opening)."""
     bm.normal_update()
     loop = boundary_loop(bm)
+    cen = sum((v.co for v in bm.verts), Vector()) / len(bm.verts)
+    nrm = sum((f.normal * f.calc_area() for f in bm.faces), Vector()).normalized()
+
+    def deep(v):
+        q = v.co - v.normal * depth
+        if shrink == 1.0:
+            return q
+        c = cen - nrm * depth
+        d = q - c
+        return c + (d - nrm * d.dot(nrm)) * shrink + nrm * d.dot(nrm)
+
     o = MB()
-    outer = [o.add_v(v.co) for v in loop]
-    inner = [o.add_v(v.co - v.normal * depth) for v in loop]
+    def edge(v):
+        if not inset:
+            return v.co
+        d = cen - v.co
+        d -= nrm * d.dot(nrm)
+        return v.co - nrm * inset + d.normalized() * inset
+
+    outer = [o.add_v(edge(v)) for v in loop]
+    inner = [o.add_v(deep(v)) for v in loop]
     n = len(loop)
     for i in range(n):
         i2 = (i + 1) % n
         o.add_f((outer[i], outer[i2], inner[i2], inner[i]), wall_mat)
     if back:
-        o.extend(bm_faces_mb(bm, back_mat, offset=-depth))
+        if shrink == 1.0:
+            o.extend(bm_faces_mb(bm, back_mat, offset=-depth))
+        else:
+            idx = {}
+            for f in bm.faces:
+                vs = []
+                for v in f.verts:
+                    if v.index not in idx:
+                        idx[v.index] = o.add_v(deep(v))
+                    vs.append(idx[v.index])
+                o.add_f(vs, back_mat)
     return o
 
 
@@ -108,7 +138,7 @@ def headlight(bm, sx):
     zs = [v.co.z for v in bm.verts]
     z0, z1 = min(zs), max(zs)
     # DRL ribbon along the lower edge and a thin upper eyebrow
-    o.extend(bm_faces_mb(bm, 'lamp_led', offset=-0.012,
+    o.extend(bm_faces_mb(bm, 'lamp_sig', offset=-0.012,
                          filt=lambda f: z0 + 0.012 < f.calc_center_median().z < z0 + 0.03))
     o.extend(bm_faces_mb(bm, 'trim_chrome', offset=-0.03,
                          filt=lambda f: f.calc_center_median().z > z1 - 0.035))
@@ -143,7 +173,7 @@ def taillight(bm, sx):
     zs = [v.co.z for v in bm.verts]
     z0, z1 = min(zs), max(zs)
     zm = (z0 + z1) / 2
-    o.extend(bm_faces_mb(bm, 'lamp_red', offset=-0.01,
+    o.extend(bm_faces_mb(bm, 'lamp_sig_red', offset=-0.01,
                          filt=lambda f: abs(f.calc_center_median().z - (z1 - 0.025)) < 0.009))
     o.extend(bm_faces_mb(bm, 'lamp_red', offset=-0.016,
                          filt=lambda f: abs(f.calc_center_median().z - (z0 + 0.03)) < 0.008))

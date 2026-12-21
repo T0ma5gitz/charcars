@@ -1,6 +1,7 @@
 // Local garage library (localStorage only: no account, no server). Every build belongs to one car;
 // each car remembers the build that was last open on it.
 import { carSpec, CAR_IDS } from './cars.js';
+import { enginePreset } from './audio.js';
 
 const KEY = 'charcars.v1.builds';
 const CUR = 'charcars.v1.current';
@@ -11,8 +12,9 @@ export const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toS
 export function stockBuild(name = "Charlie's build", carId = 'hatch') {
   const s = carSpec(carId).stock;
   return {
-    v: 3, car: carId, id: uid(), name, created: Date.now(), updated: Date.now(),
-    parts: { fbumper: 'fb00', splitter: 'fs00', grille: 'gr00', bonnet: 'bn00', arches: 'ar00', skirts: 'sk00', rbumper: 'rb00', exhaust: 'ex00', spoiler: 'sp00', alloy: 'al00' },
+    v: 4, car: carId, id: uid(), name, created: Date.now(), updated: Date.now(),
+    engine: enginePreset(s.engine),
+    parts: { fbumper: 'fb00', splitter: 'fs00', grille: 'gr00', headlight: 'hl00', bonnet: 'bn00', arches: 'ar00', skirts: 'sk00', rbumper: 'rb00', taillight: 'tl00', exhaust: 'ex00', spoiler: 'sp00', alloy: 'al00' },
     paint: {
       mode: 'all',
       all: { color: s.color, finish: s.finish },
@@ -24,14 +26,15 @@ export function stockBuild(name = "Charlie's build", carId = 'hatch') {
     plates: { front: s.plate, rear: s.plate },
     decals: [],
     // turbo flutter, pops and flames are extras: off until the player turns them on
-    fx: { flames: false, turbo: false, pops: false, lights: false },
+    fx: { flames: false, turbo: false, pops: false, lights: false, sig: true },
     scene: 'workshop',
   };
 }
 
 export function dadsBuild() {
   const b = stockBuild("Dad's terrible spec");
-  b.parts = { fbumper: 'fb04', splitter: 'fs08', grille: 'gr05', bonnet: 'bn05', arches: 'ar06', skirts: 'sk07', rbumper: 'rb05', exhaust: 'ex07', spoiler: 'sp04', alloy: 'al06' };
+  b.parts = { fbumper: 'fb04', splitter: 'fs08', grille: 'gr05', headlight: 'hl07', bonnet: 'bn05', arches: 'ar06', skirts: 'sk07', rbumper: 'rb05', taillight: 'tl08', exhaust: 'ex07', spoiler: 'sp04', alloy: 'al06' };
+  b.engine = enginePreset('v8');
   b.paint = {
     mode: 'panels',
     all: { color: '#9ACD32', finish: 'gloss' },
@@ -78,6 +81,10 @@ export class Garage {
       // v3: builds made before there was more than one car are all the hatch's
       if (b.v < 3) { b.car = 'hatch'; b.v = 3; migrated = true; }
       if (!CAR_IDS.includes(b.car)) { b.car = 'hatch'; migrated = true; }
+      // v4: the engine's sound is its own settings, no longer the exhaust tip's
+      if (b.v < 4 || !b.engine) { b.engine = enginePreset(carSpec(b.car).stock.engine); b.v = 4; migrated = true; }
+      // v4.2: swappable lamps; every older build keeps its car's factory lamps
+      if (!b.parts.headlight || !b.parts.taillight) { b.parts = { headlight: 'hl00', taillight: 'tl00', ...b.parts }; migrated = true; }
     }
     try { this.curByCar = JSON.parse(localStorage.getItem(CUR_BY_CAR) || '{}') || {}; } catch (e) { this.curByCar = {}; }
     if (!this.builds.length) {

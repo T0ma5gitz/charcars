@@ -111,14 +111,11 @@ def build_details(root, parts):
     bvh = D.bvh_of([parts['body']])
     for side, sx in (('l', -1), ('r', 1)):
         S = side.upper()
-        D.headlight(parts['holes']['headlight_' + side], sx).to_obj('Headlight_' + S, parent=root)
-        D.taillight(parts['holes']['taillight_' + side], sx).to_obj('Taillight_' + S, parent=root)
         hd = hinges['door_' + side]
         D.mirror(sx).to_obj('Mirror_' + S, parent=hd)
         D.door_handle(sx, bvh).to_obj('Handle_' + S, parent=hd)
         D.door_card(sx).to_obj('DoorCard_' + S, parent=hd)
-    gb = parts['holes']['grille']
-    D.recess(gb, 0.09, 'trim_black', 'mesh_dark').to_obj('GrilleCavity', parent=root)
+    build_lamps(root, parts, stock=False)
     D.wipers().to_obj('Wipers', parent=root)
     D.interior().to_obj('Interior', parent=root)
     D.engine_bay().to_obj('EngineBay', parent=root)
@@ -136,7 +133,7 @@ def build_details_kit(root, parts):
     import cc_kit as KT
     k = C.KIT
     hinges = parts['hinges']
-    build_lamps(root, parts)
+    build_lamps(root, parts, stock=False)
     bvh = D.bvh_of([parts['body']] + [parts[d] for d in ('door_l', 'door_r', 'rdoor_l', 'rdoor_r') if d in parts])
     for side, sx in (('l', -1), ('r', 1)):
         S = side.upper()
@@ -161,19 +158,78 @@ def build_details_kit(root, parts):
     D.plate_mesh(mat='plate_front').to_obj('Plate_F', parent=pf, local=True)
 
 
-def build_lamps(root, parts):
+def stock_lamp(parts, kind, side):
+    """The car's own factory lamp (variant hl00 / tl00) for one side, as an MB."""
     import cc_kit as KT
     lamps = getattr(C, 'LAMPS', None)
+    sx = -1 if side == 'l' else 1
+    hole = parts['holes'][kind + '_' + side]
+    if lamps:
+        return (KT.headlight if kind == 'headlight' else KT.taillight)(hole, sx, lamps[0 if kind == 'headlight' else 1])
+    return (D.headlight if kind == 'headlight' else D.taillight)(hole, sx)
+
+
+def build_lamps(root, parts, stock=True):
+    """Grille cavity, and where the lamps' real lights go (LampPos_* empties at each lens centre).
+    stock=True also builds the factory lamps as fixed objects (body preview stage only: in a full build
+    the lamps are the headlight / taillight slots)."""
     for side in ('l', 'r'):
-        sx = -1 if side == 'l' else 1
-        hb, tb = parts['holes']['headlight_' + side], parts['holes']['taillight_' + side]
-        if lamps:
-            KT.headlight(hb, sx, lamps[0]).to_obj('Headlight_' + side.upper(), parent=root)
-            KT.taillight(tb, sx, lamps[1]).to_obj('Taillight_' + side.upper(), parent=root)
-        else:
-            D.headlight(hb, sx).to_obj('Headlight_' + side.upper(), parent=root)
-            D.taillight(tb, sx).to_obj('Taillight_' + side.upper(), parent=root)
+        for kind, tag in (('headlight', 'Head'), ('taillight', 'Tail')):
+            bm = parts['holes'][kind + '_' + side]
+            c = sum((v.co for v in bm.verts), Vector()) / len(bm.verts)
+            L.empty('LampPos_%s_%s' % (tag, side.upper()), c, root)
+            if stock:
+                stock_lamp(parts, kind, side).to_obj('%slight_%s' % (tag, side.upper()), parent=root)
     D.recess(parts['holes']['grille'], 0.09, 'trim_black', 'mesh_dark').to_obj('GrilleCavity', parent=root)
+
+
+def build_lamp_slots(slot, root, parts):
+    """Headlight and taillight slots: ten designs each (cc_lamps), both sides in one variant.
+    The variant object is the right-hand lamp; the left-hand lamp is its child Lamp_L__<code>."""
+    import cc_lamps as LP
+    FH = LP.LampFrame(parts['holes']['headlight_r'])
+    FT = LP.LampFrame(parts['holes']['taillight_r'])
+    for kind, codes, labels, F in (('headlight', LP.HL_CODES, LP.HL_LABELS, FH),
+                                   ('taillight', LP.TL_CODES, LP.TL_LABELS, FT)):
+        e = slot(kind, root)
+        for code in codes:
+            name = kind + '__' + code
+            pods = None
+            if code in ('hl00', 'tl00'):
+                ob = stock_lamp(parts, kind, 'r').to_obj(name, parent=e)
+                stock_lamp(parts, kind, 'l').to_obj('Lamp_L__' + code, parent=ob)
+            else:
+                if code == 'hl06':
+                    # as deep a pod as the engine bay leaves room for
+                    eng = bvh_world([bpy.data.objects['EngineBay']])
+                    for D in (0.1, 0.09, 0.08, 0.07, 0.06, 0.05):
+                        right, pod, hinge, ang = LP.popup(F, D)
+                        from cc_sculpt import bvh_mb
+                        pb = bvh_mb(pod)
+                        pl = bvh_mb(pod.mirrored_x())
+                        if not pb.overlap(eng) and not pl.overlap(eng):
+                            break
+                    pods = (pod, hinge, ang)
+                else:
+                    right = (LP.head_design if kind == 'headlight' else LP.tail_design)(F, code)
+                ob = right.to_obj(name, parent=e, recalc=False)
+                right.mirrored_x().to_obj('Lamp_L__' + code, parent=ob, recalc=False)
+            ob['label'] = labels[code]
+            if pods:
+                pod, hinge, ang = pods
+                for side, sx in (('R', 1), ('L', -1)):
+                    M3 = Matrix.Diagonal((sx, 1, 1))
+                    n, up = M3 @ F.n, M3 @ F.up
+                    ax = n.cross(up).normalized()
+                    rot = Matrix((ax, n, ax.cross(n))).transposed().to_4x4()
+                    he = bpy.data.objects.new('PopUp_' + side, None)
+                    he.empty_display_size = 0.05
+                    bpy.context.scene.collection.objects.link(he)
+                    he.parent = ob
+                    he.matrix_basis = Matrix.Translation(M3 @ hinge) @ rot
+                    he['open'] = ang
+                    bpy.context.view_layer.update()
+                    (pod if sx > 0 else pod.mirrored_x()).to_obj('PopPod_' + side, parent=he, recalc=False)
 
 
 def build_wheels(root):
@@ -312,6 +368,7 @@ def build_variants(root, parts):
     for code in PM['sp'].SP_CODES:
         mb, label = PM['sp'].make_spoiler(ctx, code)
         add_variant(e, 'spoiler__' + code, None, mb, label)
+    build_lamp_slots(slot, root, parts)
     e = slot('exhaust', root)
     for code in VR.EX_CODES:
         mb, flames, label = VR.make_exhaust(ctx, code)
@@ -385,12 +442,42 @@ def check_fitment(parts, slots, fit):
         obs = mesh_children(v)
         record('bonnet closed: %s vs body+glass' % v.name, ov(bvh_world(obs), body) + ov(bvh_world(obs), glass))
     # lamps vs front/rear parts
-    heads = bvh_world([bpy.data.objects['Headlight_L'], bpy.data.objects['Headlight_R']])
-    tails = bvh_world([bpy.data.objects['Taillight_L'], bpy.data.objects['Taillight_R']])
-    for v in var_list('fbumper') + var_list('grille') + var_list('bonnet'):
-        record('headlights vs %s' % v.name, ov(bvh_world(mesh_children(v)), heads))
-    for v in var_list('rbumper') + var_list('exhaust'):
-        record('taillights vs %s' % v.name, ov(bvh_world(mesh_children(v)), tails))
+    # every lamp design against every part around it
+    heads = {v.name: bvh_world(mesh_children(v)) for v in var_list('headlight')}
+    tails = {v.name: bvh_world(mesh_children(v)) for v in var_list('taillight')}
+    for v in var_list('fbumper') + var_list('grille') + var_list('bonnet') + var_list('splitter'):
+        t = bvh_world(mesh_children(v))
+        bad = [n for n, b in heads.items() if ov(t, b)]
+        record('headlights vs %s' % v.name, len(bad), ', '.join(bad))
+    for v in var_list('rbumper') + var_list('exhaust') + var_list('spoiler'):
+        t = bvh_world(mesh_children(v))
+        bad = [n for n, b in tails.items() if ov(t, b)]
+        record('taillights vs %s' % v.name, len(bad), ', '.join(bad))
+    boot = mesh_children(hinges['boot'])
+    boot = [o for o in boot if not any(o.name.startswith(s + '__') or o.name.startswith(s + '__')
+                                       for s in ('spoiler',)) and '__' not in o.name and not o.name.endswith('_x')]
+    for label, M in (('closed', None), ('open', hinge_matrix(hinges['boot'], *OPEN['boot']))):
+        t = bvh_world(boot, M)
+        bad = [n for n, b in tails.items() if ov(t, b)]
+        record('taillights vs boot %s' % label, len(bad), ', '.join(bad))
+    # pop-up pods: raised against the body, glass and every front part; lowered against the engine bay
+    pods = [o for o in bpy.data.objects if o.name.startswith('PopPod_')]
+    if pods:
+        up = []
+        for p in pods:
+            he = p.parent
+            mw = he.matrix_world
+            up.append(bvh_world([p], mw @ Matrix.Rotation(he['open'], 4, 'X') @ mw.inverted()))
+        down = bvh_world(pods)
+        record('pop-ups raised vs body + glass', sum(ov(u, body) + ov(u, glass) for u in up))
+        record('pop-ups lowered vs engine bay', ov(down, engine))
+        for v in var_list('fbumper') + var_list('grille') + var_list('bonnet') + var_list('splitter'):
+            t = bvh_world(mesh_children(v))
+            record('pop-ups raised vs %s' % v.name, sum(ov(u, t) for u in up))
+        M = hinge_matrix(hinges['bonnet'], *OPEN['bonnet'])
+        for v in var_list('bonnet'):
+            t = bvh_world(mesh_children(v), M)
+            record('pop-ups raised vs %s open' % v.name, sum(ov(u, t) for u in up))
     # tyres at each corner (with the arch kit's track offset) vs body and every outer part
     tyre = bpy.data.objects['Tyre']
     for v in var_list('arches'):

@@ -36,7 +36,7 @@ export default async function (p, out) {
   // taillights follow the headlights until set on their own
   await p.tap('#phPanel .ph-toggles .ph-toggle:nth-child(1)'); await p.waitForTimeout(700);
   const lamps = await p.evaluate(() => { const c = window.__charcars.car; return { head: c.lampLights.head.map((l) => l.intensity), tail: c.lampLights.tail.map((l) => l.intensity), on: [...document.querySelectorAll('.ph-toggle.on')].length }; });
-  ok(lamps.head.length === 2 && lamps.head.every((x) => x > 0) && lamps.tail.every((x) => x > 0) && lamps.on === 2, `headlights and taillights switch on: ${JSON.stringify(lamps)}`);
+  ok(lamps.head.length === 2 && lamps.head.every((x) => x > 0) && lamps.tail.every((x) => x > 0) && lamps.on === 3, `headlights (and the signature) and taillights switch on: ${JSON.stringify(lamps)}`);
   await shot('13b-fuji-night-lamps');
   await p.evaluate(() => { const C = window.__charcars; C.build.fx.lights = false; C.build.fx.tail = false; C.car.setLights(false, false); });
   // capture with effects

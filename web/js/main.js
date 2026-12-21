@@ -5,7 +5,7 @@ import { Car, SLOTS } from './car.js';
 import { PANELS, PANEL_KEYS, FINISHES, PAINT_SWATCHES, panelsFor } from './materials.js';
 import { CARS, carSpec, mapPreset } from './cars.js';
 import { DecalManager, hitToLocal, SHAPES, DECAL_FONTS } from './decals.js';
-import { EngineAudio } from './audio.js';
+import { EngineAudio, ENGINE_PRESETS, CYLS, enginePreset } from './audio.js';
 import { Sound } from './sound.js';
 import { Backdrops, LIGHT_DEFAULT, LIGHT_COLOURS, timeLabel, SCENES } from './scenes.js';
 import { Garage, uid } from './garage.js';
@@ -87,6 +87,8 @@ const PRESETS = {
   alloy: [[2.7, 0.33, -2.25], [0.8, 0.32, -1.29]],
   cabin: [[2.4, 1.3, -0.3], [0.2, 0.8, 0.15]],
   plate_front: [[0.6, 0.5, -3.8], [0, 0.42, -2.0]],
+  headlight: [[1.75, 0.95, -3.95], [0.42, 0.66, -1.9]],
+  taillight: [[1.95, 1.12, 3.85], [0.5, 0.84, 1.8]],
   plate_rear: [[0.6, 0.85, 3.8], [0, 0.75, 1.95]],
   under: [[2.3, -0.85, 2.3], [0, 0.25, 0]],
   side: [[6.4, 1.0, -0.2], [0, 0.55, 0]],
@@ -307,7 +309,7 @@ function setupFlames() {
     obj.add(m); flameObjs.push(m);
     avg.add(obj.getWorldPosition(new THREE.Vector3()));
   }
-  if (list.length) { avg.divideScalar(list.length); car.root.add(popLight); popLight.position.copy(car.root.worldToLocal(avg)); popLight.position.z += 0.25; }
+  if (list.length) { avg.divideScalar(list.length); car.body.add(popLight); popLight.position.copy(car.body.worldToLocal(avg)); popLight.position.z += 0.25; }
 }
 
 audio.onPop = (big, ms) => {
@@ -346,13 +348,14 @@ function applyBuild(full = true) {
   car.setPlate('front', build.plates.front);
   car.setPlate('rear', build.plates.rear);
   car.setLights(!!build.fx.lights, build.fx.tail ?? !!build.fx.lights);
-  audio.setVoice(build.parts.exhaust); audio.turbo = !!build.fx.turbo; audio.pops = !!build.fx.pops;
+  car.setSignature(build.fx.sig !== false);
+  audio.setEngine(build.engine); audio.turbo = !!build.fx.turbo; audio.pops = !!build.fx.pops;
   sfx.setScene(build.scene);
   if (full) {
     decals.clear();
     tween = null;
     for (const d of build.decals) { if (d.seed) { snapDecal(d); delete d.seed; } decals.set(d); }
-    if (backdrops.id !== build.scene) backdrops.set(build.scene);
+    if (backdrops.id !== build.scene) backdrops.set(build.scene, coverScene ? 0 : SCENE_FADE);
     updatePill();
   }
   setupFlames();
@@ -423,6 +426,7 @@ const INTENSITY = {
   bonnet: [1, 3, 6, 4, 6, 8, 7, 7, 5, 10], arches: [1, 3, 8, 6, 7, 9, 4, 9, 5, 10], skirts: [1, 3, 4, 5, 5, 6, 4, 6, 10, 7],
   rbumper: [1, 3, 6, 5, 7, 3, 9, 2, 10, 7], exhaust: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],   // exhaust matches the voices
   spoiler: [1, 3, 4, 6, 8, 9, 9, 6, 10, 5],
+  headlight: [1, 3, 6, 8, 5, 7, 4, 7, 2, 9], taillight: [1, 6, 3, 7, 5, 8, 9, 6, 2, 10],
   alloy: [1, 2, 3, 4, 6, 5, 8, 6, 7, 7],
 };
 
@@ -502,7 +506,8 @@ function panelParts(P) {
 }
 
 function afterPartChange(slot) {
-  if (slot === 'exhaust') { setupFlames(); audio.setVoice(build.parts.exhaust); }
+  if (slot === 'exhaust') setupFlames();
+  if (slot === 'headlight') car.wink();
   if (PANEL_KEYS.includes(slot)) decals.rebuildPanel(slot);
   if (slot === 'arches') requestRender();
 }
@@ -653,24 +658,31 @@ function panelSound(P) {
   revBtn.addEventListener('pointerup', release); revBtn.addEventListener('pointercancel', release); revBtn.addEventListener('pointerleave', release);
   P.append(h('div', { class: 'row' }, revBtn));
 
-  // every exhaust tip has its own voice: pick one here to fit it and hear it
-  const opts = car.labels.exhaust || [];
-  const cur = build.parts.exhaust;
-  const ci = opts.findIndex((o) => o.code === cur);
-  P.append(secLabel('EXHAUST NOTE', `${String(ci + 1).padStart(2, '0')} / ${opts.length}`));
-  const row = h('div', { class: 'hscroll', 'data-key': 'exnote', 'data-reveal': '' });
-  opts.forEach((o, i) => {
-    row.append(h('button', {
-      class: 'opt' + (o.code === cur ? ' on' : ''),
-      onclick: () => {
-        if (build.parts.exhaust !== o.code) { build.parts.exhaust = o.code; car.select('exhaust', o.code); afterPartChange('exhaust'); commit(false); }
-        audio.onPreviewEnd = () => { if (tab === 'sound') renderPanel(); };
-        audio.preview().then(() => { if (tab === 'sound') renderPanel(); });
-        renderPanel();
-      },
-    }, h('div', { class: 'no' }, h('span', {}, String(i + 1).padStart(2, '0')), h('span', {}, o.code.toUpperCase())), h('div', { class: 'nm' }, o.label), meter(INTENSITY.exhaust[i]), h('div', { class: 'meter-cap' }, h('span', {}, 'SUBTLE'), h('span', {}, 'WILD'))));
-  });
+  // the engine's character: presets to start from, then a deck of faders to dial it in
+  const E = build.engine;
+  const pre = ENGINE_PRESETS.find((p) => p.id === E.preset);
+  const engLab = secLabel('ENGINE CHARACTER', pre ? pre.name.toUpperCase() : 'CUSTOM'); engLab.querySelector('b').id = 'engPreset';
+  P.append(engLab);
+  const row = h('div', { class: 'hscroll', 'data-key': 'engpresets', 'data-reveal': '' });
+  for (const p of ENGINE_PRESETS) {
+    row.append(h('button', { class: 'chip' + (p.id === E.preset ? ' on' : ''), onclick: () => {
+      build.engine = enginePreset(p.id); audio.setEngine(build.engine); sfx.click(); commit(false);
+      audio.onPreviewEnd = () => { if (tab === 'sound') renderPanelSoundState(); };
+      audio.preview().then(() => { if (tab === 'sound') renderPanelSoundState(); });
+      renderPanel();
+    } }, p.name));
+  }
   P.append(row);
+  const deck = h('div', { class: 'deck' });
+  for (const f of FADERS) {
+    deck.append(fader(f, E[f.k], (v) => {
+      build.engine[f.k] = v; build.engine.preset = 'custom';
+      audio.setEngine(build.engine);
+      if (f.steps) sfx.key();
+    }, () => { commit(false); const l = document.getElementById('engPreset'); if (l) l.textContent = 'CUSTOM'; document.querySelectorAll('#panel [data-key="engpresets"] .chip.on').forEach((c) => c.classList.remove('on')); },
+    () => { if (!audio.running) audio.start().then(renderPanelSoundState); }));
+  }
+  P.append(deck);
 
   P.append(secLabel('EXTRAS'));
   const tog = (k, on, off) => h('button', { class: 'btn small' + (fx[k] ? ' on' : ''), onclick: () => { fx[k] = !fx[k]; audio.turbo = !!fx.turbo; audio.pops = !!fx.pops; sfx.click(); commit(false); renderPanel(); } }, fx[k] ? on : off);
@@ -688,21 +700,81 @@ function panelSound(P) {
   P.append(h('div', { class: 'row' }, h('label', {}, 'Effects'), h('input', { type: 'range', min: 0, max: 1, step: 0.01, value: audio.mix.sfx, 'aria-label': 'Workshop effects volume', oninput: (e) => audio.setMix('sfx', +e.target.value) })));
 }
 // update the engine button in place (a full rebuild would drop the rev button mid-press)
+// The Sound deck's faders. Readouts are kept to a few characters, like a mixer's LEDs.
+const pct = (v) => String(Math.round(v * 100));
+const FADERS = [
+  { k: 'cyl', label: 'Cyl', steps: CYLS, fmt: (v) => String(v) },
+  { k: 'redline', label: 'Redline', min: 3000, max: 19000, step: 100, fmt: (v) => `${(v / 1000).toFixed(1)}k` },
+  { k: 'idle', label: 'Idle', min: 500, max: 4000, step: 50, fmt: (v) => String(v) },
+  { k: 'response', label: 'Revs', min: 0, max: 1, step: 0.01, fmt: pct },
+  { k: 'bass', label: 'Bass', min: 0, max: 1, step: 0.01, fmt: pct },
+  { k: 'burble', label: 'Burble', min: 0, max: 1, step: 0.01, fmt: pct },
+  { k: 'growl', label: 'Growl', min: 0, max: 1, step: 0.01, fmt: pct },
+  { k: 'rasp', label: 'Rasp', min: 0, max: 1, step: 0.01, fmt: pct },
+  { k: 'bright', label: 'Bright', min: 0, max: 1, step: 0.01, fmt: pct },
+  { k: 'metal', label: 'Metal', min: 0, max: 1, step: 0.01, fmt: pct },
+  { k: 'drive', label: 'Grit', min: 0, max: 1, step: 0.01, fmt: pct },
+];
+// A vertical mixer fader: drag (or tap) anywhere on it; arrow keys step it
+function fader(f, value, onInput, onDone, onTouch) {
+  const fill = h('b', { class: 'f-fill' }), cap = h('i', { class: 'f-cap' });
+  const track = h('div', { class: 'f-track' }, h('span', { class: 'f-ticks' }), fill, cap);
+  const out = h('output', { class: 'f-val' });
+  const el = h('div', { class: 'fader', role: 'slider', tabindex: '0', 'aria-label': f.label, 'data-k': f.k }, out, track, h('span', { class: 'f-lab' }, f.label));
+  const toK = (v) => (f.steps ? Math.max(0, f.steps.indexOf(v)) / (f.steps.length - 1) : (v - f.min) / (f.max - f.min));
+  const fromK = (k) => {
+    if (f.steps) return f.steps[Math.round(k * (f.steps.length - 1))];
+    const v = f.min + k * (f.max - f.min); return Math.round(v / f.step) * f.step;
+  };
+  let cur = value;
+  const show = (v) => {
+    const k = Math.min(1, Math.max(0, toK(v)));
+    cap.style.bottom = `${k * 100}%`; fill.style.height = `${k * 100}%`;
+    out.textContent = f.fmt(v); el.setAttribute('aria-valuetext', f.fmt(v)); el.setAttribute('aria-valuenow', String(v));
+  };
+  const set = (v) => { if (v === cur) return; cur = v; show(v); onInput(v); };
+  const kAt = (y) => { const r = track.getBoundingClientRect(); return Math.min(1, Math.max(0, (r.bottom - y) / r.height)); };
+  let held = false;
+  el.addEventListener('pointerdown', (e) => { e.preventDefault(); held = true; el.setPointerCapture(e.pointerId); el.classList.add('held'); onTouch && onTouch(); set(fromK(kAt(e.clientY))); });
+  el.addEventListener('pointermove', (e) => { if (held) set(fromK(kAt(e.clientY))); });
+  const up = () => { if (!held) return; held = false; el.classList.remove('held'); onDone(cur); };
+  el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+  el.addEventListener('keydown', (e) => {
+    const d = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 }[e.key]; if (!d) return;
+    e.preventDefault();
+    if (f.steps) set(f.steps[Math.min(f.steps.length - 1, Math.max(0, f.steps.indexOf(cur) + d))]);
+    else set(Math.min(f.max, Math.max(f.min, Math.round((cur + d * f.step * (f.max > 10 ? 5 : 5)) / f.step) * f.step)));
+    onDone(cur);
+  });
+  show(value);
+  return el;
+}
 function renderPanelSoundState() {
   const b = document.getElementById('btnEngine');
   if (b) { b.classList.toggle('on', audio.running); b.textContent = audio.running ? 'Engine off' : 'Start engine'; }
 }
 audio.onRpm = (rpm) => {
   const bar = document.getElementById('tachoBar'), out = document.getElementById('tachoOut');
-  if (bar) bar.style.width = `${Math.min(100, rpm / 7500 * 100)}%`;
+  if (bar) bar.style.width = `${Math.min(100, rpm / (audio.V.max * 1.06) * 100)}%`;
   if (out) out.textContent = rpm ? `${Math.round(rpm / 10) * 10} rpm` : 'OFF';
 };
 
+// scene changes cross-fade over the camera's move (photo mode fades a still of the old view)
+const SCENE_FADE = 1.4;
+function photoSceneFade() {
+  const c = renderer.domElement;
+  renderPhoto(clock.elapsedTime);
+  const o = document.createElement('canvas'); o.width = c.width; o.height = c.height; o.className = 'scene-fade';
+  o.getContext('2d').drawImage(c, 0, 0);
+  document.body.append(o);
+  requestAnimationFrame(() => requestAnimationFrame(() => { o.style.transition = `opacity ${SCENE_FADE}s ease-in-out`; o.style.opacity = '0'; }));
+  setTimeout(() => o.remove(), SCENE_FADE * 1000 + 100);
+}
 function panelScene(P) {
   P.append(secLabel('BACKDROP'));
   const g = h('div', { class: 'grid2 prime', 'data-key': 'scenes' });
   for (const s of SCENES.filter((x) => x.ready)) {
-    g.append(h('button', { class: 'scene-card' + (build.scene === s.id ? ' on' : ''), onclick: () => { build.scene = s.id; backdrops.set(s.id); sfx.setScene(s.id); sfx.whoosh(); frame(overviewKey()); commit(false); renderPanel(); requestRender(); } }, h('b', {}, s.name)));
+    g.append(h('button', { class: 'scene-card' + (build.scene === s.id ? ' on' : ''), onclick: () => { build.scene = s.id; backdrops.set(s.id, SCENE_FADE); sfx.setScene(s.id); sfx.whoosh(); frame(overviewKey(), undefined, false, SCENE_FADE); commit(false); renderPanel(); requestRender(); } }, h('b', {}, s.name)));
   }
   P.append(g);
 }
@@ -713,7 +785,7 @@ document.querySelectorAll('#tabs button').forEach((b) => b.addEventListener('cli
   tab = b.dataset.tab;
   sfx.click();
   if (tab !== 'decals') { dragging = null; controls.enabled = true; }
-  const view = { parts: activeSlot, paint: build.paint.mode === 'panels' ? PANEL_VIEW[paintPanel] : overviewKey(), decals: null, cabin: 'cabin', plates: 'plate_rear', sound: 'exhaust', scene: overviewKey() }[tab];
+  const view = { parts: activeSlot, paint: build.paint.mode === 'panels' ? PANEL_VIEW[paintPanel] : overviewKey(), decals: null, cabin: 'cabin', plates: 'plate_rear', sound: overviewKey(), scene: overviewKey() }[tab];
   if (view) frame(view, tab === 'cabin' || tab === 'plates' ? 1 : undefined);
   renderPanel();
 }));
@@ -835,13 +907,16 @@ function renderPhotoPanel() {
     P.append(phSlider('Film grain', 0, 1, 0.01, ph.grain, (v) => `${Math.round(v * 100)}%`, (v) => { ph.grain = v; savePh(); }));
   } else if (t === 'light') {
     P.append(phChips(SCENES.filter((x) => x.ready).map((x) => ({ id: x.id, name: x.name })), build.scene, (v) => {
-      build.scene = v; backdrops.set(v); sfx.setScene(v); sfx.whoosh(); frame(overviewKey()); commit(false);
+      build.scene = v; photoSceneFade(); backdrops.set(v); sfx.setScene(v); sfx.whoosh(); frame(overviewKey(), undefined, false, SCENE_FADE); commit(false);
     }));
-    const lamp = (key, label) => h('button', { class: 'ph-toggle' + ((key === 'tail' ? (build.fx.tail ?? build.fx.lights) : build.fx.lights) ? ' on' : ''), onclick: () => {
-      if (key === 'tail') build.fx.tail = !(build.fx.tail ?? build.fx.lights); else build.fx.lights = !build.fx.lights;
+    const isOn = (key) => key === 'tail' ? (build.fx.tail ?? build.fx.lights) : key === 'sig' ? build.fx.sig !== false : build.fx.lights;
+    const lamp = (key, label) => h('button', { class: 'ph-toggle' + (isOn(key) ? ' on' : ''), 'data-lamp': key, onclick: () => {
+      if (key === 'tail') build.fx.tail = !(build.fx.tail ?? build.fx.lights);
+      else if (key === 'sig') { build.fx.sig = !(build.fx.sig !== false); car.setSignature(build.fx.sig); }
+      else build.fx.lights = !build.fx.lights;
       car.setLights(!!build.fx.lights, build.fx.tail ?? !!build.fx.lights); sfx.lights(); commit(false); renderPhotoPanel(); requestRender();
     } }, h('i'), label);
-    P.append(h('div', { class: 'ph-toggles' }, lamp('head', 'Headlights'), lamp('tail', 'Taillights')));
+    P.append(h('div', { class: 'ph-toggles' }, lamp('head', 'Headlights'), lamp('tail', 'Taillights'), lamp('sig', 'Signature')));
     if (build.scene === 'fuji') {
       const lab = timeLabel(light.time);
       const clock = h('div', { class: 'ph-clock' }, h('b', {}, lab.clock), h('span', {}, lab.name));
@@ -1053,18 +1128,27 @@ window.addEventListener('pagehide', () => { try { garage.save(build); } catch (e
 
 // ------------------------------------------------------------------ loop
 const clock = new THREE.Clock();
+const bodyRoll = { a: 0, v: 0 };
 function loop() {
   requestAnimationFrame(loop);
   const dt = Math.min(clock.getDelta(), 0.05);
   let anim = stepTween(dt);
   if (car.root) {
     if (car.update(dt)) anim = true;
-    if (audio.running) {
-      const t = performance.now() / 1000, fire = audio.rpm / 30;
-      car.root.position.y = Math.sin(t * fire * 0.5) * 0.0007 * (1 + audio.rpm / 4000);
-      car.root.rotation.z = Math.sin(t * 9.1) * 0.0012 * (audio.rpm / 7000);
+    // engine torque twists the body on its springs as the revs climb (a damped spring, so it
+    // rocks back when the throttle closes), with a fine shake from the firing; the wheels stay put
+    const V = audio.V, load = audio.running ? Math.min(1, Math.max(0, (audio.rpm - V.idle) / (V.max - V.idle))) : 0;
+    const R = bodyRoll;
+    R.v += ((-0.016 * load ** 0.8 - R.a) * 70 - R.v * 8.5) * dt; R.a += R.v * dt;
+    if (audio.running || Math.abs(R.a) > 1e-5 || Math.abs(R.v) > 1e-4) {
+      if (!switching) {
+        const t = performance.now() / 1000, fire = audio.rpm / 60 * V.cyl / 2;
+        const shake = audio.running ? (audio.cranking ? 0.0014 : 0.0005 + 0.0007 * load) * (V.cyl <= 2 ? 2.2 : V.cyl >= 8 ? 0.7 : 1) : 0;
+        const lope = audio.running && !audio.cranking ? Math.sin(t * Math.PI * (0.9 + V.lump * 1.4)) * 0.0012 * V.lump * (1 - load) : 0;
+        car.setBodyAttitude(0, R.a + Math.sin(t * 9.1) * shake + lope, Math.sin(t * Math.min(fire, 60) * 2.1) * shake * 0.4);
+      }
       anim = true;
-    } else if (!switching && car.root.position.y !== 0) { car.root.position.y = 0; car.root.rotation.z = 0; anim = true; }
+    } else if (!switching && (car.body.position.y !== 0 || car.body.rotation.z !== 0)) { car.setBodyAttitude(0, 0, 0); anim = true; }
     if (flameUntil) {
       if (performance.now() > flameUntil) { flameUntil = 0; flameObjs.forEach((m) => { m.visible = false; }); popLight.intensity = 0; }
       else flameObjs.forEach((m) => { m.scale.z *= 0.96 + Math.random() * 0.1; });
@@ -1072,6 +1156,7 @@ function loop() {
     }
   }
   if (controls.update()) anim = true;
+  if (backdrops.fade) anim = true;
   const photo = document.body.classList.contains('photo');
   if (photo) {
     // tilt: roll the camera about its view axis (OrbitControls re-levels it every update)
@@ -1082,7 +1167,7 @@ function loop() {
     // keep the near plane as far out as the view allows: much finer depth precision on phone GPUs
     const nn = THREE.MathUtils.clamp(camera.position.distanceTo(controls.target) * 0.04, 0.03, 0.3);
     if (Math.abs(nn - camera.near) > 0.004) { camera.near = nn; camera.updateProjectionMatrix(); }
-    if (photo) renderPhoto(clock.elapsedTime); else renderer.render(scene, camera);
+    if (photo) renderPhoto(clock.elapsedTime); else if (!backdrops.renderFade(camera)) renderer.render(scene, camera);
     dirty = false;
   }
 }
@@ -1123,34 +1208,41 @@ async function switchCar(id) {
   switching = true;
   document.body.classList.add('swapping');
   saveNow();
-  if (audio.running) { audio.stop(); if (tab === 'sound') renderPanel(); }
+  const wasRunning = audio.running;
   for (const k of Object.keys(car.hinge)) car.setHinge(k, false);
   const old = car;
   const next = loadCar(id).catch((e) => { console.error(e); return null; });
   frame('swap', 1, false, 0.7);
   await sleep(300);
+  // fire it up (the starter turns it over first if it was off), then pull away, the sound panning
+  // off with it
+  await audio.start();
+  audio.hold(0.6); audio.sweep(0.85, 0.05, 1.05);
   sfx.driveOff();
   // pull away: accelerate forwards (-Z) with the nose lifting, wheels rolling
   const D = 14;
   await animate(1.0, (k) => {
     const z = -D * k * k;
     old.root.position.z = z; old.roll(-z);
-    old.root.rotation.x = 0.018 * Math.sin(Math.min(1, k * 2.2) * Math.PI) ;
+    old.setBodyAttitude(0.02 * Math.sin(Math.min(1, k * 2.2) * Math.PI), 0, 0);   // squats as it pulls away
     shadow.position.z = z;
   });
+  audio.stop();
+  bodyRoll.a = bodyRoll.v = 0; old.setBodyAttitude(0, 0, 0);
   // (it stays in the scene, out of shot, until the next car is in: the light count never changes,
   // so no shader is rebuilt mid-drive)
   const nc = await next;
-  if (!nc) { old.root.position.z = 0; old.root.rotation.x = 0; shadow.position.z = 0; toast('That car could not load. Check your connection.'); return endSwitch(); }
+  if (!nc) { old.root.position.z = 0; old.setBodyAttitude(0, 0, 0); shadow.position.z = 0; toast('That car could not load. Check your connection.'); return endSwitch(); }
   scene.remove(old.root);
-  old.root.position.z = 0; old.root.rotation.x = 0; old.roll(0);
+  old.root.position.z = 0; old.setBodyAttitude(0, 0, 0); old.roll(0);
   // the next car, on its own build
   car = nc; decals = car.decals;
   if (!panelsFor(car).some((p) => p[0] === paintPanel)) paintPanel = 'body';
   build = garage.openCar(id);
+  build.scene = backdrops.id;   // the next car arrives where we are
   selDecal = null;
   const DI = 12;   // (clear of the workshop's tool chests)
-  car.root.position.z = DI; car.root.rotation.x = 0;
+  car.root.position.z = DI; car.setBodyAttitude(0, 0, 0);
   scene.add(car.root);
   fitShadow();
   applyBuild(true);
@@ -1160,24 +1252,31 @@ async function switchCar(id) {
   renderPanel();
   try { if (renderer.compileAsync) await renderer.compileAsync(scene, camera); } catch (e) { /* draw compiles */ }
   frame('swap', 1, false, 0.5);
+  // the next car arrives already running, its engine coming in from the left
+  await audio.start({ crank: false });
+  audio.place(-0.85, 0.05); audio.hold(0.4); audio.sweep(0, 1, 1.1);
+  setTimeout(() => audio.hold(0), 650);
   sfx.driveIn();
   // roll in from behind, braking to a stop
   await animate(1.25, (k) => {
     const e = 1 - (1 - k) ** 3, z = DI * (1 - e);
     car.root.position.z = z; car.roll(-z);
-    car.root.rotation.x = -0.012 * Math.sin(Math.max(0, (k - 0.55) / 0.45) * Math.PI);
+    car.setBodyAttitude(-0.016 * Math.sin(Math.max(0, (k - 0.55) / 0.45) * Math.PI), 0, 0);   // nose dips under braking
     shadow.position.z = z;
   });
   // settle: a couple of small, damped bobs on the springs
   sfx.settle();
-  await animate(0.7, (k) => { car.root.rotation.x = 0.006 * Math.sin(k * Math.PI * 2.5) * (1 - k); car.root.position.y = -0.006 * Math.sin(k * Math.PI * 2.5) * (1 - k); });
-  car.root.rotation.x = 0; car.root.position.set(0, 0, 0); shadow.position.z = 0;
+  await animate(0.7, (k) => car.setBodyAttitude(0.007 * Math.sin(k * Math.PI * 2.5) * (1 - k), 0, -0.007 * Math.sin(k * Math.PI * 2.5) * (1 - k)));
+  car.setBodyAttitude(0, 0, 0); car.root.position.set(0, 0, 0); shadow.position.z = 0;
+  // it keeps running if it was running before; otherwise it ticks over a moment, then switches off
+  if (!wasRunning) setTimeout(() => { if (!switching && audio.running) { audio.stop(); renderPanelSoundState(); } }, 1400);
   frame(overviewKey(), 1, false, 1.1);
   toast(`${car.spec.name} · ${car.spec.kind}`);
   endSwitch();
 }
 function endSwitch() {
   switching = false;
+  if (tab === 'sound') renderPanel();
   document.body.classList.remove('swapping');
   updatePill();
   requestRender();
@@ -1230,6 +1329,8 @@ function revealApp() {
   splashDone.then(() => {
     window.__charcars = { get car() { return car; }, garage, get build() { return build; }, frame, get decals() { return decals; }, switchCar, get switching() { return switching; }, CARS, audio, sfx, sheet: sheetCtl, renderer, scene, camera, controls, backdrops, capture, openBuild, applyBuild, PRESETS, photo: { ph, light, renderPhotoPanel, particles, photoFX, enterPhoto, exitPhoto, requestRender } };
     setTimeout(() => { document.body.classList.remove('arrive'); document.documentElement.dataset.ready = '1'; }, 900);
+    // once settled, get the other backdrop ready so the first switch to it fades smoothly
+    setTimeout(() => backdrops.prewarm(camera), 2500);
   });
 }
 boot();

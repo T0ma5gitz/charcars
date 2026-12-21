@@ -411,3 +411,26 @@ body.swapping #sheet{opacity:.55;transition:opacity .3s}
 @keyframes phDockIn{from{opacity:0;transform:translateY(40px)}}
 @keyframes phFade{from{opacity:0}}
 @media (prefers-reduced-motion:reduce){#photoUI .ph-top,#photoUI .ph-dock,#photoUI .ph-tools{animation:none}}
+
+/* photo mode scene change: a still of the old view fading over the new one */
+.scene-fade{position:fixed;inset:0;width:100%;height:100%;z-index:4;pointer-events:none;opacity:1}
+
+/* the Sound deck: a mixer of vertical faders that dial in the engine's character */
+.deck{display:grid;grid-template-columns:repeat(6,1fr);gap:10px 4px;padding:12px 6px 10px;margin:8px 0 4px;border-radius:18px;
+  background:linear-gradient(180deg,#17181c,#111215);border:1px solid var(--line);box-shadow:inset 0 1px 0 rgba(255,255,255,.04),inset 0 -12px 24px rgba(0,0,0,.25)}
+.fader{display:flex;flex-direction:column;align-items:center;gap:6px;touch-action:none;user-select:none;-webkit-user-select:none;cursor:ns-resize;outline:none;min-width:0}
+.fader:focus-visible .f-val{box-shadow:0 0 0 2px var(--acc)}
+.f-val{display:block;width:100%;max-width:52px;padding:3px 0 2px;border-radius:6px;background:#0a0b0d;border:1px solid #24262b;
+  font-family:Unbounded,system-ui;font-weight:600;font-size:10px;line-height:1.2;text-align:center;color:var(--acc);text-shadow:0 0 6px rgba(255,132,43,.55);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden}
+.f-track{position:relative;width:100%;height:118px;margin:4px 0}
+.f-track::before{content:"";position:absolute;left:50%;top:0;bottom:0;width:6px;margin-left:-3px;border-radius:3px;background:#07080a;box-shadow:inset 0 1px 2px rgba(0,0,0,.8),0 1px 0 rgba(255,255,255,.05)}
+.f-ticks{position:absolute;left:50%;top:0;bottom:0;width:30px;margin-left:-15px;
+  background:repeating-linear-gradient(0deg,rgba(255,255,255,.16) 0 1px,transparent 1px 11.7px);
+  -webkit-mask:linear-gradient(90deg,#000 0 7px,transparent 7px 23px,#000 23px);mask:linear-gradient(90deg,#000 0 7px,transparent 7px 23px,#000 23px)}
+.f-fill{position:absolute;left:50%;bottom:0;width:4px;margin-left:-2px;border-radius:2px;background:linear-gradient(0deg,var(--acc-d),var(--acc));box-shadow:0 0 8px rgba(255,132,43,.45)}
+.f-cap{position:absolute;left:50%;width:32px;height:18px;margin-left:-16px;transform:translateY(50%);border-radius:5px;
+  background:linear-gradient(180deg,#5a5d64,#2b2d32 48%,#1d1e22 52%,#3a3c42);border:1px solid #0b0c0e;box-shadow:0 3px 6px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.18);transition:box-shadow .15s}
+.f-cap::after{content:"";position:absolute;left:4px;right:4px;top:50%;height:2px;margin-top:-1px;border-radius:1px;background:var(--acc)}
+.fader.held .f-cap{box-shadow:0 0 0 2px rgba(255,132,43,.35),0 3px 10px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.18)}
+.f-lab{font-size:9px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--mut);white-space:nowrap}
+.fader.held .f-lab{color:var(--tx)}

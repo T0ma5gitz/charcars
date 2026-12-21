@@ -8,7 +8,7 @@ export const CARS = [
     open: { door_l: -62, door_r: 62, bonnet: 52, boot: -75 },
     // landmarks for camera framing: nose, front axle, rear axle, tail (z) and roof height
     geo: { nose: -2.045, fAxle: -1.29, rAxle: 1.26, tail: 1.935, roof: 1.434 },
-    stock: { color: '#FF842B', finish: 'metallic', plate: 'CH4 RLY' },
+    stock: { color: '#FF842B', finish: 'metallic', plate: 'CH4 RLY', engine: 'hatch' },
     intensity: {},
   },
   {
@@ -16,7 +16,7 @@ export const CARS = [
     url: 'assets/cars/saloon.glb', thumb: 'assets/cars/saloon.webp',
     open: { door_l: -62, door_r: 62, rdoor_l: -64, rdoor_r: 64, bonnet: 50, boot: -58 },
     geo: { nose: -2.43, fAxle: -1.42, rAxle: 1.30, tail: 2.345, roof: 1.402 },
-    stock: { color: '#ECEAE4', finish: 'gloss', plate: 'R0 NIN' },
+    stock: { color: '#ECEAE4', finish: 'gloss', plate: 'R0 NIN', engine: 'i6' },
     intensity: {
       fbumper: [1, 3, 4, 5, 8, 7, 7, 9, 9, 10], rbumper: [1, 3, 4, 6, 6, 5, 7, 9, 8, 10],
       grille: [1, 2, 3, 4, 2, 4, 3, 5, 6, 6], bonnet: [1, 4, 5, 5, 6, 6, 5, 6, 8, 9],
@@ -28,7 +28,7 @@ export const CARS = [
     url: 'assets/cars/coupe.glb', thumb: 'assets/cars/coupe.webp',
     open: { door_l: -60, door_r: 60, bonnet: 52, boot: -62 },
     geo: { nose: -2.02, fAxle: -1.20, rAxle: 1.10, tail: 1.98, roof: 1.236 },
-    stock: { color: '#C8102E', finish: 'gloss', plate: 'K1T 5UN' },
+    stock: { color: '#C8102E', finish: 'gloss', plate: 'K1T 5UN', engine: 'roadster' },
     intensity: {
       fbumper: [1, 3, 4, 2, 6, 5, 6, 7, 9, 10], rbumper: [1, 3, 2, 6, 4, 6, 8, 6, 9, 10],
       grille: [1, 3, 2, 4, 4, 3, 6, 5, 6, 7], bonnet: [1, 4, 5, 6, 5, 6, 5, 6, 7, 8],

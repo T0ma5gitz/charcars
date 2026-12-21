@@ -1,7 +1,28 @@
-# CharCars v4.1
+# CharCars v4.2
 
-Charlie's true-3D car-customisation garage: three bespoke cars, 100 swappable parts each, paint,
+Charlie's true-3D car-customisation garage: three bespoke cars, 120 swappable parts each, paint,
 decals, sounds, two scenes and a photo mode. It's a Wardstar Games app.
+
+## New in v4.2: lamps, an engine deck and smoother scenes
+- **Swappable headlights and taillights** on all three cars: ten of each, every one with its own
+  light signature (DRL strips, halos, LED outlines, blades). The Photo Mode light tool has a
+  **Signature** switch next to Headlights and Taillights.
+  - Headlights: factory, twin round, quad projector, slit LED, angel eyes, twin eye GT (Skyline-ish
+    twin rounds with a boomerang DRL), **pop-up** (roadster-style: body-coloured pods that wink when
+    you pick them and stand up with the lights), rally yellow, retro square and laser blade.
+  - Taillights: factory, **quad rounds** (the Skyline's round tail lamps), **roadster grid**
+    (segmented, like a Miata's), smoked LED, clear rounds, honeycomb, 3D blades, halo ring, retro
+    chrome and race strips.
+- **Engine deck.** The Sound tab is now a DJ-style deck of faders: cylinders, redline, idle, revs,
+  bass, burble, growl, rasp, brightness, metal and grit, with presets from a lawnmower to an F1 V10,
+  a muscle V8 and a smooth V6. Moving a fader makes the engine your own (CUSTOM). Pops, bangs and
+  turbo flutter stay separate switches.
+- **Exhaust tips are looks only**: the tip no longer changes the sound.
+- **Starter motor**: every engine start (the Sound tab, the car swap) cranks before it catches.
+- **The body rolls with the revs**: blip the throttle and the body twists a touch on its springs
+  while the wheels stay planted.
+- **Scenes cross-fade**: the lighting and scenery dissolve while the camera moves, and swapping
+  cars keeps the scene you are in.
 
 ## New in v4.1: two more cars and a car picker
 - **Ronin (sports saloon).** A nineties Japanese four-door: long bonnet, upright glasshouse with

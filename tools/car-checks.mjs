@@ -66,7 +66,7 @@ export default async function (p, out) {
     window.__charcars.applyBuild(false);
     return { slots: Object.keys(c.labels).length, bad };
   });
-  ok(parts.slots === 10 && !parts.bad.length, `saloon: 10 slots x 10 parts select cleanly ${JSON.stringify(parts.bad)}`);
+  ok(parts.slots === 12 && !parts.bad.length, `saloon: 12 slots x 10 parts select cleanly ${JSON.stringify(parts.bad)}`);
 
   // a second saloon build, then away to the coupe and back: the saloon reopens on it
   await p.tap('#buildName'); await p.waitForTimeout(350);
@@ -91,7 +91,7 @@ export default async function (p, out) {
     window.__charcars.applyBuild(false);
     return bad;
   });
-  ok(!parts2.length, 'coupe: 10 slots x 10 parts select cleanly ' + JSON.stringify(parts2));
+  ok(!parts2.length, 'coupe: 12 slots x 10 parts select cleanly ' + JSON.stringify(parts2));
   // a part on the coupe
   await p.evaluate(() => { const c = window.__charcars; c.build.parts.spoiler = 'sp04'; c.car.select('spoiler', 'sp04'); });
   await p.evaluate(() => window.__charcars.frame('spoiler')); await p.waitForTimeout(1200);
@@ -142,7 +142,7 @@ export default async function (p, out) {
   await p.waitForSelector('.splash-start', { state: 'visible', timeout: 15000 }); await p.waitForTimeout(400);
   await p.tap('.splash-start');
   await waitSwap(p);
-  const mig = await p.evaluate(() => { const c = window.__charcars; return { car: c.car.id, all: c.garage.builds.every((b) => b.car === 'hatch' && b.v === 3), n: c.garage.builds.length }; });
+  const mig = await p.evaluate(() => { const c = window.__charcars; return { car: c.car.id, all: c.garage.builds.every((b) => b.car === 'hatch' && b.v === 4 && b.engine && b.engine.preset === 'hatch'), n: c.garage.builds.length }; });
   ok(mig.car === 'hatch' && mig.all, 'old builds migrate to the hatch: ' + JSON.stringify(mig));
 
   ok(!warns.length, 'no unmapped materials or missing files: ' + warns.slice(0, 5).join(' | '));
