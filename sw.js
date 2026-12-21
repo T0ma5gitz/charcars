@@ -1,9 +1,9 @@
 // CharCars offline cache. Bump CACHE on every release.
 // Install fetches with cache:'reload' so a new version never copies stale files from the HTTP cache.
-const CACHE = 'charcars-v4.3.1';
+const CACHE = 'charcars-v4.4.0';
 const CORE = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
-  'js/main.js', 'js/cars.js', 'js/car.js', 'js/materials.js', 'js/decals.js', 'js/audio.js', 'js/scenes.js', 'js/garage.js', 'js/splash.js', 'js/sheet.js', 'js/sound.js', 'js/photofx.js', 'js/underglow.js', 'js/tops.js',
+  'js/main.js', 'js/cars.js', 'js/car.js', 'js/materials.js', 'js/decals.js', 'js/audio.js', 'js/scenes.js', 'js/garage.js', 'js/splash.js', 'js/sheet.js', 'js/sound.js', 'js/photofx.js', 'js/underglow.js', 'js/tops.js', 'js/sharecard.js',
   'vendor/three/three.module.min.js',
   'vendor/three/addons/controls/OrbitControls.js', 'vendor/three/addons/loaders/GLTFLoader.js',
   'vendor/three/addons/libs/meshopt_decoder.module.js', 'vendor/three/addons/geometries/DecalGeometry.js',
