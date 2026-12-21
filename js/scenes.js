@@ -337,9 +337,11 @@ export class Backdrops {
     this.current = null;
   }
 
-  set(id) {
+  // fade: seconds to cross-fade from the scene on show (renderFade() draws both while it runs)
+  set(id, fade = 0) {
     if (!BUILDERS[id]) id = 'workshop';
     this._pendingId = id;
+    const prev = this.current ? { s: this.current, exposure: this.renderer.toneMappingExposure } : null;
     if (this.current) this.scene.remove(this.current.group);
     let s = this.cache[id];
     if (!s) {
@@ -355,7 +357,78 @@ export class Backdrops {
     this.current = s; this.id = id;
     if (this.light) this.applyLight(this.light, true);
     this.renderer.toneMappingExposure = s.exposure;
+    this.fade = fade && prev && prev.s !== s ? { from: prev, k: 0, last: 0, dur: fade } : null;
     return s;
+  }
+
+  // Build every backdrop and compile the car's and the scenery's shaders under its lights, so the
+  // first switch to it doesn't stall. Run once the app is idle.
+  async prewarm(camera) {
+    const S = this.scene, cur = this.current, r = this.renderer;
+    for (const id of Object.keys(BUILDERS)) {
+      if (id === this.id) continue;
+      let s = this.cache[id];
+      if (!s) {
+        s = BUILDERS[id]();
+        if (s.envScene === 'room') s.env = this.pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+        else s.env = this.pmrem.fromScene(s.envScene, 0.02).texture;
+        this.cache[id] = s;
+      }
+      if (this.current !== cur || this.fade) return;   // a switch started meanwhile
+      const env = S.environment, bg = S.background, fog = S.fog;
+      S.remove(cur.group); S.add(s.group); S.environment = s.env; S.background = s.background; S.fog = s.fog;
+      let p = null;
+      try { p = r.compileAsync ? r.compileAsync(S, camera) : (r.compile(S, camera), null); } catch (e) { /* drawing compiles */ }
+      S.remove(s.group); S.add(cur.group); S.environment = env; S.background = bg; S.fog = fog;
+      if (p) await p.catch(() => {});
+    }
+  }
+
+  // Cross-fade between two backdrops, live: the old scene (with the car lit by its lights) is drawn
+  // into a target, the new one to the screen, and the old one laid over it, fading out. Both follow
+  // the camera, so light and scenery change while the camera moves. Returns false once it is over.
+  renderFade(camera) {
+    const f = this.fade; if (!f) return false;
+    // advance by frame time, at most 1/30 s a frame, so a slow first frame (shaders compiling) never
+    // eats the fade
+    const now = performance.now();
+    if (f.last) f.k += Math.min(now - f.last, 33) / 1000 / f.dur;
+    f.last = now;
+    const k = f.k;
+    if (k >= 1) { this.fade = null; return false; }
+    const r = this.renderer, S = this.scene, cur = this.current, A = f.from.s;
+    const size = r.getDrawingBufferSize(new THREE.Vector2());
+    if (!this._rt) {
+      this._rt = new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType, samples: 4 });
+      this._fq = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
+        uniforms: { tex: { value: null }, a: { value: 1 }, gain: { value: 1 } },
+        vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }',
+        fragmentShader: `uniform sampler2D tex; uniform float a, gain; varying vec2 vUv;
+          void main(){ gl_FragColor = vec4(texture2D(tex, vUv).rgb * gain, a);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+          }`,
+        transparent: true, depthTest: false, depthWrite: false,
+      }));
+      this._fq.frustumCulled = false;
+      this._fs = new THREE.Scene(); this._fs.add(this._fq);
+      this._fc = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    }
+    if (this._rt.width !== size.x || this._rt.height !== size.y) this._rt.setSize(size.x, size.y);
+    const env = S.environment, bg = S.background, fog = S.fog;
+    // the old scene, into the target
+    S.remove(cur.group); S.add(A.group);
+    S.environment = A.env; S.background = A.background; S.fog = A.fog;
+    r.setRenderTarget(this._rt); r.render(S, camera);
+    // the new scene, to the screen
+    S.remove(A.group); S.add(cur.group);
+    S.environment = env; S.background = bg; S.fog = fog;
+    r.setRenderTarget(null); r.render(S, camera);
+    // the old one over it, fading out (each at its own exposure)
+    const u = this._fq.material.uniforms, e = k * k * (3 - 2 * k);
+    u.tex.value = this._rt.texture; u.a.value = 1 - e; u.gain.value = f.from.exposure / (r.toneMappingExposure || 1);
+    const ac = r.autoClear; r.autoClear = false; r.render(this._fs, this._fc); r.autoClear = ac;
+    return true;
   }
 
   // light: { temp, colour, amount, bright } for the workshop, { time } (hours) for Fuji.
