@@ -488,7 +488,7 @@ function renderPanel() {
 const LOCK = '\u{1F512}\uFE0E';
 function panelParts(P) {
   const chips = h('div', { class: 'hscroll', 'data-key': 'slots', 'data-reveal': '' });
-  const list = car.kits.length ? [['kit', 'Body kit'], ...SLOTS] : SLOTS;
+  const list = car.kits.length ? [...SLOTS, ['kit', 'Body kit']] : SLOTS;
   if (activeSlot === 'kit' && !car.kits.length) activeSlot = SLOTS[0][0];
   for (const [slot, name] of list) {
     const locked = car.hidden.has(slot);
