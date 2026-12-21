@@ -3,11 +3,12 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from '../vendor/three/addons/libs/meshopt_decoder.module.js';
 import { makeMaterials, applyFinish, setRimFinish, plateTexture, PANEL_KEYS } from './materials.js';
+import { Tops } from './tops.js';
 
 export const SLOTS = [
   ['fbumper', 'Front bumper'], ['splitter', 'Splitter'], ['grille', 'Grille'], ['headlight', 'Headlights'], ['bonnet', 'Bonnet'],
   ['arches', 'Wings & arches'], ['skirts', 'Side skirts'], ['rbumper', 'Rear bumper'], ['taillight', 'Taillights'], ['exhaust', 'Exhaust tips'],
-  ['spoiler', 'Spoiler'], ['alloy', 'Alloys'],
+  ['spoiler', 'Spoiler'], ['roof', 'Roof'], ['alloy', 'Alloys'],
 ];
 
 // Hinge nodes in the GLB; opening angles come from the car's spec in cars.js (same signs as the
@@ -36,6 +37,11 @@ export class Car {
     this.popups = {};    // headlight code -> [{obj, base, open}] (pop-up pods)
     this.pop = { t: 0, target: 0, wink: false };
     this.lightsOn = false;
+    this.stance = { pitch: 0, lift: 0, frac: 0, camber: 0, size: 18, drop: 0 };
+    this.hidden = new Set();   // slots a body kit stands in for
+    this.kit = null;           // body kit fitted (code), or null for the stock panels
+    this.topDown = false;      // convertible tops: fitted down rather than up
+    this.tops = null;
     this.onChange = () => {};
   }
 
@@ -60,14 +66,27 @@ export class Car {
     this.plateF = root.getObjectByName('Plate_F');
     this.plateFOffset = this.plateF.position.clone();
     this._setupPlates();
-    // every slot starts on its first design (a build then picks its own)
-    for (const [slot, list] of Object.entries(this.labels)) if (list.length && slot !== 'alloy') this.select(slot, list[0].code);
+    // body kits: one piece per hinge (slots kit, kitdoor_l, ... kitboot); the fixed parts they stand
+    // in for are found now, while every name is still unique (the body group added below is 'Body')
+    this.kitHide = {};
+    for (const o of Object.values(this.slots.kit || {})) for (const n of (o.userData.hide || '').split(',').filter(Boolean)) {
+      const f = root.getObjectByName(n);
+      if (f) this.kitHide[n] = f;
+    }
+    this.plateR = root.getObjectByName('Plate_R');
+    this.plateRHome = this.plateR && { parent: this.plateR.parent, pos: this.plateR.position.clone() };
+    // every slot starts on its first design (a build then picks its own); no kit fitted
+    for (const [slot, list] of Object.entries(this.labels)) if (list.length && slot !== 'alloy' && !slot.startsWith('kit')) this.select(slot, list[0].code);
+    this.setKit(null);
     // the body rides on its springs: everything but the wheels goes in a group that can roll and
     // pitch (engine torque, braking), while the wheels stay planted on the ground
     this.body = new THREE.Group(); this.body.name = 'Body';
     for (const c of [...root.children]) if (!/^Wheel_/.test(c.name)) this.body.add(c);
     root.add(this.body);
     root.traverse((o) => { if (o.isMesh) { o.frustumCulled = true; } });
+    this.stanceInfo = root.userData.stance || null;
+    this.tops = new Tops(this);
+    if (this.sel.roof) this.select('roof', this.sel.roof);
     return this;
   }
 
@@ -130,6 +149,11 @@ export class Car {
       obj.traverse((c) => { if (c.name.startsWith('Flame__')) list.push({ obj: c, radius: c.userData.radius || 0.035 }); });
       this.flames[code] = list;
     }
+    for (const [code, obj] of Object.entries(this.slots.kit || {})) {
+      const list = [];
+      obj.traverse((c) => { if (c.name.startsWith('Flame__')) list.push({ obj: c, radius: c.userData.radius || 0.035 }); });
+      this.flames['kit:' + code] = list;
+    }
   }
 
   _setupWheels(root) {
@@ -151,14 +175,24 @@ export class Car {
       const holder = new THREE.Group(); holder.name = 'WheelHolder_' + n;
       // spin: what turns when the car rolls (tyre, disc, alloy); the caliper stays put
       const spin = new THREE.Group(); spin.name = 'WheelSpin_' + n; holder.add(spin);
+      // plus-sizing scales the rim and brakes about the axle (the nodes carry meshopt's own
+      // quantisation scale and offset, so they go in groups that scale instead)
+      const sizeSpin = new THREE.Group(), sizeFixed = new THREE.Group();
+      spin.add(sizeSpin); holder.add(sizeFixed);
+      const parts = {};
       for (const pn of ['Tyre', 'BrakeDisc', 'Caliper']) {
         const src = lib.getObjectByName(pn);
-        const c = src.clone(); (pn === 'Caliper' ? holder : spin).add(c);
+        const c = src.clone(); (pn === 'Caliper' ? sizeFixed : pn === 'Tyre' ? spin : sizeSpin).add(c);
+        parts[pn] = c;
       }
       m.add(holder);
       if (n[1] === 'L') m.scale.x = -1;
-      this.wheelMounts[n] = { mount: m, holder, spin, alloy: null };
+      this.wheelMounts[n] = { mount: m, holder, spin, alloy: null, parts, sizeSpin, sizeFixed };
     }
+    const tyre = lib.getObjectByName('Tyre');
+    tyre.updateMatrix();
+    this.tyreGeo = { 18: tyre.geometry };
+    this.tyreMatrix = tyre.matrix.clone();   // geometry -> wheel space (metres)
   }
 
   _setupPlates() {
@@ -180,9 +214,21 @@ export class Car {
     if (slot === 'alloy') return this.setAlloy(code);
     const parts = this.slots[slot];
     if (!parts || !parts[code]) return;
-    for (const [c, obj] of Object.entries(parts)) obj.visible = c === code;
     this.sel[slot] = code;
+    // a fitted body kit stands in for this slot: remember the choice, show nothing
+    const off = this.hidden.has(slot);
+    for (const [c, obj] of Object.entries(parts)) obj.visible = !off && c === code;
+    if (off) return;
     if (slot === 'headlight') this._popTarget();
+    if (slot === 'roof') {
+      // a convertible top stands in for the greenhouse (Canopy, Glass_Canopy)
+      const hide = (parts[code].userData.hide || '').split(',').filter(Boolean);
+      for (const v of Object.values(parts)) for (const n of (v.userData.hide || '').split(',').filter(Boolean)) {
+        const o = this.root.getObjectByName(n);
+        if (o) o.visible = !hide.includes(n);
+      }
+      if (this.tops) this.tops.fit(code, this.topDown);
+    }
     if (slot === 'fbumper') {
       const pm = parts[code].getObjectByName('PlateMount__' + code);
       if (pm) { pm.add(this.plateF); this.plateF.position.copy(this.plateFOffset); }
@@ -193,15 +239,127 @@ export class Car {
     }
   }
 
+  // Fit a body kit (code) or go back to the stock panels (null). The kit's pieces replace the body
+  // shell, doors, bonnet and boot, and every slot it lists; the player's choices in those slots are
+  // kept, so taking the kit off brings them straight back.
+  get kits() { return this.labels.kit || []; }
+  setKit(code) {
+    const main = code && this.slots.kit && this.slots.kit[code];
+    if (!main) code = null;
+    this.kit = code;
+    for (const [slot, parts] of Object.entries(this.slots)) {
+      if (slot.startsWith('kit')) for (const [c, o] of Object.entries(parts)) o.visible = c === code;
+    }
+    const hide = new Set(main ? main.userData.hide.split(',') : []);
+    for (const [n, o] of Object.entries(this.kitHide)) o.visible = !hide.has(n);
+    this.hidden = new Set(main ? main.userData.slots.split(',') : []);
+    for (const slot of Object.keys(this.slots)) if (!slot.startsWith('kit') && this.sel[slot]) this.select(slot, this.sel[slot]);
+    // plates ride on the kit's own mounts
+    if (main) {
+      const pm = main.getObjectByName('PlateMount__' + code);
+      if (pm) { pm.add(this.plateF); this.plateF.position.copy(this.plateFOffset); }
+      const pr = this.slots.kitboot && this.slots.kitboot[code] && this.slots.kitboot[code].getObjectByName('PlateMountR__' + code);
+      if (pr && this.plateR) { pr.add(this.plateR); this.plateR.position.copy(this.plateRHome.pos); }
+    } else if (this.plateR && this.plateRHome) {
+      this.plateRHome.parent.add(this.plateR); this.plateR.position.copy(this.plateRHome.pos);
+    }
+    // the kit's arches set how far out the wheels sit
+    const arch = this.slots.arches && this.slots.arches[this.sel.arches];
+    this.trackOffset = main ? (main.userData.track || 0) : ((arch && arch.userData.track) || 0);
+    for (const w of Object.values(this.wheelMounts)) w.mount.position.x = w.mount.userData.baseX + Math.sign(w.mount.userData.baseX) * this.trackOffset;
+  }
+  get exhaustKey() { return this.kit ? 'kit:' + this.kit : this.sel.exhaust; }
+
   setAlloy(code) {
     const src = this.alloys[code];
     if (!src) return;
     for (const w of Object.values(this.wheelMounts)) {
-      if (w.alloy) w.spin.remove(w.alloy);
-      w.alloy = src.clone(); w.spin.add(w.alloy);
+      if (w.alloy) w.sizeSpin.remove(w.alloy);
+      w.alloy = src.clone(); w.sizeSpin.add(w.alloy);
     }
     this.sel.alloy = code;
   }
+
+  // ---------------------------------------------------------------- stance
+  // Plus-sizing: the tyre keeps its outside diameter, the alloy (with the brakes behind it) grows
+  // and the sidewall gets thinner. The tyre's inner radius is remapped so its bead meets the rim.
+  _tyreFor(size) {
+    if (this.tyreGeo[size]) return this.tyreGeo[size];
+    const g = this.tyreGeo[18].clone(), pos = g.attributes.position;
+    const M = this.tyreMatrix, Mi = M.clone().invert(), v = new THREE.Vector3();
+    const R0 = 0.3158, RIN = 0.2285, k = size / 18, s = (R0 - RIN * k) / (R0 - RIN);
+    for (let i = 0; i < pos.count; i++) {
+      v.fromBufferAttribute(pos, i).applyMatrix4(M);
+      const r = Math.hypot(v.y, v.z);
+      if (r < 1e-6) continue;
+      const r2 = R0 - (R0 - Math.min(r, R0)) * s;
+      v.y *= r2 / r; v.z *= r2 / r;
+      v.applyMatrix4(Mi); pos.setXYZ(i, v.x, v.y, v.z);
+    }
+    g.computeVertexNormals();
+    return (this.tyreGeo[size] = g);
+  }
+  // how far a wheel cambered by `rad` rises so its lowest point stays on the ground (as cc_stance.py)
+  _camberLift(rad) {
+    const pos = this.tyreGeo[18].attributes.position, v = new THREE.Vector3();
+    let m0 = 1e9, m1 = 1e9;
+    const sn = Math.sin(rad), cs = Math.cos(rad);
+    for (let i = 0; i < pos.count; i++) {
+      v.fromBufferAttribute(pos, i).applyMatrix4(this.tyreMatrix);
+      const x = v.x, y = v.y;
+      m0 = Math.min(m0, y); m1 = Math.min(m1, x * sn + y * cs);
+    }
+    return m0 - m1;
+  }
+  // the deepest drop every fitted part allows at a camber (degrees); Blender measured each part at a
+  // few camber angles (cc_stance.py)
+  dropLimit(camberDeg) {
+    const info = this.stanceInfo;
+    if (!info) return 0;
+    const C = info.cambers;
+    let lim = Infinity;
+    const take = (d) => {
+      if (!Array.isArray(d)) return;
+      let v = d[d.length - 1];
+      for (let i = 0; i < C.length - 1; i++) {
+        if (camberDeg <= C[i + 1]) { const t = (camberDeg - C[i]) / (C[i + 1] - C[i]); v = d[i] + (d[i + 1] - d[i]) * Math.max(0, t); break; }
+      }
+      lim = Math.min(lim, v);
+    };
+    for (const [slot, code] of Object.entries(this.sel)) {
+      if (slot === 'alloy' || this.hidden.has(slot)) continue;
+      const o = this.slots[slot] && this.slots[slot][code];
+      if (o) take(o.userData.drop);
+    }
+    if (this.kit) for (const [slot, parts] of Object.entries(this.slots)) if (slot.startsWith('kit') && parts[this.kit]) take(parts[this.kit].userData.drop);
+    return Math.max(0, Number.isFinite(lim) ? lim : 0);
+  }
+  // s = {height 0..1 (share of the deepest drop the parts allow), rake -1..1 (+ leans forward: the
+  // rear rises), camber 0..1, size (inches)}
+  setStance(s = {}) {
+    const info = this.stanceInfo;
+    const CMAX = info ? info.cambers[info.cambers.length - 1] : 0;
+    const cam = Math.max(0, Math.min(1, s.camber || 0)) * CMAX;
+    const D = this.dropLimit(cam);
+    const hgt = Math.max(0, Math.min(1, s.height || 0)), rk = Math.max(-1, Math.min(1, s.rake || 0));
+    const K = info ? info.rake : 0;
+    let df = hgt * D, dr = hgt * D;
+    if (rk > 0) dr -= rk * K; else df += rk * K;
+    const yf = info ? info.yf : 1.2, yr = info ? info.yr : -1.2;
+    const pitch = (dr - df) / (yf - yr);
+    this.stance = { pitch, lift: -df - yf * pitch, frac: hgt, camber: cam, size: s.size || 18, drop: (df + dr) / 2, max: D };
+    // wheels
+    const rad = THREE.MathUtils.degToRad(cam), lift = cam ? this._camberLift(rad) : 0;
+    const k = this.stance.size / 18, geo = this._tyreFor(this.stance.size);
+    for (const w of Object.values(this.wheelMounts)) {
+      w.holder.rotation.z = rad; w.holder.position.y = lift;
+      w.parts.Tyre.geometry = geo;
+      w.sizeSpin.scale.set(1, k, k); w.sizeFixed.scale.set(1, k, k);
+    }
+    this.setBodyAttitude(0, 0, 0);
+  }
+  // how much of the engine's rocking a lowered car keeps (cc_stance.py allows for a little)
+  get rock() { return 1 - 0.75 * this.stance.frac; }
 
   // Meshes currently visible that carry a given material name
   meshesWith(matName) {
@@ -217,8 +375,11 @@ export class Car {
 
   // The body's attitude on its springs: pitch (nose up +), roll (radians) and lift (metres), about
   // a point on the centre line at roll-centre height
+  // on top of the stance set with setStance
   setBodyAttitude(pitch = 0, roll = 0, lift = 0) {
     const h = 0.36, b = this.body;
+    this.moving = !!(pitch || roll || lift);
+    pitch += this.stance.pitch; lift += this.stance.lift;
     b.rotation.set(pitch, 0, roll);
     b.updateMatrix();
     const p = new THREE.Vector3(0, h, 0), q = p.clone().applyQuaternion(b.quaternion);
@@ -266,6 +427,7 @@ export class Car {
       this._popPose(e);
       moving = true;
     } else if (P.wink) { P.wink = false; this._popTarget(); moving = true; }
+    if (this.tops && this.tops.update(dt)) moving = true;
     return moving;
   }
 
@@ -276,6 +438,12 @@ export class Car {
       const src = (paint.mode === 'all' && k === 'roof' && paint.roof) ? paint.roof : p;
       applyFinish(this.M['paint_' + k], src.color, src.finish);
     }
+    // convertible tops: the hard top matches the roof unless given its own paint; cloth has a colour
+    const roof = paint.mode === 'all' ? (paint.roof || paint.all) : (paint.panels.roof || paint.all);
+    const ht = paint.hardtop && paint.hardtop.match === false ? paint.hardtop : roof;
+    applyFinish(this.M.paint_hardtop, ht.color, ht.finish);
+    this.M.top_fabric.color.set(paint.softtop || '#1b1b1d');
+    if (this.tops) this.tops.sync();
   }
 
   applyWheels(w) {
@@ -295,6 +463,7 @@ export class Car {
     M.interior_trim.color.set(c.trim);
     M.interior_accent.color.set(c.accent);
     M.carpet.color.set(new THREE.Color(c.trim).multiplyScalar(0.7));
+    if (this.tops) this.tops.sync();
   }
 
   setLights(on, tail = on) {

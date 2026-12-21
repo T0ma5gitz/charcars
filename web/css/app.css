@@ -183,7 +183,7 @@ body.photo .ui{opacity:0;pointer-events:none}
 
 /* bottom sheet: fixed to the lower third (height set by js/sheet.js) */
 #sheet{position:fixed;z-index:12;left:0;right:0;bottom:0;background:linear-gradient(to bottom,rgba(22,23,27,.94),rgba(18,19,22,.98));border-top:1px solid var(--line);border-radius:22px 22px 0 0;padding:6px 0 calc(var(--sab) + 4px);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);contain:layout}
-#tabs{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;padding:0 calc(var(--sar) + 8px) 4px calc(var(--sal) + 8px)}
+#tabs{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:2px;padding:0 calc(var(--sar) + 8px) 4px calc(var(--sal) + 8px)}
 #tabs button{min-width:0;height:48px;border-radius:13px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:var(--mut);font-weight:800;font-size:10.5px;letter-spacing:.01em;line-height:1}
 #tabs button svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #tabs button span{max-width:100%;overflow:hidden;text-overflow:clip;white-space:nowrap}
@@ -219,6 +219,7 @@ body.photo .ui{opacity:0;pointer-events:none}
 .sw.custom{background:conic-gradient(red,#ff0,lime,cyan,blue,#f0f,red)}
 .sw.custom input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
 .row{display:flex;align-items:center;gap:10px;margin:8px 0}
+.row.three > .btn{flex:1;padding-left:6px;padding-right:6px}
 .row > label{font-size:12px;font-weight:700;color:var(--mut);min-width:62px}
 .row output{font-variant-numeric:tabular-nums;font-size:12px;font-weight:800;min-width:42px;text-align:right}
 input[type=range]{-webkit-appearance:none;appearance:none;flex:1;height:30px;background:transparent}
@@ -434,3 +435,12 @@ body.swapping #sheet{opacity:.55;transition:opacity .3s}
 .fader.held .f-cap{box-shadow:0 0 0 2px rgba(255,132,43,.35),0 3px 10px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.18)}
 .f-lab{font-size:9px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--mut);white-space:nowrap}
 .fader.held .f-lab{color:var(--tx)}
+/* v4.3: toast with an action (Undo), body kit notes and locked part menus */
+#toast.act{pointer-events:auto;display:flex;align-items:center;gap:12px;padding:6px 6px 6px 16px}
+#toast button{background:var(--acc,#FF842B);color:#111;border:0;border-radius:999px;font:inherit;font-weight:900;padding:6px 14px}
+.chip.locked{opacity:.5}
+.chip.kit{border-color:var(--acc,#FF842B)}
+.kit-note{display:flex;flex-direction:column;gap:6px;margin-top:10px;font-size:12.5px;line-height:1.35;opacity:.85}
+.kit-note b{font-size:13px;opacity:1}
+.kit-note .btn{align-self:flex-start;margin-top:4px}
+.opt.kitopt .nm{font-weight:900}

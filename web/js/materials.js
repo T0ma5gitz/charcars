@@ -131,6 +131,7 @@ export function makeMaterials() {
   const T = tex();
   const M = {};
   for (const k of PANEL_KEYS) M['paint_' + k] = paintMaterial('paint_' + k);
+  M.paint_hardtop = paintMaterial('paint_hardtop');
   Object.assign(M, {
     trim_black: std({ color: 0x0e0f11, roughness: 0.62 }),
     trim_gloss: phys({ color: 0x050506, roughness: 0.12, clearcoat: 1 }),
@@ -152,6 +153,8 @@ export function makeMaterials() {
     lamp_sig: std({ color: 0xe8eef6, emissive: 0xe6f0ff, emissiveIntensity: 2.6 }),
     lamp_sig_red: std({ color: 0x550000, emissive: 0xff1a12, emissiveIntensity: 1.9 }),
     lens_smoke: phys({ color: 0x16181b, roughness: 0.03, transparent: true, opacity: 0.5, depthWrite: false, clearcoat: 1 }),
+    roof_glass: phys({ color: 0x07090b, metalness: 0.2, roughness: 0.06, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 1.4 }),
+    top_fabric: std({ color: 0x18181a, roughness: 0.95, metalness: 0, side: THREE.DoubleSide }),
     lens_yellow: phys({ color: 0xffc21a, roughness: 0.04, transparent: true, opacity: 0.5, depthWrite: false, clearcoat: 1, emissive: 0x2a1c00 }),
     interior_main: std({ color: 0x232427, roughness: 0.85, side: THREE.DoubleSide }),
     interior_trim: std({ color: 0x18191b, roughness: 0.6, side: THREE.DoubleSide }),

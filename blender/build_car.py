@@ -97,6 +97,49 @@ def build_body(root):
     return parts
 
 
+def split_obj(ob, pred, name, parent):
+    """Move the faces of `ob` for which pred(world centre, material name) holds into a new object."""
+    mw = ob.matrix_world
+    me = ob.data
+    mats = [m.name for m in me.materials]
+    keep = [pred(mw @ p.center, mats[p.material_index]) for p in me.polygons]
+    if not any(keep):
+        return None
+    new_me = me.copy()
+    new = bpy.data.objects.new(name, new_me)
+    bpy.context.scene.collection.objects.link(new)
+    for target, sel in ((ob, lambda i: keep[i]), (new, lambda i: not keep[i])):
+        bm = bmesh.new()
+        bm.from_mesh(target.data)
+        bm.faces.ensure_lookup_table()
+        bmesh.ops.delete(bm, geom=[f for f in bm.faces if sel(f.index)], context='FACES')
+        bm.to_mesh(target.data)
+        bm.free()
+    new.parent = ob.parent
+    new.matrix_parent_inverse = ob.matrix_parent_inverse.copy()
+    new.matrix_basis = ob.matrix_basis.copy()
+    if parent is not None and parent is not ob.parent:
+        mwn = new.matrix_world.copy()
+        new.parent = parent
+        new.matrix_world = mwn
+    bpy.context.view_layer.update()
+    return new
+
+
+def split_canopy(root, parts):
+    """Convertible cars: the greenhouse behind the windscreen (roof, rear screen, sails and quarter
+    glass) becomes Canopy / Glass_Canopy, and each door's window and frame DoorWin_L / _R, so a
+    folding top can stand in for them."""
+    zb = lambda y: L.kfs(C.ZBELT, y)
+    above = lambda c: C.BOOT_FRONT - 0.01 < c.y < C.WS_TOP + 0.004 and c.z > zb(c.y) + 0.004
+    parts['canopy'] = split_obj(parts['body'], lambda c, m: above(c), 'Canopy', root)
+    parts['glass_canopy'] = split_obj(parts['glass'], lambda c, m: c.y < C.WS_TOP - 0.01, 'Glass_Canopy', root)
+    for side in ('l', 'r'):
+        d = parts['door_' + side]
+        parts['doorwin_' + side] = split_obj(d, lambda c, m: c.z > zb(c.y) + 0.004, 'DoorWin_' + side.upper(),
+                                             parts['hinges']['door_' + side])
+
+
 def export(path):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     bpy.ops.export_scene.gltf(filepath=path, export_format='GLB', export_apply=True,
@@ -250,9 +293,12 @@ def bm_bvh(bm):
 
 
 def mesh_children(ob):
+    """ob and the meshes under it, leaving out body-kit pieces (which ride on the same hinges but
+    stand in for the stock panels; cc_kits checks them)."""
     out = [ob] if ob.type == 'MESH' else []
     for c in ob.children:
-        out += mesh_children(c)
+        if not c.name.startswith('Slot_kit'):
+            out += mesh_children(c)
     return out
 
 
@@ -369,6 +415,16 @@ def build_variants(root, parts):
         mb, label = PM['sp'].make_spoiler(ctx, code)
         add_variant(e, 'spoiler__' + code, None, mb, label)
     build_lamp_slots(slot, root, parts)
+    import cc_roof as RF
+    roof = RF.Roof([o for o in (parts['body'], parts.get('canopy')) if o is not None])
+    ctx['roof'] = roof
+    e = slot('roof', root)
+    for code in RF.RF_CODES:
+        mb = RF.make_roof(roof, code)
+        ob = add_variant(e, 'roof__' + code, None, mb, RF.RF_LABELS[code])
+    if getattr(C, 'CONVERTIBLE', False):
+        import cc_tops as TP
+        TP.build_tops(e, root, parts, add_variant, RF.RF_LABELS)
     e = slot('exhaust', root)
     for code in VR.EX_CODES:
         mb, flames, label = VR.make_exhaust(ctx, code)
@@ -376,7 +432,10 @@ def build_variants(root, parts):
         for i, (p, r) in enumerate(flames):
             fe = L.empty('Flame__%s_%d' % (code, i), p, ob)
             fe['radius'] = r
-    print('variants built in %.1fs' % (time.time() - t0))
+    import cc_kits as KT
+    t1 = time.time()
+    KT.build_kits(root, parts, slots, add_variant)
+    print('variants built in %.1fs (body kits %.1fs)' % (time.time() - t0, time.time() - t1))
     return slots, fit, ctx
 
 
@@ -396,8 +455,8 @@ def check_fitment(parts, slots, fit):
     def var_list(slot):
         return [c for c in slots[slot].children if '__' in c.name]
 
-    body = bvh_world([parts['body']])
-    glass = bvh_world([parts['glass']])
+    body = bvh_world([parts['body']] + ([parts['canopy']] if parts.get('canopy') else []))
+    glass = bvh_world([parts['glass']] + ([parts['glass_canopy']] if parts.get('glass_canopy') else []))
     dnames = [d for d in ('door_l', 'door_r', 'rdoor_l', 'rdoor_r') if d in hinges]
     door_open = {d: bvh_world(mesh_children(hinges[d]), hinge_matrix(hinges[d], *OPEN[d])) for d in dnames}
     doors_closed = bvh_world(sum((mesh_children(hinges[d]) for d in dnames), []))
@@ -499,6 +558,29 @@ def check_fitment(parts, slots, fit):
     for v in var_list('skirts') + var_list('fbumper') + var_list('rbumper') + var_list('splitter'):
         t = bvh_world(mesh_children(v))
         record('tyres (widest track) vs %s' % v.name, sum(ov(t, tt) for tt in tyres0))
+    # roof parts: against the body and glass, the doors (open and closed), the boot and every spoiler
+    # (closed and open), the wipers and the light bar's neighbours
+    boot_M = hinge_matrix(hinges['boot'], *OPEN['boot'])
+    roof_parts = [v for v in var_list('roof') if not v.get('top')]
+    sp_closed = {v.name: bvh_world(mesh_children(v)) for v in var_list('spoiler')}
+    sp_open = {v.name: bvh_world(mesh_children(v), boot_M) for v in var_list('spoiler')}
+    boot_only = [o for o in mesh_children(hinges['boot']) if '__' not in o.name and not o.name.endswith('_x')]
+    boot_c, boot_o = bvh_world(boot_only), bvh_world(boot_only, boot_M)
+    wipers = bvh_world([bpy.data.objects['Wipers']])
+    for v in roof_parts:
+        t = bvh_world(mesh_children(v))
+        if t is None:
+            continue
+        record('roof: %s vs body + glass + wipers' % v.name, ov(t, body) + ov(t, glass) + ov(t, wipers))
+        record('roof: %s vs doors open + closed' % v.name, sum(ov(t, door_open[d]) for d in dnames) + ov(t, doors_closed))
+        record('roof: %s vs boot closed + open' % v.name, ov(t, boot_c) + ov(t, boot_o))
+        bad = [n for n in sp_closed if ov(t, sp_closed[n]) or ov(t, sp_open[n])]
+        record('roof: %s vs spoilers (boot closed and open)' % v.name, len(bad), ', '.join(bad))
+    import cc_kits as KT
+    KT.check(parts, slots, record, ov, bvh_world, hinges, OPEN, hinge_matrix)
+    if parts.get('canopy'):
+        import cc_tops as TP
+        TP.check(parts, slots, record, ov, bvh_world, mesh_children, door_open, hinges)
     rep['failed'] = [c for c in rep['checks'] if not c['ok']]
     return rep
 
@@ -520,9 +602,17 @@ def main():
         print('exported body preview', OUT_GLB)
         return
     build_details(root, parts)
+    if getattr(C, 'CONVERTIBLE', False):
+        split_canopy(root, parts)
     build_wheels(root)
     slots, fit, ctx = build_variants(root, parts)
     rep = check_fitment(parts, slots, fit)
+    import cc_stance as ST
+    st, st_bad = ST.analyse(root, slots)
+    rep['stance'] = st
+    for k in st_bad:
+        rep['checks'].append({'check': 'stance: %s at stock height' % k, 'overlaps': 1, 'ok': False, 'note': ''})
+    rep['failed'] = [c for c in rep['checks'] if not c['ok']]
     print('counts', rep['counts'])
     print('fitment checks: %d run, %d failed' % (len(rep['checks']), len(rep['failed'])))
     for f in rep['failed']:

@@ -10,7 +10,13 @@
   "spoiler": 10,
   "headlight": 10,
   "taillight": 10,
+  "roof": 8,
   "exhaust": 10,
+  "kit": 3,
+  "kitbonnet": 3,
+  "kitboot": 3,
+  "kitdoor_l": 3,
+  "kitdoor_r": 3,
   "alloys": 10
  },
  "checks": [
@@ -1897,7 +1903,896 @@
    "overlaps": 0,
    "ok": true,
    "note": ""
+  },
+  {
+   "check": "roof: roof__rf01 vs body + glass + wipers",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "roof: roof__rf01 vs doors open + closed",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "roof: roof__rf01 vs boot closed + open",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "roof: roof__rf01 vs spoilers (boot closed and open)",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "roof: roof__rf02 vs body + glass + wipers",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "roof: roof__rf02 vs doors open + closed",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "roof: roof__rf02 vs boot closed + open",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "roof: roof__rf02 vs spoilers (boot closed and open)",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "roof: roof__rf03 vs body + glass + wipers",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "roof: roof__rf03 vs doors open + closed",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "roof: roof__rf03 vs boot closed + open",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "roof: roof__rf03 vs spoilers (boot closed and open)",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "roof: roof__rf04 vs body + glass + wipers",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "roof: roof__rf04 vs doors open + closed",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "roof: roof__rf04 vs boot closed + open",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "roof: roof__rf04 vs spoilers (boot closed and open)",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "roof: roof__rf05 vs body + glass + wipers",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "roof: roof__rf05 vs doors open + closed",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "roof: roof__rf05 vs boot closed + open",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "roof: roof__rf05 vs spoilers (boot closed and open)",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "roof: roof__rf06 vs body + glass + wipers",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "roof: roof__rf06 vs doors open + closed",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "roof: roof__rf06 vs boot closed + open",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "roof: roof__rf06 vs spoilers (boot closed and open)",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "roof: roof__rf07 vs body + glass + wipers",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "roof: roof__rf07 vs doors open + closed",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "roof: roof__rf07 vs boot closed + open",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "roof: roof__rf07 vs spoilers (boot closed and open)",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "kit k1 Super Silhouette: shell vs its doors, bonnet and boot (closed and open)",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "kit k1 Super Silhouette: every piece vs cabin, glass, engine bay, floor and door fittings",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "kit k1 Super Silhouette: tyres (track +0.060) vs every piece",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "kit k2 Shark Speedline: shell vs its doors, bonnet and boot (closed and open)",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "kit k2 Shark Speedline: every piece vs cabin, glass, engine bay, floor and door fittings",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "kit k2 Shark Speedline: tyres (track +0.030) vs every piece",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "kit k3 Gravel Raid: shell vs its doors, bonnet and boot (closed and open)",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "kit k3 Gravel Raid: every piece vs cabin, glass, engine bay, floor and door fittings",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "kit k3 Gravel Raid: tyres (track +0.040) vs every piece",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
   }
  ],
- "failed": []
+ "failed": [],
+ "stance": {
+  "arches__ar00": [
+   0.0609,
+   0.0609,
+   0.0609
+  ],
+  "arches__ar01": [
+   0.0543,
+   0.0609,
+   0.0609
+  ],
+  "arches__ar02": [
+   0.048,
+   0.0465,
+   0.0563
+  ],
+  "arches__ar03": [
+   0.0508,
+   0.0527,
+   0.0609
+  ],
+  "arches__ar04": [
+   0.0473,
+   0.0449,
+   0.0508
+  ],
+  "arches__ar05": [
+   0.0387,
+   0.0336,
+   0.0316
+  ],
+  "arches__ar06": [
+   0.0289,
+   0.0289,
+   0.0289
+  ],
+  "arches__ar07": [
+   0.0477,
+   0.0434,
+   0.0457
+  ],
+  "arches__ar08": [
+   0.0555,
+   0.0609,
+   0.0609
+  ],
+  "arches__ar09": [
+   0.0465,
+   0.0422,
+   0.041
+  ],
+  "fbumper__fb00": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "fbumper__fb01": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "fbumper__fb02": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "fbumper__fb03": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "fbumper__fb04": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "fbumper__fb05": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "fbumper__fb06": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "fbumper__fb07": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "fbumper__fb08": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "fbumper__fb09": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "rbumper__rb00": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "rbumper__rb01": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "rbumper__rb02": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "rbumper__rb03": [
+   0.0406,
+   0.0406,
+   0.0406
+  ],
+  "rbumper__rb04": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "rbumper__rb05": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "rbumper__rb06": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "rbumper__rb07": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "rbumper__rb08": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "rbumper__rb09": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "bonnet__bn00": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "bonnet__bn01": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "bonnet__bn02": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "bonnet__bn03": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "bonnet__bn04": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "bonnet__bn05": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "bonnet__bn06": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "bonnet__bn07": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "bonnet__bn08": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "bonnet__bn09": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "splitter__fs00": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "splitter__fs01": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "splitter__fs02": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "splitter__fs03": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "splitter__fs04": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "splitter__fs05": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "splitter__fs06": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "splitter__fs07": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "splitter__fs08": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "splitter__fs09": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "grille__gr00": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "grille__gr01": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "grille__gr02": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "grille__gr03": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "grille__gr04": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "grille__gr05": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "grille__gr06": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "grille__gr07": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "grille__gr08": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "grille__gr09": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "skirts__sk00": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "skirts__sk01": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "skirts__sk02": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "skirts__sk03": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "skirts__sk04": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "skirts__sk05": [
+   0.0488,
+   0.0488,
+   0.0488
+  ],
+  "skirts__sk06": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "skirts__sk07": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "skirts__sk08": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "skirts__sk09": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "spoiler__sp00": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "spoiler__sp01": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "spoiler__sp02": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "spoiler__sp03": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "spoiler__sp04": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "spoiler__sp05": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "spoiler__sp06": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "spoiler__sp07": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "spoiler__sp08": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "spoiler__sp09": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "headlight__hl00": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "headlight__hl01": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "headlight__hl02": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "headlight__hl03": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "headlight__hl04": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "headlight__hl05": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "headlight__hl06": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "headlight__hl07": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "headlight__hl08": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "headlight__hl09": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "taillight__tl00": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "taillight__tl01": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "taillight__tl02": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "taillight__tl03": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "taillight__tl04": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "taillight__tl05": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "taillight__tl06": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "taillight__tl07": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "taillight__tl08": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "taillight__tl09": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "roof__rf00": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "roof__rf01": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "roof__rf02": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "roof__rf03": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "roof__rf04": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "roof__rf05": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "roof__rf06": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "roof__rf07": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "exhaust__ex00": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "exhaust__ex01": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "exhaust__ex02": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "exhaust__ex03": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "exhaust__ex04": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "exhaust__ex05": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "exhaust__ex06": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "exhaust__ex07": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "exhaust__ex08": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "exhaust__ex09": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "kit__k1": [
+   0.0609,
+   0.0609,
+   0.0609
+  ],
+  "kit__k2": [
+   0.0609,
+   0.0609,
+   0.0609
+  ],
+  "kit__k3": [
+   0.041,
+   0.041,
+   0.041
+  ],
+  "kitbonnet__k1": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "kitbonnet__k2": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "kitbonnet__k3": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "kitboot__k1": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "kitboot__k2": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "kitboot__k3": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "kitdoor_l__k1": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "kitdoor_l__k2": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "kitdoor_l__k3": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "kitdoor_r__k1": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "kitdoor_r__k2": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "kitdoor_r__k3": [
+   0.1,
+   0.1,
+   0.1
+  ]
+ }
 }

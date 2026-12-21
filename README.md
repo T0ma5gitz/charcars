@@ -1,7 +1,34 @@
-# CharCars v4.2
+# CharCars v4.3
 
 Charlie's true-3D car-customisation garage: three bespoke cars, 120 swappable parts each, paint,
 decals, sounds, two scenes and a photo mode. It's a Wardstar Games app.
+
+## New in v4.3: stance, underglow, roofs, convertible tops and body kits
+- **Stance tab** (new): **Drop** lowers the car as far as its fitted parts allow (a slammed car never
+  clips: Blender measured every part against the tyres at three camber angles), **Lean** tips the
+  nose down or up, **Camber** tilts the wheels in at the top, and **wheel size** 16" to 22" grows
+  the alloy and brakes inside the same tyre (thinner sidewalls). "Back to stock" resets it.
+- **Lights tab** (new): the lamp switches, plus **underglow** under the front, sides and rear, each
+  on or off, with a colour and an intensity. It is strongest at night in Photo Mode (Fuji after
+  dark), which also gets an Underglow light switch.
+- **Roof** parts on every car: tilting sunroof, panoramic glass, rally roof scoop, vortex fins,
+  light bar, roof rack and a carbon roof.
+- **Kitsune convertible tops** (Roof menu): a **soft top** and a **targa hard top**. Tap the top to
+  put it down or up. The soft top's windows wind down, then it folds back onto the rear deck. The
+  targa's rear screen tilts up, the roof panel lifts out and stows under it, and the windows come
+  back up. Paint has **Soft top** (cloth colours) and **Hard top** (match the roof, or its own
+  colour and finish) sections.
+- **Body kits** (first chip in Parts): three per car, each a one-piece reshape of the whole car
+  below the windows, with wider arches, a new nose and tail, sills and its own aero.
+  - Rocket: Super Silhouette, Shark Speedline, Gravel Raid.
+  - Ronin: Drift Missile, Autobahn Longtail, Group A Rally.
+  - Kitsune: Time Attack Widebody, Fox Longtail, Safari Roadster.
+
+  A fitted kit replaces the bumpers, bonnet, grille, lamps, arches, skirts, splitter, spoiler and
+  exhaust, so those menus lock. Your picks in them are kept, and they come back when you take the
+  kit off. Every fit or removal offers **Undo**; "Remove body kit" is in the kit menu and on every
+  locked menu.
+- Livery (decals and plates) shares a tab now, so the eight tabs still fit an iPhone.
 
 ## New in v4.2: lamps, an engine deck and smoother scenes
 - **Swappable headlights and taillights** on all three cars: ten of each, every one with its own

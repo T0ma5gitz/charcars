@@ -213,15 +213,22 @@ def cut_arches(bm, regions, liner_mb):
         # liner: angular sweep matching the side boundary
         side = sorted([v for v in bverts if v.co.x * sx > 0.66],
                       key=lambda v: math.atan2(v.co.z - AXLE_Z, v.co.y - yc))
-        build_liner(liner_mb, yc, sx, side)
+        build_liner(liner_mb, yc, sx, side, bm)
 
 
-def build_liner(mb, yc, sx, side_verts):
-    """Arch liner: a band that lines only the arch itself (front-bottom, over the top, to rear-bottom).
+WELL_DEEP = 0.06     # how far the wheel well rises above the arch lip, inboard of it (room to tuck)
+
+
+def build_liner(mb, yc, sx, side_verts, bm=None):
+    """Arch liner: lines only the arch itself (front-bottom, over the top, to rear-bottom).
     Its outer edge follows the body's own arch edge, tucked 6 mm inside it, so it never shows past the
-    wheel arch."""
+    wheel arch. Inboard of a 24 mm lip the well steps up by up to WELL_DEEP (staying 12 mm under the
+    body's skin), the space a lowered, cambered wheel tucks its tyre into."""
     if not side_verts:
         return
+    from mathutils import Vector as V
+    from mathutils.bvhtree import BVHTree
+    bvh = BVHTree.FromBMesh(bm) if bm is not None else None
 
     def ang(co):
         a = math.atan2(co.z - AXLE_Z, co.y - yc)
@@ -237,18 +244,38 @@ def build_liner(mb, yc, sx, side_verts):
                 t = (a - pa) / max(qa - pa, 1e-9)
                 return px + (qx - px) * t
         return pts[-1][1]
+
+    def well_r(a, xo):
+        r = ARCH_R + 0.003 + WELL_DEEP
+        if bvh is None:
+            return r
+        d = V((0, math.cos(a), math.sin(a)))
+        for x in (0.565, (0.565 + xo) / 2, xo):
+            hit = bvh.ray_cast(V((x * sx, yc, AXLE_Z)) + d * 0.2, d, 1.0)
+            if hit[0] is not None:
+                r = min(r, hit[3] + 0.2 - 0.012)
+        return max(r, ARCH_R + 0.003)
     n = 40
     xin = 0.565 * sx
-    outer, inner = [], []
+    outer, mid_lo, mid, inner = [], [], [], []
     for k in range(n + 1):
         a = lerp(a0, a1, k / n)
-        y = yc + math.cos(a) * (ARCH_R + 0.003)
-        z = AXLE_Z + math.sin(a) * (ARCH_R + 0.003)
-        outer.append(mb.add_v(((x_at(a) - 0.006) * sx, y, z)))
-        inner.append(mb.add_v((xin, y, z)))
-    for k in range(n):
-        f = (outer[k], outer[k + 1], inner[k + 1], inner[k])
-        mb.add_f(f if sx > 0 else tuple(reversed(f)), 'arch_liner')
+        # the deep well fades in from the arch's ends, so the bottom edges stay where they were
+        fade = min(1.0, math.sin(max(0.0, min(math.pi, a))) / 0.5)
+        xo = x_at(a) - 0.006
+        xm = xo - 0.010
+        r0 = ARCH_R + 0.003
+        r1 = r0 + (well_r(a, xm) - r0) * fade
+        ca, sa = math.cos(a), math.sin(a)
+        outer.append(mb.add_v((xo * sx, yc + ca * r0, AXLE_Z + sa * r0)))
+        mid_lo.append(mb.add_v((xm * sx, yc + ca * r0, AXLE_Z + sa * r0)))
+        mid.append(mb.add_v((xm * sx, yc + ca * r1, AXLE_Z + sa * r1)))
+        inner.append(mb.add_v((xin, yc + ca * r1, AXLE_Z + sa * r1)))
+    for rows in ((outer, mid_lo), (mid_lo, mid), (mid, inner)):
+        A, Bq = rows
+        for k in range(n):
+            f = (A[k], A[k + 1], Bq[k + 1], Bq[k])
+            mb.add_f(f if sx > 0 else tuple(reversed(f)), 'arch_liner')
     # inner wall (fan) closing the arch from the inboard side
     c = mb.add_v((xin, yc, AXLE_Z - 0.05))
     for k in range(n):

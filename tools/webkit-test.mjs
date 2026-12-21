@@ -132,6 +132,29 @@ try {
     console.log('car', id, Date.now() - t2, 'ms', JSON.stringify(await js('const c=__charcars;return {car:c.car.id, build:c.build.car, pill:document.querySelector("#buildName .pill-label").textContent, hinges:Object.keys(c.car.hinge).length}')));
     await new Promise((r2) => setTimeout(r2, 1800));
     await shot(`wk-05-${id}`);
+    if (id !== 'coupe') continue;
+    // v4.3 on the Kitsune: stance, underglow, a body kit, then the targa and soft top animating
+    const v43 = await jsa(`const done = arguments[arguments.length-1]; (async () => {
+      const c = __charcars, car = c.car, b = c.build, r = {};
+      const wait = (ms) => new Promise(r2 => setTimeout(r2, ms));
+      Object.assign(b.stance, { height: 1, rake: 0.5, camber: 1, size: 20 }); car.setStance(b.stance);
+      Object.assign(b.glow, { on: true, front: true, sides: true, rear: true, color: '#00E5FF', power: 1 }); car.glow.set(b.glow);
+      r.kits = car.kits.length; car.setKit('k1'); b.kit = 'k1'; car.setStance(b.stance);
+      r.kitHidden = [...car.hidden].length; r.body = car.root.getObjectByName('Body').visible;
+      c.frame('overview', 1, true); c.requestRender(); await wait(2500);
+      car.setKit(null); b.kit = null; car.setStance(b.stance);
+      for (const code of ['rf09', 'rf08']) {
+        car.select('roof', code); b.parts.roof = code; car.tops.fit(code, false);
+        car.tops.toggle(); const t0 = performance.now();
+        while (car.tops.t < 1 && performance.now() - t0 < 15000) await wait(100);
+        r[code] = { t: car.tops.t, secs: +((performance.now() - t0) / 1000).toFixed(1) };
+      }
+      c.renderer.localClippingEnabled && (r.clip = true);
+      done(r);
+    })().catch(e => done({ error: String(e) }));`);
+    console.log('v4.3', JSON.stringify(v43));
+    await new Promise((r2) => setTimeout(r2, 1500));
+    await shot('wk-06-coupe-softtop-down');
   }
   const logs = await js('return (window.__errs||[]).slice(0,10)');
   console.log('page errors', JSON.stringify(logs));

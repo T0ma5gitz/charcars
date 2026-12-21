@@ -35,6 +35,7 @@ RW_TOP = -0.60
 BOOT_FRONT = -1.14
 QUARTER = (-0.445, -0.70)
 REAR_DOORS = False
+CONVERTIBLE = True     # the greenhouse is split off so the roof slot can fit folding tops
 
 HINGE_DOOR = (0.80, DOOR_FRONT_Y - 0.012, 0.52)
 HINGE_BONNET = (0.0, BONNET_REAR + 0.012, 0.815)
@@ -137,7 +138,7 @@ KIT = dict(
     wipers=[(0.30, 0.70, -0.20, 0.53), (-0.32, 0.70, -0.80, 0.55)],
     cabin=dict(floor=(-0.66, 0.74, 0.19), seat_y=-0.18, seat_z=0.27, buckets=True, rear_y=None,
                dash=(0.42, 0.73), wheel=(0.36, 0.26, 0.70), gear_y=0.18, bulkhead=(-0.62, 0.80), hoop=True,
-               boot_floor=(-1.86, -1.20, 0.44), rv_mirror=(-0.04, 1.14), gauges=False),
+               boot_floor=(-1.86, -1.20, 0.44), rv_mirror=(-0.04, 1.14), rv_on_screen=True, gauges=False),
     bay=dict(firewall=0.82, radiator=1.78, wing_x=0.62, tower_y=1.20, top=0.70, cyl=4, block=(1.50, 1.00),
              turbos=None, dz=-0.11, rad_z=0.44, airbox=(-0.44, 1.50), battery=(0.44, 0.98)),
     under=dict(silencer_y=-1.645, collector_y=1.0, gearbox_y=0.64, tow_y=1.92, floor_z=0.15,

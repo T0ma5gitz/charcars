@@ -59,14 +59,16 @@ export default async function (p, out) {
   // every part on every car, then each car's own build back
   const parts = await p.evaluate(() => {
     const c = window.__charcars.car, bad = [];
-    for (const [slot, list] of Object.entries(c.labels)) {
+    // body kit pieces are fitted together (kit-checks.mjs); the saloon has 8 roof parts
+    const L = Object.entries(c.labels).filter(([slot]) => !slot.startsWith('kit'));
+    for (const [slot, list] of L) {
       for (const o of list) { c.select(slot, o.code); if (slot !== 'alloy' && !c.slots[slot][o.code].visible) bad.push(slot + ':' + o.code); }
-      if (list.length !== 10) bad.push(slot + ' has ' + list.length);
+      if (list.length !== (slot === 'roof' ? 8 : 10)) bad.push(slot + ' has ' + list.length);
     }
     window.__charcars.applyBuild(false);
-    return { slots: Object.keys(c.labels).length, bad };
+    return { slots: L.length, bad };
   });
-  ok(parts.slots === 12 && !parts.bad.length, `saloon: 12 slots x 10 parts select cleanly ${JSON.stringify(parts.bad)}`);
+  ok(parts.slots === 13 && !parts.bad.length, `saloon: 13 slots (10 parts each, 8 roofs) select cleanly ${JSON.stringify(parts.bad)}`);
 
   // a second saloon build, then away to the coupe and back: the saloon reopens on it
   await p.tap('#buildName'); await p.waitForTimeout(350);
@@ -87,11 +89,11 @@ export default async function (p, out) {
   await p.tap('#tabs button[data-tab="parts"]'); await p.waitForTimeout(300);
   const parts2 = await p.evaluate(() => {
     const c = window.__charcars.car, bad = [];
-    for (const [slot, list] of Object.entries(c.labels)) { for (const o of list) { c.select(slot, o.code); if (slot !== 'alloy' && !c.slots[slot][o.code].visible) bad.push(slot + ':' + o.code); } if (list.length !== 10) bad.push(slot + ' has ' + list.length); }
+    for (const [slot, list] of Object.entries(c.labels)) { if (slot.startsWith('kit')) continue; for (const o of list) { c.select(slot, o.code); if (slot !== 'alloy' && !c.slots[slot][o.code].visible) bad.push(slot + ':' + o.code); } if (list.length !== 10) bad.push(slot + ' has ' + list.length); }
     window.__charcars.applyBuild(false);
     return bad;
   });
-  ok(!parts2.length, 'coupe: 12 slots x 10 parts select cleanly ' + JSON.stringify(parts2));
+  ok(!parts2.length, 'coupe: 13 slots x 10 parts select cleanly ' + JSON.stringify(parts2));
   // a part on the coupe
   await p.evaluate(() => { const c = window.__charcars; c.build.parts.spoiler = 'sp04'; c.car.select('spoiler', 'sp04'); });
   await p.evaluate(() => window.__charcars.frame('spoiler')); await p.waitForTimeout(1200);

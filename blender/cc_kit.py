@@ -210,7 +210,10 @@ def interior(k):
     # rear-view mirror under the header
     my, mz = k['rv_mirror']
     o.extend(mb_box((0, my, mz), (0.24, 0.03, 0.065), 'interior_trim', bevel=0.012))
-    o.extend(mb_cyl((0, my - 0.02, mz + 0.02), (0, my - 0.1, mz + 0.09), 0.008, 'interior_trim', seg=6))
+    if k.get('rv_on_screen'):     # convertibles: the mirror hangs off the windscreen, not the roof
+        o.extend(mb_cyl((0, my - 0.004, mz + 0.02), (0, my + 0.004, mz + 0.058), 0.008, 'interior_trim', seg=6))
+    else:
+        o.extend(mb_cyl((0, my - 0.02, mz + 0.02), (0, my - 0.1, mz + 0.09), 0.008, 'interior_trim', seg=6))
     return o
 
 

@@ -18,7 +18,7 @@ export default async function (p, out) {
     const s = b.querySelector('span'), r = b.getBoundingClientRect();
     return { t: s.textContent, clipped: s.scrollWidth > s.clientWidth + 0.5, w: Math.round(r.width), inView: r.left >= 0 && r.right <= innerWidth };
   }));
-  ok('all 7 tabs fit with whole labels', tabs.length === 7 && tabs.every((t) => !t.clipped && t.inView), tabs.map((t) => `${t.t}:${t.w}`).join(' '));
+  ok('all 8 tabs fit with whole labels', tabs.length === 8 && tabs.every((t) => !t.clipped && t.inView), tabs.map((t) => `${t.t}:${t.w}`).join(' '));
   const tabRow = await p.evaluate(() => { const t = document.getElementById('tabs'); return t.scrollWidth <= t.clientWidth; });
   ok('tab row does not scroll', tabRow);
 
@@ -31,7 +31,7 @@ export default async function (p, out) {
   ok('toolbar-sized resize keeps the sheet still', Math.abs(h1 - h0) < 1, `${h0} -> ${h1}`);
 
   const tops = [];
-  for (const tab of ['parts', 'paint', 'decals', 'cabin', 'plates', 'sound', 'scene']) {
+  for (const tab of ['parts', 'stance', 'paint', 'livery', 'lights', 'cabin', 'sound', 'scene']) {
     await p.click(`#tabs button[data-tab=${tab}]`);
     await p.waitForTimeout(500);
     tops.push(await p.evaluate(() => Math.round(document.getElementById('sheet').getBoundingClientRect().top)));

@@ -14,26 +14,34 @@ export function stockBuild(name = "Charlie's build", carId = 'hatch') {
   return {
     v: 4, car: carId, id: uid(), name, created: Date.now(), updated: Date.now(),
     engine: enginePreset(s.engine),
-    parts: { fbumper: 'fb00', splitter: 'fs00', grille: 'gr00', headlight: 'hl00', bonnet: 'bn00', arches: 'ar00', skirts: 'sk00', rbumper: 'rb00', taillight: 'tl00', exhaust: 'ex00', spoiler: 'sp00', alloy: 'al00' },
+    parts: { fbumper: 'fb00', splitter: 'fs00', grille: 'gr00', headlight: 'hl00', bonnet: 'bn00', arches: 'ar00', skirts: 'sk00', rbumper: 'rb00', taillight: 'tl00', exhaust: 'ex00', spoiler: 'sp00', roof: 'rf00', alloy: 'al00' },
     paint: {
       mode: 'all',
       all: { color: s.color, finish: s.finish },
       roof: null,
       panels: {},
+      softtop: '#1b1b1d',
+      hardtop: { match: true, color: '#111214', finish: 'gloss' },
     },
+    topDown: false,
+    kit: null,   // a body kit replaces the body panels while fitted
     wheels: { color: '#B9BCC1', finish: 'metallic', lip: 'polished', caliper: '#FF842B' },
     cabin: { tint: 0.35, main: '#232427', trim: '#18191b', accent: '#FF842B' },
     plates: { front: s.plate, rear: s.plate },
     decals: [],
     // turbo flutter, pops and flames are extras: off until the player turns them on
     fx: { flames: false, turbo: false, pops: false, lights: false, sig: true },
+    stance: stockStance(),
+    glow: stockGlow(),
     scene: 'workshop',
   };
 }
+export const stockStance = () => ({ height: 0, rake: 0, camber: 0, size: 18 });
+export const stockGlow = () => ({ on: false, front: true, sides: true, rear: true, color: '#FF842B', power: 0.7 });
 
 export function dadsBuild() {
   const b = stockBuild("Dad's terrible spec");
-  b.parts = { fbumper: 'fb04', splitter: 'fs08', grille: 'gr05', headlight: 'hl07', bonnet: 'bn05', arches: 'ar06', skirts: 'sk07', rbumper: 'rb05', taillight: 'tl08', exhaust: 'ex07', spoiler: 'sp04', alloy: 'al06' };
+  b.parts = { fbumper: 'fb04', splitter: 'fs08', grille: 'gr05', headlight: 'hl07', bonnet: 'bn05', arches: 'ar06', skirts: 'sk07', rbumper: 'rb05', taillight: 'tl08', exhaust: 'ex07', spoiler: 'sp04', roof: 'rf06', alloy: 'al06' };
   b.engine = enginePreset('v8');
   b.paint = {
     mode: 'panels',
@@ -65,6 +73,8 @@ export function dadsBuild() {
     { id: uid(), kind: 'text', text: 'TURBO?!', font: 'Snell Roundhand, Brush Script MT, cursive', color: '#FFFFFF', panel: 'boot', p: [0, -0.5, 0.5], n: [0, 0, 1], size: 0.5, rot: 0, seed: true },
   ];
   b.fx = { flames: false, turbo: false, pops: false, lights: true };
+  b.stance = { height: 0.4, rake: -0.8, camber: 1, size: 22 };
+  b.glow = { on: true, front: false, sides: true, rear: true, color: '#39FF14', power: 1 };
   b.scene = 'fuji';
   return b;
 }
@@ -85,6 +95,12 @@ export class Garage {
       if (b.v < 4 || !b.engine) { b.engine = enginePreset(carSpec(b.car).stock.engine); b.v = 4; migrated = true; }
       // v4.2: swappable lamps; every older build keeps its car's factory lamps
       if (!b.parts.headlight || !b.parts.taillight) { b.parts = { headlight: 'hl00', taillight: 'tl00', ...b.parts }; migrated = true; }
+      // v4.3: stance and underglow (a stock car has neither)
+      if (!b.stance) { b.stance = stockStance(); migrated = true; }
+      if (!b.glow) { b.glow = stockGlow(); migrated = true; }
+      // v4.3: roof parts and (Kitsune) convertible tops
+      if (!b.parts.roof) { b.parts.roof = 'rf00'; migrated = true; }
+      if (!b.paint.hardtop) { b.paint.softtop = '#1b1b1d'; b.paint.hardtop = { match: true, color: '#111214', finish: 'gloss' }; b.topDown = false; migrated = true; }
     }
     try { this.curByCar = JSON.parse(localStorage.getItem(CUR_BY_CAR) || '{}') || {}; } catch (e) { this.curByCar = {}; }
     if (!this.builds.length) {

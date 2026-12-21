@@ -51,7 +51,27 @@ cd tools && npm install && npm run car   # all three cars: build + checks + mesh
 CARS=saloon npm run car                  # one car
 ```
 
-Each car must print `fitment checks: 314 run, 0 failed`. Do not ship a GLB from a run with failures.
+Each car must print `fitment checks: N run, 0 failed` (v4.3: hatch 351, saloon 354, coupe 354). Do
+not ship a GLB from a run with failures.
+
+- `cc_stance.py`: after the fitment checks, every variant gets a `drop` extra (how far the body can
+  come down at each of `CAMBERS`) and the root a `stance` extra; the app's Drop slider stops at the
+  lowest of the fitted parts. Variants with a `hide` extra are measured with the fixed parts they
+  leave in place.
+- `cc_roof.py`: roof parts `rf00-07` on every car, sampled from the `paint_roof` surface.
+- `cc_tops.py` (spec `CONVERTIBLE = True`, the Kitsune): `split_canopy` splits the greenhouse into
+  `Canopy`, `Glass_Canopy` and the door glass `DoorWin_L/R`; `rf08` soft top and `rf09` targa. Their
+  motion is data (`SoftTop` extras: pivot, rows, phi, stagger, deck, puff, fold; `TopSeg_*` empties:
+  `path` keyframes [t, y, z, angle] and `rest`; `DoorWin_*`: `win_dir`, `win_dist`, `win_clip`).
+  `web/js/tops.js` plays the same formulas back; the checks sample 41 moments of each.
+- `cc_kits.py`: three body kits per car. One smooth space warp (`Warp`) reshapes the stock shell,
+  doors, bonnet, boot, floor, engine bay and cabin tub plus a chosen part design for every
+  overridden slot, so the pieces still meet; it is zero above the belt and eases to zero at the
+  doors' leading edges (doors swing out past the panel ahead). Pieces: `kit__kN` (with `hide`,
+  `slots`, `track`, `PlateMount__kN`, `Flame__kN_i` and `KitGround_*` children),
+  `kitdoor_l/r__kN`, `kitrdoor_l/r__kN`, `kitbonnet__kN`, `kitboot__kN` (with `PlateMountR__kN`).
+  The kit checks count only contacts the kit itself makes (faces that touched on the stock car are
+  the welds between shell, floor and engine bay).
 
 ## Cars in the app
 - `web/js/cars.js` is the registry: id, name, kind, GLB and card picture, hinge angles (must match
@@ -82,7 +102,11 @@ Each car must print `fitment checks: 314 run, 0 failed`. Do not ship a GLB from 
   extra parts are its children.
 - Slots: `fbumper fb00-09`, `rbumper rb00-09`, `splitter fs00-09`, `grille gr00-09`, `bonnet bn00-09`,
   `skirts sk00-09`, `arches ar00-09` (with a `track` extra that widens the wheels),
-  `spoiler sp00-09`, `exhaust ex00-09`, `headlight hl00-09`, `taillight tl00-09`.
+  `spoiler sp00-09`, `exhaust ex00-09`, `headlight hl00-09`, `taillight tl00-09`, `roof rf00-07`
+  (+ `rf08/rf09` tops on the Kitsune, with `top` and `hide` extras).
+- Body kits: slots `kit`, `kitdoor_l/r`, `kitrdoor_l/r`, `kitbonnet`, `kitboot`, codes `k1-k3`
+  (`car.setKit()`, `build.kit`; `car.hidden` holds the slots a kit overrides). They are not in
+  `SLOTS`; the Parts tab shows them as the "Body kit" chip.
 - Lamps: `LampPos_Head_L/R` and `LampPos_Tail_L/R` mark where the real lights go. The pop-up
   headlight (`hl06`) has hinge empties `PopUp_L/R` whose local X is the hinge axis, with an `open`
   extra (radians); their pods are `PopPod_L/R`. `car.update()` raises them with the headlights

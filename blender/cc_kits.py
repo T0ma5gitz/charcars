@@ -1,0 +1,529 @@
+"""Bespoke body kits: three per car, each a one-piece reshape of the whole car below the belt line.
+
+A kit is built from the car's own panels (body, wheel wells, doors, bonnet, boot) and a set of the
+car's own part designs (bumpers, bonnet, grille, lamps, splitter, skirts, spoiler, exhaust), all
+pushed through one smooth space warp: wide arches that swell out of the doors and quarters, a
+longer, lower or bluffer nose, a stretched or ducktailed tail, dropped sills, a bonnet bulge or
+side scallops. Because every panel goes through the same warp, the pieces still meet edge to edge,
+so the kit reads as one continuous new shell; kit-only parts (canards, diffuser fins, mud flaps, a
+spot-lamp bar) are then fitted to the warped surface.
+
+Above the belt the warp is zero, so the glass, cabin, roof parts and convertible tops are untouched.
+Pieces that open are built per hinge (slots kitdoor_l/_r, kitrdoor_l/_r, kitbonnet, kitboot), so
+doors, bonnet and boot still open. The main piece carries:
+  hide   - fixed objects the kit stands in for (the stock body shell, doors, boot, handles)
+  slots  - part slots it overrides (the app hides them and locks their menus)
+  track  - how far the wheels move out under the arches
+"""
+import math
+import numpy as np
+import bpy
+from mathutils import Vector, Matrix
+from mathutils.bvhtree import BVHTree
+import cc_lib as L
+from cc_lib import MB, mb_box, mb_cyl, kfs
+from cc_spec import C, CAR
+
+OVERRIDES = ['fbumper', 'rbumper', 'bonnet', 'splitter', 'grille', 'skirts', 'arches', 'spoiler', 'headlight',
+             'taillight', 'exhaust']
+PIECE_SLOTS = ['kit', 'kitdoor_l', 'kitdoor_r', 'kitrdoor_l', 'kitrdoor_r', 'kitbonnet', 'kitboot']
+
+# style presets; per-car designs below pick parts and tune them
+WIDE = dict(flare=dict(A=0.085, shape=4.0, rin=0.02, rout=0.20), sill=dict(dx=0.07, dz=0.03),
+            nose=dict(dy=0.10, dam=0.045), tail=dict(dy=0.06, dif=0.02))
+SPEED = dict(flare=dict(A=0.045, shape=2.0, rin=0.0, rout=0.26), sill=dict(dx=0.03, dz=0.015),
+             nose=dict(dy=0.16, drop=0.05, pinch=0.05, dam=0.015), tail=dict(dy=0.12), scallop=dict(d=0.03))
+RALLY = dict(flare=dict(A=0.06, shape=5.0, rin=0.03, rout=0.15), width=0.02,
+             nose=dict(dy=0.05, dam=-0.035), tail=dict(dy=0.03, dif=-0.03), bulge=dict(h=0.025, w=0.22))
+
+
+def _kit(base, **kw):
+    d = {k: dict(v) if isinstance(v, dict) else v for k, v in base.items()}
+    for k, v in kw.items():
+        if isinstance(v, dict) and isinstance(d.get(k), dict):
+            d[k].update(v)
+        else:
+            d[k] = v
+    return d
+
+
+KITS = {
+    'hatch': [
+        dict(code='k1', label='Super Silhouette', track=0.06, addons=['canards', 'diffuser'],
+             parts=dict(fbumper='fb09', rbumper='rb06', bonnet='bn09', grille='gr07', headlight='hl03', taillight='tl09',
+                        spoiler='sp08', splitter='fs07', skirts='sk08', arches='ar00', exhaust='ex07'),
+             warp=_kit(WIDE)),
+        dict(code='k2', label='Shark Speedline', track=0.03, addons=['strakes'],
+             parts=dict(fbumper='fb03', rbumper='rb07', bonnet='bn04', grille='gr04', headlight='hl09', taillight='tl06',
+                        spoiler='sp01', splitter='fs04', skirts='sk06', arches='ar00', exhaust='ex04'),
+             warp=_kit(SPEED)),
+        dict(code='k3', label='Gravel Raid', track=0.04, addons=['flaps', 'spots'],
+             parts=dict(fbumper='fb04', rbumper='rb03', bonnet='bn05', grille='gr09', headlight='hl07', taillight='tl04',
+                        spoiler='sp07', splitter='fs08', skirts='sk05', arches='ar00', exhaust='ex06'),
+             warp=_kit(RALLY)),
+    ],
+    'saloon': [
+        dict(code='k1', label='Drift Missile', track=0.06, addons=['canards', 'diffuser'],
+             parts=dict(fbumper='fb04', rbumper='rb08', bonnet='bn04', grille='gr01', headlight='hl02', taillight='tl01',
+                        spoiler='sp04', splitter='fs06', skirts='sk07', arches='ar00', exhaust='ex03'),
+             warp=_kit(WIDE, tail=dict(dy=0.06, dif=0.02, duck=0.05))),
+        dict(code='k2', label='Autobahn Longtail', track=0.025, addons=['strakes'],
+             parts=dict(fbumper='fb02', rbumper='rb03', bonnet='bn06', grille='gr04', headlight='hl03', taillight='tl03',
+                        spoiler='sp03', splitter='fs05', skirts='sk06', arches='ar00', exhaust='ex04'),
+             warp=_kit(SPEED, tail=dict(dy=0.14, duck=0.04))),
+        dict(code='k3', label='Group A Rally', track=0.04, addons=['flaps', 'spots'],
+             parts=dict(fbumper='fb05', rbumper='rb05', bonnet='bn03', grille='gr05', headlight='hl07', taillight='tl04',
+                        spoiler='sp09', splitter='fs08', skirts='sk05', arches='ar00', exhaust='ex06'),
+             warp=_kit(RALLY)),
+    ],
+    'coupe': [
+        dict(code='k1', label='Time Attack Widebody', track=0.06, addons=['canards', 'diffuser'],
+             parts=dict(fbumper='fb09', rbumper='rb09', bonnet='bn09', grille='gr08', headlight='hl05', taillight='tl09',
+                        spoiler='sp08', splitter='fs09', skirts='sk08', arches='ar00', exhaust='ex02'),
+             warp=_kit(WIDE, tail=dict(dy=0.06, dif=0.02, duck=0.03))),
+        dict(code='k2', label='Fox Longtail', track=0.03, addons=['strakes'],
+             parts=dict(fbumper='fb04', rbumper='rb07', bonnet='bn07', grille='gr06', headlight='hl03', taillight='tl06',
+                        spoiler='sp07', splitter='fs04', skirts='sk06', arches='ar00', exhaust='ex04'),
+             warp=_kit(SPEED, tail=dict(dy=0.15, duck=0.05))),
+        dict(code='k3', label='Safari Roadster', track=0.04, addons=['flaps', 'spots'],
+             parts=dict(fbumper='fb06', rbumper='rb04', bonnet='bn05', grille='gr09', headlight='hl01', taillight='tl04',
+                        spoiler='sp02', splitter='fs08', skirts='sk09', arches='ar00', exhaust='ex06'),
+             warp=_kit(RALLY)),
+    ],
+}
+
+
+# ---------------------------------------------------------------- the warp
+def ss(a, b, x):
+    t = np.clip((x - a) / (b - a), 0.0, 1.0)
+    return t * t * (3 - 2 * t)
+
+
+def kfs_np(keys, x):
+    xs = np.array([k[0] for k in keys]); ys = np.array([k[1] for k in keys])
+    i = np.clip(np.searchsorted(xs, x) - 1, 0, len(xs) - 2)
+    t = np.clip((x - xs[i]) / (xs[i + 1] - xs[i]), 0, 1)
+    t = t * t * (3 - 2 * t)
+    return ys[i] + (ys[i + 1] - ys[i]) * t
+
+
+def door_seam(y):
+    """1 away from the doors' leading edges, easing to 0 over them: a door swings out past the panel
+    ahead of it, so the two must not be pushed out there."""
+    m = np.ones_like(y)
+    for D in [C.DOOR_FRONT_Y] + ([C.RDOOR_FRONT_Y] if getattr(C, 'REAR_DOORS', False) else []):
+        m = m * (1 - ss(D - 0.20, D - 0.07, y) * (1 - ss(D + 0.02, D + 0.13, y)))
+    return m
+
+
+def bump(u):
+    u = np.minimum(np.abs(u), 1.0)
+    return (1 - u * u) ** 2
+
+
+class Warp:
+    """p -> p + D(p) for points in car space (Blender axes: x right, y forward, z up)."""
+
+    def __init__(self, w, track):
+        self.w, self.track = w, track
+        self.yF, self.yR, self.az, self.R = C.WHEELBASE_F, C.WHEELBASE_R, C.AXLE_Z, C.ARCH_R
+        self.nose, self.tail = C.NOSE_Y, C.TAIL_Y
+        self.tx = C.TRACK_X
+        self.bonnet_y = C.WHEELBASE_F - 0.5
+
+    def __call__(self, P):
+        P = np.asarray(P, dtype=np.float64)
+        x, y, z = P[:, 0], P[:, 1], P[:, 2]
+        ax, sx = np.abs(x), np.sign(x)
+        w = self.w
+        zb = kfs_np(C.ZBELT, y)
+        hw = kfs_np(C.W, y)
+        zs = kfs_np(C.ZSILL, y)
+        low = 1 - ss(zb - 0.15, zb - 0.045, z)            # sides below the belt
+        under = 1 - ss(zb - 0.005, zb + 0.07, z)          # everything up to just over the belt
+        xr = ss(self.tx - 0.10, self.tx + 0.08, ax)        # the wheel wells' inner walls stay put
+        dx, dy, dz = np.zeros_like(x), np.zeros_like(x), np.zeros_like(x)
+        out = []
+        if 'flare' in w:
+            f = w['flare']
+            n = f['shape']
+            for ay in (self.yF, self.yR):
+                rho = (np.abs(y - ay) ** n + np.abs(z - self.az) ** n) ** (1 / n)
+                out.append(f['A'] * (1 - ss(self.R + f['rin'], self.R + f['rout'], rho)))
+        if 'sill' in w:
+            s = w['sill']
+            between = ss(self.yR + self.R * 0.4, self.yR + self.R + 0.15, y) * (1 - ss(self.yF - self.R - 0.15, self.yF - self.R * 0.4, y))
+            m = (1 - ss(zs + 0.02, zs + 0.20, z))
+            out.append(s['dx'] * m * np.maximum(between, 0.0) + 0 * x)
+            dz -= s['dz'] * m * between * xr * door_seam(y)
+        if w.get('width'):
+            out.append(w['width'] * np.ones_like(x))
+        if out:
+            p = 6.0
+            o = sum(np.maximum(t, 0) ** p for t in out) ** (1 / p)
+            # the front doors swing out past the wings: the swell eases in to their leading edge
+            seam = door_seam(y)
+            dx += sx * o * xr * low * seam
+        if 'nose' in w:
+            nn = w['nose']
+            u = ss(self.yF + self.R + 0.02, self.nose, y)
+            m = under
+            dy += nn.get('dy', 0) * u * m
+            lowz = 1 - ss(zs + 0.04, zs + 0.30, z)
+            dz -= nn.get('dam', 0) * u * lowz
+            dz -= nn.get('drop', 0) * u ** 1.5 * ss(zs + 0.20, zb, z) * m
+            dx -= sx * nn.get('pinch', 0) * u ** 2 * np.clip(ax / np.maximum(hw, 0.3), 0, 1) * m
+        if 'tail' in w:
+            t = w['tail']
+            u = ss(self.yR - self.R - 0.02, self.tail, y)
+            dy -= t.get('dy', 0) * u * under
+            lowz = 1 - ss(zs + 0.04, zs + 0.30, z)
+            dz -= t.get('dif', 0) * u * lowz
+            band = ss(zb - 0.12, zb - 0.01, z) * (1 - ss(zb + 0.02, zb + 0.09, z))
+            dz += t.get('duck', 0) * u ** 2 * band
+        if 'bulge' in w:
+            b = w['bulge']
+            hb = self.bonnet_y      # the bonnet's hinge line: its back edge must still swing clear
+            win = ss(hb + 0.10, hb + 0.34, y) * (1 - ss(self.nose - 0.40, self.nose - 0.18, y))
+            dz += b['h'] * bump(x / b['w']) * win * ss(zb - 0.10, zb - 0.03, z) * under
+        if 'scallop' in w:
+            s = w['scallop']
+            yc = self.yR + self.R + 0.30
+            zc = (self.az + kfs(C.ZBELT, yc)) / 2
+            dx -= sx * s['d'] * bump((y - yc) / 0.26) * bump((z - zc) / 0.13) * ss(0.55, 0.80, ax)
+        return np.stack([x + dx, y + dy, z + dz], axis=1)
+
+    def point(self, p):
+        return Vector(self(np.array([tuple(p)]))[0])
+
+
+# ---------------------------------------------------------------- meshes
+def mesh_children(ob):
+    out = [ob] if ob.type == 'MESH' else []
+    for c in ob.children:
+        out += mesh_children(c)
+    return out
+
+
+def warped_mb(objs, W):
+    """All of objs' faces in car space, warped, as one MB (materials by name, windings kept)."""
+    bpy.context.view_layer.update()
+    o = MB()
+    for ob in objs:
+        me = ob.data
+        n = len(me.vertices)
+        if not n or not me.polygons:
+            continue
+        co = np.empty(n * 3); me.vertices.foreach_get('co', co); co = co.reshape(n, 3)
+        M = np.array(ob.matrix_world)
+        co = co @ M[:3, :3].T + M[:3, 3]
+        co = W(co)
+        flip = ob.matrix_world.determinant() < 0
+        names = [m.name if m else 'trim_black' for m in me.materials] or ['trim_black']
+        off = len(o.v)
+        o.v.extend(map(tuple, co.tolist()))
+        for p in me.polygons:
+            f = [off + i for i in p.vertices]
+            o.f.append(tuple(reversed(f)) if flip else tuple(f))
+            o.fm.append(names[p.material_index] if p.material_index < len(names) else names[0])
+    return o
+
+
+def bvh_mb(o):
+    return BVHTree.FromPolygons([Vector(v) for v in o.v], [list(f) for f in o.f])
+
+
+def skin_x(bvh, side, y, z):
+    hit = bvh.ray_cast(Vector((side * 2.0, y, z)), Vector((-side, 0, 0)), 3.0)
+    return hit[0].x if hit[0] is not None else None
+
+
+def underside_z(bvh, x, y, z0=0.02):
+    hit = bvh.ray_cast(Vector((x, y, z0)), Vector((0, 0, 1)), 1.2)
+    return hit[0].z if hit[0] is not None else None
+
+
+def front_y(bvh, x, z):
+    hit = bvh.ray_cast(Vector((x, 4.0, z)), Vector((0, -1, 0)), 4.0)
+    return hit[0].y if hit[0] is not None else None
+
+
+def rear_y(bvh, x, z):
+    hit = bvh.ray_cast(Vector((x, -4.0, z)), Vector((0, 1, 0)), 4.0)
+    return hit[0].y if hit[0] is not None else None
+
+
+# ---------------------------------------------------------------- kit-only parts
+def canards(bvh, W):
+    """Two dive planes on each front corner, rooted into the bumper's side."""
+    o = MB()
+    y0 = W.point((0, C.NOSE_Y - 0.16, 0.4)).y
+    for s in (-1, 1):
+        for k, (z, dy) in enumerate(((0.36, 0.0), (0.45, -0.04))):
+            y = y0 + dy
+            x = skin_x(bvh, s, y, z)
+            if x is None:
+                continue
+            root, tipx = x - s * 0.012, x + s * 0.075 - s * 0.01 * k
+            pts = [(root, y + 0.07, z + 0.012), (tipx, y + 0.045, z + 0.022), (tipx, y - 0.06, z - 0.01), (root, y - 0.08, z - 0.022)]
+            ids = [o.add_v(p) for p in pts] + [o.add_v((p[0], p[1], p[2] - 0.006)) for p in pts]
+            for f in ((0, 1, 2, 3), (7, 6, 5, 4), (0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0)):
+                q = tuple(ids[i] for i in f)
+                o.add_f(q if s > 0 else tuple(reversed(q)), 'carbon')
+    return o
+
+
+def diffuser(bvh, W, avoid=()):
+    """Vertical fins under the tail (any that would cut through the exhaust or floor are left out)."""
+    o = MB()
+    ty = W.point((0, C.TAIL_Y + 0.05, 0.3)).y
+    for x in (-0.46, -0.24, 0.0, 0.24, 0.46):
+        ys = [ty + 0.03 + 0.04 * k for k in range(9)]
+        zs = [underside_z(bvh, x, yy) for yy in ys]
+        pts = [(yy, zz) for yy, zz in zip(ys, zs) if zz is not None and zz < 0.5]
+        if len(pts) < 3:
+            continue
+        fin = MB()
+        o, keep = fin, o
+        top = [o.add_v((x + dx, yy, zz + 0.012)) for yy, zz in pts for dx in (-0.004, 0.004)]
+        bot = [o.add_v((x + dx, yy, zz - 0.045 * (1 - (yy - pts[0][0]) / (pts[-1][0] - pts[0][0] + 1e-9)) - 0.008))
+               for yy, zz in pts for dx in (-0.004, 0.004)]
+        for i in range(len(pts) - 1):
+            a, b = 2 * i, 2 * i + 2
+            o.add_f((top[a], top[b], bot[b], bot[a]), 'carbon')
+            o.add_f((top[a + 1], bot[a + 1], bot[b + 1], top[b + 1]), 'carbon')
+            o.add_f((bot[a], bot[b], bot[b + 1], bot[a + 1]), 'carbon')
+        o.add_f((top[0], bot[0], bot[1], top[1]), 'carbon')
+        e = 2 * (len(pts) - 1)
+        o.add_f((top[e], top[e + 1], bot[e + 1], bot[e]), 'carbon')
+        o = keep
+        fb = bvh_mb(fin)
+        if not any(fb.overlap(a) for a in avoid):
+            o.extend(fin)
+    return o
+
+
+def flaps(bvh, W, track):
+    """Rubber mud flaps behind every wheel."""
+    o = MB()
+    for ay in (C.WHEELBASE_F, C.WHEELBASE_R):
+        y = ay - C.ARCH_R - 0.035
+        for s in (-1, 1):
+            xc = s * (C.TRACK_X + track)
+            zt = [underside_z(bvh, xc + dx, y) for dx in (-0.08, 0.0, 0.08)]
+            zt = [z for z in zt if z is not None and z < 0.6]
+            top = (min(zt) if zt else 0.32) + 0.012
+            o.extend(mb_box((xc, y, (0.075 + top) / 2), (0.19, 0.008, top - 0.075), 'rubber'))
+            o.extend(mb_box((xc, y + 0.006, 0.105), (0.17, 0.006, 0.02), 'trim_satin'))
+    return o
+
+
+def spots(bvh, W):
+    """A bar of four round spot lamps across the front."""
+    o = MB()
+    z = 0.47
+    ys = [front_y(bvh, x, z) for x in (-0.3, 0.0, 0.3)]
+    ys = [y for y in ys if y is not None]
+    if not ys:
+        return o
+    y = max(ys) + 0.045
+    o.extend(mb_cyl((-0.56, y, z - 0.05), (0.56, y, z - 0.05), 0.012, 'metal_dark', seg=10))
+    for x in (-0.47, -0.17, 0.17, 0.47):
+        o.extend(mb_box((x, y - 0.005, z - 0.03), (0.02, 0.02, 0.04), 'metal_dark'))
+        o.extend(mb_cyl((x, y - 0.035, z), (x, y + 0.03, z), 0.068, 'trim_black', seg=20))
+        o.extend(mb_cyl((x, y + 0.03, z), (x, y + 0.036, z), 0.058, 'lamp_led', seg=20))
+    # the bar's feet into the bumper
+    for x in (-0.3, 0.3):
+        fy = front_y(bvh, x, z - 0.05)
+        if fy is not None:
+            o.extend(mb_box((x, (fy + y) / 2 - 0.006, z - 0.05), (0.03, y - fy + 0.03, 0.025), 'metal_dark'))
+    return o
+
+
+def strakes(bvh, bvh0, W):
+    """Three blades across each side scallop, flush with the old skin: the hollow reads as an intake."""
+    o = MB()
+    yc = W.yR + W.R + 0.30
+    zc = (W.az + kfs(C.ZBELT, yc)) / 2
+    for s in (-1, 1):
+        for dz in (-0.055, 0.0, 0.055):
+            z = zc + dz
+            rows = []
+            for i in range(13):
+                y = yc - 0.17 + 0.34 * i / 12
+                xo, xw = skin_x(bvh0, s, y, z), skin_x(bvh, s, y, z)
+                if xo is None or xw is None:
+                    continue
+                xi = xw - s * 0.008
+                xo = xo if abs(xo) > abs(xw) + 0.004 else xw + s * 0.004
+                rows.append([o.add_v((xi, y, z - 0.006)), o.add_v((xo, y, z - 0.006)),
+                             o.add_v((xo, y, z + 0.006)), o.add_v((xi, y, z + 0.006))])
+            for a, b in zip(rows, rows[1:]):
+                for k in range(4):
+                    f = (a[k], a[(k + 1) % 4], b[(k + 1) % 4], b[k])
+                    o.add_f(f if s > 0 else tuple(reversed(f)), 'trim_black')
+            if rows:
+                o.add_f(tuple(rows[0]) if s < 0 else tuple(reversed(rows[0])), 'trim_black')
+                o.add_f(tuple(reversed(rows[-1])) if s < 0 else tuple(rows[-1]), 'trim_black')
+    return o
+
+
+# ---------------------------------------------------------------- build
+IDENT = lambda P: np.asarray(P, dtype=np.float64)
+MBS = {}     # code -> piece -> (kit MB, the same faces unwarped), both in car space, for the checks
+
+
+def variant(slots, slot, code):
+    return bpy.data.objects[slot + '__' + code]
+
+
+def build_kits(root, parts, slots, add_variant):
+    """Kit slots and pieces; returns the kit designs built."""
+    hinges = parts['hinges']
+    pieces = {'kit': root, 'kitbonnet': hinges['bonnet'], 'kitboot': hinges['boot']}
+    doors = [d for d in ('door_l', 'door_r', 'rdoor_l', 'rdoor_r') if d in hinges]
+    for d in doors:
+        pieces['kit' + d] = hinges[d]
+    for k, parent in pieces.items():
+        slots[k] = L.empty('Slot_' + k, parent.matrix_world.translation, parent)
+    obj = bpy.data.objects
+    shell = [parts['body'], obj['ArchLiners']] + ([obj['GrilleCavity']] if 'GrilleCavity' in obj else [])
+    # the floor, engine bay and cabin tub go through the warp too (as their own pieces, which the
+    # stance check treats like the stock ones: only their ground clearance counts)
+    ground = [obj[n] for n in ('Underside', 'EngineBay', 'Interior')]
+    skins = {d: [parts[d]] + [o for o in mesh_children(hinges[d]) if o.name.startswith('Handle_')] for d in doors}
+    hide = [o.name for o in shell + ground] + [o.name for d in doors for o in skins[d]] + [parts['boot'].name]
+    built = []
+    for k in KITS[CAR]:
+        code, P = k['code'], k['parts']
+        W = Warp(k['warp'], k['track'])
+        W.bonnet_y = hinges['bonnet'].matrix_world.translation.y
+        srcs = list(shell)
+        for s in ('fbumper', 'rbumper', 'splitter', 'grille', 'skirts', 'arches', 'headlight', 'taillight', 'exhaust'):
+            srcs += mesh_children(variant(slots, s, P[s]))
+        main = warped_mb(srcs, W)
+        MBS[code] = {'kit': (main, warped_mb(srcs, IDENT))}
+        bvh = bvh_mb(main)
+        gmb = {g.name: warped_mb([g], W) for g in ground}
+        avoid = [bvh_mb(m) for m in gmb.values()]
+        bvh0 = bvh_mb(MBS[code]['kit'][1])
+        for a in k['addons']:
+            main.extend({'canards': lambda: canards(bvh, W), 'diffuser': lambda: diffuser(bvh, W, avoid),
+                         'flaps': lambda: flaps(bvh, W, k['track']), 'spots': lambda: spots(bvh, W), 'strakes': lambda: strakes(bvh, bvh0, W)}[a]())
+        ob = add_variant(slots['kit'], 'kit__' + code, None, main, k['label'],
+                         {'track': k['track'], 'hide': ','.join(hide), 'slots': ','.join(OVERRIDES),
+                          'parts': ','.join('%s:%s' % kv for kv in sorted(P.items()))})
+        for g in ground:
+            gm = gmb[g.name]
+            MBS[code]['ground:' + g.name] = (gm, warped_mb([g], IDENT))
+            gm.to_obj('KitGround_%s__%s' % (g.name, code), parent=ob, recalc=False)
+        pm = obj['PlateMount__' + P['fbumper']].matrix_world.translation
+        L.empty('PlateMount__' + code, tuple(W.point(pm)), ob)
+        for f in [c for c in variant(slots, 'exhaust', P['exhaust']).children if c.name.startswith('Flame__')]:
+            e = L.empty('Flame__%s_%s' % (code, f.name.split('_')[-1]), tuple(W.point(f.matrix_world.translation)), ob)
+            e['radius'] = f.get('radius', 0.035)
+        srcs = {'kit' + d: skins[d] for d in doors}
+        srcs['kitbonnet'] = mesh_children(variant(slots, 'bonnet', P['bonnet']))
+        srcs['kitboot'] = [parts['boot']] + mesh_children(variant(slots, 'spoiler', P['spoiler']))
+        made = {}
+        for piece, src in srcs.items():
+            mb = warped_mb(src, W)
+            MBS[code][piece] = (mb, warped_mb(src, IDENT))
+            made[piece] = add_variant(slots[piece], '%s__%s' % (piece, code), None, mb.extend(MB()), k['label'])
+        boot = made['kitboot']
+        pr = obj['PlateMount_R'].matrix_world.translation
+        L.empty('PlateMountR__' + code, tuple(W.point(pr)), boot)
+        built.append(k)
+    return built
+
+
+# ---------------------------------------------------------------- fitment
+def _bvh(mb, M=None):
+    V = [Vector(v) for v in mb.v]
+    if M is not None:
+        V = [M @ v for v in V]
+    return BVHTree.FromPolygons(V, [list(f) for f in mb.f])
+
+
+def check(parts, slots, record, ov, bvh_world, hinges, OPEN, hinge_matrix):
+    """Every kit piece, with the opening ones closed and open, against its own other pieces, the
+    cabin, glass, engine bay, floor and door fittings, and the tyres at the kit's track. Faces that
+    already touched those parts on the stock car (the shell is welded to the floor and the engine
+    bay, for one) are not counted: a check fails only on a contact the kit itself makes."""
+    obj = bpy.data.objects
+    doors = [d for d in ('door_l', 'door_r', 'rdoor_l', 'rdoor_r') if d in hinges]
+    fixed_names = ['Glass_Fixed', 'Wipers'] + [n for n in ('Canopy', 'Glass_Canopy') if n in obj]
+    fixed = {n: bvh_world([obj[n]]) for n in fixed_names}
+    for d in doors:
+        keep = [o for o in mesh_children(hinges[d]) if not o.name.startswith(('Handle_', 'Door_', 'RDoor_'))
+                and '__' not in o.name]
+        fixed['%s fittings' % d] = bvh_world(keep)
+    tyre = obj['Tyre']
+    OPENM = {'kit' + d: hinge_matrix(hinges[d], *OPEN[d]) for d in doors}
+    OPENM['kitbonnet'] = hinge_matrix(hinges['bonnet'], *OPEN['bonnet'])
+    OPENM['kitboot'] = hinge_matrix(hinges['boot'], *OPEN['boot'])
+
+    def new_pairs(a, b, a0, b0):
+        """overlaps of a with b that a0 (a unwarped) with b0 did not already have"""
+        if a is None or b is None:
+            return []
+        old = set(a0.overlap(b0)) if a0 is not None and b0 is not None else set()
+        return [p for p in a.overlap(b) if p not in old]
+
+    def where(mb, pairs):
+        out = []
+        for i, _ in pairs[:3]:
+            if i < len(mb.f):
+                c = sum((Vector(mb.v[j]) for j in mb.f[i]), Vector()) / len(mb.f[i])
+                out.append('(%.2f %.2f %.2f %s)' % (c.x, c.y, c.z, mb.fm[i]))
+        return ' '.join(out)
+
+    for k in KITS[CAR]:
+        code = k['code']
+        lab = '%s %s' % (code, k['label'])
+        P = {p: v for p, v in MBS[code].items() if not p.startswith('ground:')}
+        G = {p[7:]: (_bvh(a), _bvh(b)) for p, (a, b) in MBS[code].items() if p.startswith('ground:')}
+        states = {}       # (piece, state) -> (kit bvh, stock bvh, mb)
+        for piece, (mb, mb0) in P.items():
+            states[(piece, 'closed')] = (_bvh(mb), _bvh(mb0), mb)
+            if piece in OPENM:
+                states[(piece, 'open')] = (_bvh(mb, OPENM[piece]), _bvh(mb0, OPENM[piece]), mb)
+        main, main0, mmb = states[('kit', 'closed')]
+        bad = []
+        for (piece, st), (b, b0, mb) in states.items():
+            if piece == 'kit':
+                continue
+            pr = new_pairs(main, b, main0, b0)
+            if pr:
+                bad.append('%s %s:%d %s' % (piece, st, len(pr), where(mmb, pr)))
+        record('kit %s: shell vs its doors, bonnet and boot (closed and open)' % lab, len(bad), ' | '.join(bad))
+        if 'rdoor_l' in hinges:
+            n = 0
+            for s in 'lr':
+                for st in ('open', 'closed'):
+                    a, a0, _ = states[('kitdoor_' + s, st)]
+                    b, b0, _ = states[('kitrdoor_' + s, st)]
+                    n += len(new_pairs(a, b, a0, b0))
+            record('kit %s: front doors vs rear doors (open and closed)' % lab, n)
+        hits = []
+        for (piece, st), (b, b0, mb) in states.items():
+            for name, f in fixed.items():
+                if name.startswith(piece[3:]) and 'fittings' in name:
+                    continue          # a door's own card, mirror and glass ride with it
+                pr = new_pairs(b, f, b0, f)
+                if pr:
+                    hits.append('%s %s/%s:%d %s' % (piece, st, name, len(pr), where(mb, pr)))
+            for name, (g, g0) in G.items():
+                pr = new_pairs(b, g, b0, g0)
+                if piece == 'kit':     # the shell is welded to these: only the kit-only parts count
+                    pr = [q for q in pr if q[0] >= len(P['kit'][1].f)]
+                if pr:
+                    hits.append('%s %s/%s:%d %s' % (piece, st, name, len(pr), where(mb, pr)))
+        record('kit %s: every piece vs cabin, glass, engine bay, floor and door fittings' % lab, len(hits), ' | '.join(hits))
+        tb = []
+        for n in ('FL', 'FR', 'RL', 'RR'):
+            m = obj['Wheel_' + n].matrix_world.translation
+            sx = 1 if m.x > 0 else -1
+            tb.append(bvh_world([tyre], Matrix.Translation((m.x + sx * k['track'], m.y, m.z)) @ Matrix.Diagonal((sx, 1, 1, 1))))
+        n = sum(len(t.overlap(states[(p, 'closed')][0])) for t in tb for p in P)
+        record('kit %s: tyres (track +%.3f) vs every piece' % (lab, k['track']), n)
