@@ -59,7 +59,6 @@
     </svg>
   </div>
   <div class="splash-fx" aria-hidden="true"><i class="flash"></i><i class="ring r1"></i><i class="ring r2"></i><i class="ring r3"></i></div>
-  <div class="splash-load" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100"><div class="sl-ring"><svg viewBox="0 0 64 64" aria-hidden="true"><circle class="sl-track" cx="32" cy="32" r="28"/><circle class="sl-fill" cx="32" cy="32" r="28"/></svg><i class="sl-spin"></i><b class="sl-pct">0</b></div></div>
   <button class="splash-start" type="button" aria-label="Start CharCars">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg><span>Start</span>
   </button>
@@ -150,6 +149,7 @@
   </div>
 </div>
 
+<div id="loadPage" hidden role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100"><div class="lp-ring"><svg viewBox="0 0 64 64" aria-hidden="true"><circle class="lp-track" cx="32" cy="32" r="28"/><circle class="lp-fill" cx="32" cy="32" r="28"/></svg><i class="lp-spin"></i><b class="lp-pct">0</b></div><div class="lp-label">Loading</div></div>
 <div id="loader" class="ui"><div class="ld-ring"></div><div class="ld-text">Loading the car <span id="ldPct">0%</span></div></div>
 <div id="toast" role="status" aria-live="polite"></div>
 <noscript><p style="color:#fff;padding:2rem">CharCars needs JavaScript and WebGL.</p></noscript>

@@ -508,18 +508,21 @@ body.swapping #sheet{opacity:.55;transition:opacity .3s}
 body.touring #toast{z-index:80}
 .lib-tour{align-self:center;background:none;border:0;color:var(--mut);font:inherit;font-weight:800;font-size:13px;padding:8px 12px;text-decoration:underline;text-underline-offset:3px}
 
-/* ---------- v4.9 launch loading ring: preloads everything after the thud ---------- */
-/* (opacity and transform only, and nothing that needs the page to restyle mid-load: the app's
-   preload keeps the page busy, but the compositor keeps these running) */
-.splash-load{position:absolute;left:50%;top:calc(50% + clamp(84px,19vw,120px));width:64px;height:64px;margin-left:-32px;opacity:0;transform:translateY(14px) scale(.85);transition:opacity .35s ease,transform .5s cubic-bezier(.2,.9,.25,1);pointer-events:none}
-#splash.loading .splash-load{opacity:1;transform:none;transition-delay:.12s}
-#splash.loaded .splash-load{opacity:0;transform:scale(1.25);transition:opacity .3s ease,transform .38s cubic-bezier(.4,0,.2,1)}
-.sl-ring{position:relative;width:100%;height:100%}
-.sl-ring svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
-.sl-track{fill:none;stroke:rgba(255,255,255,.08);stroke-width:3}
-.sl-fill{fill:none;stroke:rgba(255,132,43,.4);stroke-width:3;stroke-linecap:round;stroke-dasharray:175.93;stroke-dashoffset:calc(175.93 * (1 - var(--p,0)))}
-.sl-spin{position:absolute;inset:0;border-radius:50%;border:3px solid transparent;border-top-color:var(--acc);will-change:transform;animation:slSpin .8s linear infinite;filter:drop-shadow(0 0 6px rgba(255,132,43,.55))}
-@keyframes slSpin{to{transform:rotate(360deg)}}
-.sl-pct{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:Manrope,sans-serif;font-weight:800;font-size:15px;color:var(--tx);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
-.sl-pct::after{content:"%";font-size:10px;color:var(--mut);margin:2px 0 0 1px}
-#splash.still .sl-spin{animation:slSpin 1.6s linear infinite!important}
+/* ---------- v4.10 loading page: between the launch's zoom and the garage, only if still loading ---------- */
+/* (the spin is a compositor animation, so it keeps turning while the app works flat out) */
+#loadPage{position:fixed;inset:0;z-index:45;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding-bottom:6vh;transition:opacity .5s ease}
+#loadPage[hidden]{display:none}
+#loadPage .lp-ring,#loadPage .lp-label{opacity:0;transform:scale(.9);transition:opacity .4s ease .15s,transform .6s cubic-bezier(.2,.9,.25,1) .15s}
+#loadPage.on .lp-ring,#loadPage.on .lp-label{opacity:1;transform:none}
+#loadPage.out{opacity:0;pointer-events:none}
+#loadPage.out .lp-ring{transform:scale(1.15);transition:transform .5s cubic-bezier(.4,0,.2,1)}
+.lp-ring{position:relative;width:76px;height:76px}
+.lp-ring svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+.lp-track{fill:none;stroke:rgba(255,255,255,.08);stroke-width:2.6}
+.lp-fill{fill:none;stroke:rgba(255,132,43,.45);stroke-width:2.6;stroke-linecap:round;stroke-dasharray:175.93;stroke-dashoffset:calc(175.93 * (1 - var(--p,0)))}
+.lp-spin{position:absolute;inset:0;border-radius:50%;border:2.6px solid transparent;border-top-color:var(--acc);will-change:transform;animation:lpSpin .8s linear infinite;filter:drop-shadow(0 0 6px rgba(255,132,43,.55))}
+@keyframes lpSpin{to{transform:rotate(360deg)}}
+.lp-pct{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:Manrope,sans-serif;font-weight:800;font-size:17px;color:var(--tx);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.lp-pct::after{content:"%";font-size:11px;color:var(--mut);margin:2px 0 0 1px}
+.lp-label{font-family:Manrope,sans-serif;font-weight:800;font-size:11px;letter-spacing:.28em;text-transform:uppercase;color:var(--mut);padding-left:.28em}
+@media (prefers-reduced-motion: reduce){.lp-spin{animation-duration:1.6s}#loadPage .lp-ring,#loadPage .lp-label{transform:none}}

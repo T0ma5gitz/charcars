@@ -224,30 +224,39 @@ not ship a GLB from a run with failures.
   receive. The soft contact shadow under the car stays as ambient occlusion.
 - Shadow cameras also see layers 1–2. Photo Mode's mask puts the car on them, as well as layer 0.
 
-## Launch preload (v4.9)
-- After the launch's thud, the splash shows a loading ring (`.splash-load`: a CSS spinning arc around
-  the percentage, the progress filling the ring, the logo's needle climbing to the redline) while
-  `preloadAll()` in main.js makes everything ready; then the logo zooms in as before (at least 0.9 s
-  of ring, so it never flickers).
-- `preloadAll()`: the other cars' GLBs download from boot (`fetchCar`, with progress) and are set up
-  (`loadCar` parses the fetched bytes); `backdrops.buildAll()` builds both scenes; `warmAll()`
+## Launch and preload (v4.10)
+- Three stages, kept apart: the logo sequence (splash.js: tap, draw, rev, thud, zoom; it never waits
+  and carries no loading indicator), then the loading page (`#loadPage`), only if anything is still
+  loading, then the garage. `onZoom` in main.js picks where the zoom lands: `revealApp()` if
+  `isReady`, otherwise `showLoadPage()`, which holds (ring spins on the compositor, the number moves
+  between steps, at least 0.9 s on screen) and then fades into `revealApp()`. Music and ambience start
+  when the garage appears.
+- `preloadAll()` starts as soon as the app opens, so the time the Start button waits counts. It runs in
+  small steps (`gate`), which pause from the tap until the logo has zoomed away (`launchOverP`), so the
+  sequence stays smooth. A late tap therefore usually skips the loading page. An app switched away and
+  back is never relaunched (no splash, nothing to load). After iOS discards it, the cars come from
+  the offline cache, but the shaders are compiled again.
+- What it does: the other cars' GLBs download (`fetchCar`, with progress) and are set up (`loadCar`
+  parses the fetched bytes); `backdrops.buildAll(onStep, gate)` builds both scenes; `warmAll()`
   compiles every shader: each car in each scene with everything shown (all parts, kits, tops, lamps;
-  `frustumCulled` off), every paint and wheel finish on the real materials, a decal, Photo Mode with
-  every pass and every particle, drawn to the screen and into a render target, plus each scene change
-  both ways and one cross-fade each way.
+  `frustumCulled` off), every paint and wheel finish on the real materials (`compileAsync`, for
+  the screen and a render target), a decal, Photo Mode with every pass and every particle, each scene
+  change both ways and one cross-fade each way. `data-preloaded="1"` on <html> when done.
 - Why the scene change both ways: three.js draws a frame's shadow maps before it updates the light
   list, so the first frame after a scene change draws shadows with the previous scene's lights, which
   are separate shader variants.
-- The exhaust-pop light now always rides on the car on show (dark until a pop), so the light count,
+- The exhaust-pop light always rides on the car on show (dark until a pop), so the light count,
   and every shader, is the same whatever exhaust is fitted.
-- Nothing heavy runs once the launch has started until the ring is on screen (`loadingP`), so the
-  rev never stutters. Downloads and car parsing may run while the Start button waits; compiling
-  never does.
 - A warm-up decal's material is kept (`warmKeep`): disposing it would release its shader.
+- A tap on Start that lands mid-step waits for that step. The longest steps are the first draws, where
+  the GPU links that pass's shadow shaders (about 2 to 4 s under software rendering here). Phone
+  timing has not been measured.
 - `tools/preload-checks.mjs` counts GPU programs: none may be added by scene switches, car swaps,
   finishes, parts, kits, roofs, lamps, underglow, decals or Photo Mode after launch. Known gap: a car
   swap started during a scene cross-fade can still compile one small shadow shader.
-- Under software rendering the launch takes about 60 s (tests wait up to 300 s for ready).
+  `tools/launch-checks.mjs` covers both paths: a quick tap lands on the loading page, and a late tap
+  goes straight into the garage with no long frames while the logo plays.
+- Under software rendering the full preload takes about 60 to 90 s (tests wait up to 300 s for ready).
 
 ## Welcome tour (v4.7)
 - `web/js/tour.js`: a welcome card, then spotlight steps (car, `#tabs`, `#buildName`, `#btnPhoto`).
