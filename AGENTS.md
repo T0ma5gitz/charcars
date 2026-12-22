@@ -227,6 +227,16 @@ not ship a GLB from a run with failures.
   receive. The soft contact shadow under the car stays as ambient occlusion.
 - Shadow cameras also see layers 1–2. Photo Mode's mask puts the car on them, as well as layer 0.
 
+## Welcome tour (v4.7)
+- `web/js/tour.js`: a welcome card, then spotlight steps (car, `#tabs`, `#buildName`, `#btnPhoto`).
+  It runs 1.3 s after the launch settles when `localStorage['charcars.toured']` is unset, and
+  stores `done` or `skipped`. main.js's `startTour()` passes the hooks (the car's screen box,
+  a drag listener on OrbitControls, the slow auto-turn). The Garage's Replay button resets it.
+- Outside the spotlight a full-screen layer swallows taps; on the car step that layer gets an
+  even-odd `clip-path` hole so drags reach the canvas. Captions are placed clear of the spotlight.
+- Automated browsers (`navigator.webdriver`) never see it unless the URL has `?tour`, so the other
+  suites are unaffected. `tools/tour-checks.mjs` drives it; check 420×912 and 375×667.
+
 ## Photo Mode
 - `js/photofx.js` is the post-processing chain, used only in photo mode and for captures:
   1. Scene to an MSAA half-float target with depth.

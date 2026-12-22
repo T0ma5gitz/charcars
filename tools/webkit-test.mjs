@@ -114,6 +114,24 @@ try {
     P.ph.tool = null; P.renderPhotoPanel(); done(r);
   })().catch(e => done({ error: String(e) }));`);
   console.log('panels', JSON.stringify(pan));
+  // v4.7: the welcome tour in Safari's engine: the car step lets drags through to the car, and
+  // nothing outside the spotlight takes a tap
+  const tour = await jsa(`const done = arguments[arguments.length-1]; (async () => {
+    const wait = (ms) => new Promise(r2 => setTimeout(r2, ms));
+    if (document.body.classList.contains('photo')) { __charcars.photo.exitPhoto(); await wait(1200); }
+    __charcars.tour(); await wait(1800);
+    if (!document.querySelector('.tw-card')) return done({ error: 'tour did not start', photo: document.body.classList.contains('photo') });
+    const card = document.querySelector('.tw-card').getBoundingClientRect();
+    document.querySelector('.tw-go').click(); await wait(1500);
+    const h = document.querySelector('.tc-hole').getBoundingClientRect();
+    const mid = document.elementFromPoint(h.left + h.width / 2, h.top + h.height / 2);
+    const pb = document.getElementById('btnPhoto').getBoundingClientRect();
+    const onPhoto = document.elementFromPoint(pb.left + pb.width / 2, pb.top + pb.height / 2);
+    const r = { card: card.bottom <= innerHeight && card.top > 0, step: document.querySelector('.tc').dataset.step, carGetsDrag: mid && mid.id === 'view', photoBlocked: !!onPhoto && !onPhoto.closest('#btnPhoto') };
+    document.querySelector('.tc-skip').click(); await wait(700);
+    r.closed = !document.getElementById('tour'); done(r);
+  })().catch(e => done({ error: String(e) }));`);
+  console.log('tour', JSON.stringify(tour));
   await shot('wk-02-photo-fuji-night');
   // the result viewer fits the screen and can be dismissed
   const clickEl = async (sel) => { const e = await S('POST', '/element', { using: 'css selector', value: sel }); await S('POST', `/element/${Object.values(e)[0]}/click`, {}); };

@@ -1,7 +1,14 @@
-# CharCars v4.6
+# CharCars v4.7
 
 Charlie's true-3D car-customisation garage: three bespoke cars, 120 swappable parts each, paint,
 decals, sounds, two scenes and a photo mode. It's a Wardstar Games app.
+
+## New in v4.7: welcome tour
+- The first time Charlie opens the app, a welcome card with the profile picture says hello while the car
+  turns slowly behind it. "Show me around" plays four quick spotlights on the real controls: spin
+  the car (dragging it moves the tour on by itself), the tabs, the Garage pill and Photo Mode.
+- It plays once, can be skipped at any point, and **Replay the welcome tour** at the bottom of the
+  Garage shows it again.
 
 ## New in v4.6: real shadows and steadier menus
 - **Dynamic shadows**, always on. On the Fuji pass the sun (or the moon at night) casts real shadows
