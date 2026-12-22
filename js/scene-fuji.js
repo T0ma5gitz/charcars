@@ -844,8 +844,9 @@ export function* buildFujiGen(renderer, sky) {
     cable: atmo(new THREE.MeshStandardMaterial({ color: 0x1b1b1d, roughness: 0.6, metalness: 0.2 })),
     reflector: new THREE.MeshStandardMaterial({ color: 0xff7a1a, emissive: 0x6a2a00, roughness: 0.3 }),
   };
-  g.add(...guardRail(P, LF, M.paint));
-  g.add(props(P, LF, M));
+  const railMeshes = guardRail(P, LF, M.paint), propsG = props(P, LF, M);
+  g.add(...railMeshes);
+  g.add(propsG);
   lap('props'); yield;
   g.add(fujiMesh()); lap('fuji'); yield;
   const F = yield* forestsGen(renderer, P, LF, terrainH);
@@ -856,6 +857,24 @@ export function* buildFujiGen(renderer, sky) {
   const sun = new THREE.DirectionalLight(0xffe0bb, 2.6); sun.position.set(-50, 45, 70); g.add(sun);
   const fill = new THREE.DirectionalLight(0x9fb4ff, 0.5); fill.position.set(30, 20, -40); g.add(fill);
   const moon = new THREE.DirectionalLight(0x9fb6ff, 0); g.add(moon);
+  // shadows: the sun's box covers the stretch of road round the car; the far land is left to the haze
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -30, right: 30, top: 30, bottom: -30, near: 40, far: 180 });
+  sun.shadow.camera.updateProjectionMatrix();
+  sun.shadow.camera.layers.enable(1); sun.shadow.camera.layers.enable(2);   // the car lives on layers 1-2 (photo mask)
+  sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.04;
+  const casters = new Set([cor]);
+  for (const o of railMeshes) casters.add(o);
+  propsG.traverse((o) => { if (o.isMesh) casters.add(o); });
+  F.group.traverse((o) => { if (o.isInstancedMesh) casters.add(o); });
+  for (const o of [cor, road, ...railMeshes]) o.receiveShadow = true;
+  propsG.traverse((o) => { if (o.isMesh) o.receiveShadow = true; });
+  F.group.traverse((o) => { if (o.isInstancedMesh) o.receiveShadow = true; });
+  for (const o of casters) o.castShadow = true;
+  // the sky's reflected light isn't shadowed, so keep it a fill on the land, not the main light
+  const seen = new Set();
+  g.traverse((o) => { const m = o.isMesh && o.material; if (m && m.isMeshStandardMaterial && !seen.has(m)) { seen.add(m); m.envMapIntensity = 0.45; } });
   g.userData.buildMs = Math.round(performance.now() - t0);
   g.userData.land = { P, LF }; g.userData.laps = tm0;
   return { group: g, rig: { hemi, sun, fill, moon }, P, LF };

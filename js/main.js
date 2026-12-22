@@ -26,6 +26,12 @@ const DPR = Math.min(window.devicePixelRatio || 1, 2);
 renderer.setPixelRatio(DPR);
 renderer.toneMapping = THREE.NeutralToneMapping;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
+// real shadows from each scene's main light (the sun or moon on the pass, the key light in the
+// workshop). The shadow map is redrawn only when something other than the camera changes.
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.autoUpdate = false;
+renderer.shadowMap.needsUpdate = true;
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(36, 1, 0.05, 6500);
 camera.position.set(4.4, 1.5, -5.0);
@@ -67,7 +73,7 @@ const splash = runSplash({
 const splashDone = splash.finished;
 if (splash.shown) sfx.holdBg = true;
 let dirty = true;
-const requestRender = () => { dirty = true; };
+const requestRender = () => { dirty = true; renderer.shadowMap.needsUpdate = true; };
 let tab = 'parts';
 let livery = 'decals';   // the Livery tab shows decals or plates
 let activeSlot = 'fbumper';
@@ -244,7 +250,7 @@ controls.maxPolarAngle = Math.PI * 0.64;
 controls.enablePan = true; controls.panSpeed = 0.6; controls.rotateSpeed = 0.75;
 controls.screenSpacePanning = true;
 controls.addEventListener('start', () => { tween = null; });
-controls.addEventListener('change', requestRender);
+controls.addEventListener('change', () => { dirty = true; });   // the camera alone never changes the shadows
 
 // ------------------------------------------------------------------ layout
 let visW = 1, fullH = 1;
@@ -1050,14 +1056,31 @@ function phSlider(label, min, max, step, value, fmt, onInput) {
   return h('div', { class: 'ph-row' }, h('div', { class: 'ph-row-h' }, h('label', {}, label), out), inp);
 }
 const phChips = (items, cur, onPick, cls = '') => h('div', { class: 'ph-chips hscroll ' + cls },
-  items.map((it) => h('button', { class: 'ph-chip' + (it.id === cur ? ' on' : ''), onclick: () => { onPick(it.id); sfx.click(); renderPhotoPanel(); requestRender(); } }, it.swatch || null, it.name)));
+  items.map((it) => h('button', { class: 'ph-chip' + (it.id === cur ? ' on' : ''), 'data-id': it.id, onclick: () => { onPick(it.id); sfx.click(); renderPhotoPanel(); requestRender(); } }, it.swatch || null, it.name)));
 
 const TIMES = [['Dawn', 5.7], ['Morning', 9], ['Midday', 12.5], ['Golden', 17.3], ['Sunset', 17.95], ['Blue hour', 18.35], ['Night', 21.5]];
+// The panel never moves what the player is touching: a tap that rebuilds it keeps its scroll and
+// every chip row's scroll, and options that come and go (particle sliders, the light colour slider,
+// the other scene's light controls) keep their room in an invisible layer, so the panel is always
+// the size of its largest state and nothing above or below a tapped option shifts.
+const phMem = { tool: null, top: 0, rows: [] };
+function phLayer(ghost, fill) {
+  const d = h('div', { class: 'ph-layer' + (ghost ? ' ghost' : '') });
+  if (ghost) { d.setAttribute('aria-hidden', 'true'); d.inert = true; }
+  fill(d);
+  return d;
+}
 function renderPhotoPanel() {
-  const P = $('#phPanel'); P.textContent = '';
+  const P = $('#phPanel');
+  const liveRows = () => [...P.querySelectorAll('.ph-chips')].filter((r) => !r.closest('.ghost'));
+  if (phMem.tool && phMem.tool === ph.tool) { phMem.top = P.scrollTop; phMem.rows = liveRows().map((r) => r.scrollLeft); }
+  else { phMem.top = 0; phMem.rows = []; }
+  phMem.tool = ph.tool;
+  P.textContent = '';
   for (const b of document.querySelectorAll('#phTools button')) b.classList.toggle('on', b.dataset.tool === ph.tool);
   P.hidden = !ph.tool;
   const t = ph.tool;
+  const stack = (cur, alts) => { const st = h('div', { class: 'ph-stack' }); st.append(phLayer(false, cur), ...alts.map((a) => phLayer(true, a))); P.append(st); };
   if (t === 'lens') {
     P.append(phChips([18, 24, 35, 50, 85, 135].map((mm) => ({ id: mm, name: `${mm}` })), ph.lens, (mm) => { ph.lens = mm; camera.fov = lensFov(mm); camera.updateProjectionMatrix(); savePh(); updatePhotoStatus(); }, 'lens-chips'));
     P.append(phSlider('Focal length', 14, 135, 1, ph.lens, (v) => `${v}mm`, (v) => { ph.lens = v; camera.fov = lensFov(v); camera.updateProjectionMatrix(); savePh(); updatePhotoStatus(); }));
@@ -1075,49 +1098,70 @@ function renderPhotoPanel() {
     P.append(phSlider('Exposure', -1.5, 1.5, 0.05, ph.ev, (v) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(1)} EV`, (v) => { ph.ev = v; savePh(); }));
     P.append(phSlider('Warmth', -1, 1, 0.02, ph.warmth, (v) => (Math.abs(v) < 0.02 ? 'Neutral' : `${v > 0 ? 'Warm' : 'Cool'} ${Math.round(Math.abs(v) * 100)}`), (v) => { ph.warmth = v; savePh(); }));
   } else if (t === 'fx') {
-    P.append(phChips(PARTICLES.map((p2) => ({ id: p2.id, name: p2.name })), ph.particles, (v) => { ph.particles = v; particles.set(v, ph.pAmount, ph.pSize); savePh(); }));
-    if (ph.particles !== 'none') {
-      P.append(phSlider('Amount', 0, 1, 0.01, ph.pAmount, (v) => `${Math.round(v * 100)}%`, (v) => { ph.pAmount = v; savePh(); clearTimeout(renderPhotoPanel.t); renderPhotoPanel.t = setTimeout(() => particles.set(ph.particles, ph.pAmount, ph.pSize), 120); }));
-      P.append(phSlider('Size', 0.4, 2.5, 0.01, ph.pSize, (v) => `${Math.round(v * 100)}%`, (v) => { ph.pSize = v; savePh(); particles.uni.uSize.value = (PARTICLES.find((x) => x.id === ph.particles).size) * v; }));
-    }
-    P.append(phSlider('Glow', 0, 1, 0.01, ph.glow, (v) => `${Math.round(v * 100)}%`, (v) => { ph.glow = v; savePh(); }));
-    P.append(phSlider('Vignette', 0, 1, 0.01, ph.vignette, (v) => `${Math.round(v * 100)}%`, (v) => { ph.vignette = v; savePh(); }));
-    P.append(phSlider('Film grain', 0, 1, 0.01, ph.grain, (v) => `${Math.round(v * 100)}%`, (v) => { ph.grain = v; savePh(); }));
+    const fx = (pid) => (L) => {
+      L.append(phChips(PARTICLES.map((p2) => ({ id: p2.id, name: p2.name })), pid, (v) => { ph.particles = v; particles.set(v, ph.pAmount, ph.pSize); savePh(); }));
+      if (pid !== 'none') {
+        L.append(phSlider('Amount', 0, 1, 0.01, ph.pAmount, (v) => `${Math.round(v * 100)}%`, (v) => { ph.pAmount = v; savePh(); clearTimeout(renderPhotoPanel.t); renderPhotoPanel.t = setTimeout(() => particles.set(ph.particles, ph.pAmount, ph.pSize), 120); }));
+        L.append(phSlider('Size', 0.4, 2.5, 0.01, ph.pSize, (v) => `${Math.round(v * 100)}%`, (v) => { ph.pSize = v; savePh(); particles.uni.uSize.value = (PARTICLES.find((x) => x.id === ph.particles).size) * v; }));
+      }
+      L.append(phSlider('Glow', 0, 1, 0.01, ph.glow, (v) => `${Math.round(v * 100)}%`, (v) => { ph.glow = v; savePh(); }));
+      L.append(phSlider('Vignette', 0, 1, 0.01, ph.vignette, (v) => `${Math.round(v * 100)}%`, (v) => { ph.vignette = v; savePh(); }));
+      L.append(phSlider('Film grain', 0, 1, 0.01, ph.grain, (v) => `${Math.round(v * 100)}%`, (v) => { ph.grain = v; savePh(); }));
+    };
+    stack(fx(ph.particles), ph.particles === 'none' ? [fx(PARTICLES.find((x) => x.id !== 'none').id)] : []);
   } else if (t === 'light') {
-    P.append(phChips(SCENES.filter((x) => x.ready).map((x) => ({ id: x.id, name: x.name })), build.scene, (v) => {
-      build.scene = v; photoSceneFade(); backdrops.set(v); sfx.setScene(v); sfx.whoosh(); frame(overviewKey(), undefined, false, SCENE_FADE); commit(false);
-    }));
-    const isOn = (key) => key === 'tail' ? (build.fx.tail ?? build.fx.lights) : key === 'sig' ? build.fx.sig !== false : key === 'glow' ? build.glow.on : build.fx.lights;
-    const lamp = (key, label) => h('button', { class: 'ph-toggle' + (isOn(key) ? ' on' : ''), 'data-lamp': key, onclick: () => {
-      if (key === 'glow') { build.glow.on = !build.glow.on; car.glow.set(build.glow); sfx.glow(build.glow.on); commit(false); renderPhotoPanel(); requestRender(); return; }
-      if (key === 'tail') build.fx.tail = !(build.fx.tail ?? build.fx.lights);
-      else if (key === 'sig') { build.fx.sig = !(build.fx.sig !== false); car.setSignature(build.fx.sig); }
-      else build.fx.lights = !build.fx.lights;
-      car.setLights(!!build.fx.lights, build.fx.tail ?? !!build.fx.lights); sfx.lights(); commit(false); renderPhotoPanel(); requestRender();
-    } }, h('i'), label);
-    P.append(h('div', { class: 'ph-toggles' }, lamp('head', 'Headlights'), lamp('tail', 'Taillights'), lamp('sig', 'Signature'), lamp('glow', 'Underglow')));
-    if (build.scene === 'fuji') {
-      const lab = timeLabel(light.time);
-      const clock = h('div', { class: 'ph-clock' }, h('b', {}, lab.clock), h('span', {}, lab.name));
-      P.append(clock);
-      const row = phSlider('Time of day', 0, 24, 0.05, light.time, (v) => timeLabel(v).clock, (v) => {
-        light.time = v; const l = timeLabel(v); clock.firstChild.textContent = l.clock; clock.lastChild.textContent = l.name;
-        backdrops.applyLight(light); saveLight();
-      });
-      row.classList.add('ph-time');
-      P.append(row);
-      P.append(phChips(TIMES.map(([n, v]) => ({ id: v, name: n })), TIMES.find(([, v]) => Math.abs(v - light.time) < 0.03)?.[1], (v) => { light.time = v; backdrops.applyLight(light, true); saveLight(); }));
-    } else {
-      P.append(phSlider('Temperature', 2000, 10000, 50, light.temp, (v) => `${Math.round(v / 50) * 50} K`, (v) => { light.temp = v; backdrops.applyLight(light); saveLight(); }));
-      P.append(h('div', { class: 'ph-swatches' }, LIGHT_COLOURS.map((c) => h('button', {
-        class: 'ph-sw' + (light.colour === c.id ? ' on' : ''), 'aria-label': `${c.name} light`, style: c.hex == null ? '' : `--c:#${c.hex.toString(16).padStart(6, '0')}`,
-        onclick: () => { light.colour = c.id; backdrops.applyLight(light, true); saveLight(); sfx.click(); renderPhotoPanel(); },
-      }))));
-      if (light.colour !== 'none') P.append(phSlider('Colour', 0, 1, 0.01, light.amount, (v) => `${Math.round(v * 100)}%`, (v) => { light.amount = v; backdrops.applyLight(light); saveLight(); }));
-      P.append(phSlider('Brightness', 0.15, 1.6, 0.01, light.bright, (v) => `${Math.round(v * 100)}%`, (v) => { light.bright = v; backdrops.applyLight(light); saveLight(); }));
-    }
+    const lightUI = (sceneId, colour) => (L) => {
+      L.append(phChips(SCENES.filter((x) => x.ready).map((x) => ({ id: x.id, name: x.name })), sceneId, (v) => {
+        build.scene = v; photoSceneFade(); backdrops.set(v); sfx.setScene(v); sfx.whoosh(); frame(overviewKey(), undefined, false, SCENE_FADE); commit(false);
+      }));
+      const isOn = (key) => key === 'tail' ? (build.fx.tail ?? build.fx.lights) : key === 'sig' ? build.fx.sig !== false : key === 'glow' ? build.glow.on : build.fx.lights;
+      const lamp = (key, label) => h('button', { class: 'ph-toggle' + (isOn(key) ? ' on' : ''), 'data-lamp': key, onclick: () => {
+        if (key === 'glow') { build.glow.on = !build.glow.on; car.glow.set(build.glow); sfx.glow(build.glow.on); commit(false); renderPhotoPanel(); requestRender(); return; }
+        if (key === 'tail') build.fx.tail = !(build.fx.tail ?? build.fx.lights);
+        else if (key === 'sig') { build.fx.sig = !(build.fx.sig !== false); car.setSignature(build.fx.sig); }
+        else build.fx.lights = !build.fx.lights;
+        car.setLights(!!build.fx.lights, build.fx.tail ?? !!build.fx.lights); sfx.lights(); commit(false); renderPhotoPanel(); requestRender();
+      } }, h('i'), label);
+      L.append(h('div', { class: 'ph-toggles' }, lamp('head', 'Headlights'), lamp('tail', 'Taillights'), lamp('sig', 'Signature'), lamp('glow', 'Underglow')));
+      if (sceneId === 'fuji') {
+        const lab = timeLabel(light.time);
+        const clock = h('div', { class: 'ph-clock' }, h('b', {}, lab.clock), h('span', {}, lab.name));
+        L.append(clock);
+        const row = phSlider('Time of day', 0, 24, 0.05, light.time, (v) => timeLabel(v).clock, (v) => {
+          light.time = v; const l = timeLabel(v); clock.firstChild.textContent = l.clock; clock.lastChild.textContent = l.name;
+          backdrops.applyLight(light); saveLight();
+          // the preset chips follow the slider in place, without a rebuild
+          for (const c of L.querySelectorAll('.ph-times .ph-chip')) c.classList.toggle('on', Math.abs(+c.dataset.id - v) < 0.03);
+        });
+        row.classList.add('ph-time');
+        L.append(row);
+        const times = phChips(TIMES.map(([n, v]) => ({ id: v, name: n })), TIMES.find(([, v]) => Math.abs(v - light.time) < 0.03)?.[1], (v) => { light.time = v; backdrops.applyLight(light, true); saveLight(); });
+        times.classList.add('ph-times');
+        L.append(times);
+      } else {
+        L.append(phSlider('Temperature', 2000, 10000, 50, light.temp, (v) => `${Math.round(v / 50) * 50} K`, (v) => { light.temp = v; backdrops.applyLight(light); saveLight(); }));
+        L.append(h('div', { class: 'ph-swatches' }, LIGHT_COLOURS.map((c) => h('button', {
+          class: 'ph-sw' + (colour === c.id ? ' on' : ''), 'aria-label': `${c.name} light`, style: c.hex == null ? '' : `--c:#${c.hex.toString(16).padStart(6, '0')}`,
+          onclick: () => { light.colour = c.id; backdrops.applyLight(light, true); saveLight(); sfx.click(); renderPhotoPanel(); },
+        }))));
+        if (colour !== 'none') L.append(phSlider('Colour', 0, 1, 0.01, light.amount, (v) => `${Math.round(v * 100)}%`, (v) => { light.amount = v; backdrops.applyLight(light); saveLight(); }));
+        L.append(phSlider('Brightness', 0.15, 1.6, 0.01, light.bright, (v) => `${Math.round(v * 100)}%`, (v) => { light.bright = v; backdrops.applyLight(light); saveLight(); }));
+      }
+    };
+    const on = LIGHT_COLOURS.find((c) => c.id !== 'none').id;
+    const alts = [];
+    if (build.scene !== 'fuji') alts.push(lightUI('fuji', light.colour));
+    if (build.scene === 'fuji' || light.colour === 'none') alts.push(lightUI('workshop', on));
+    stack(lightUI(build.scene, light.colour), alts);
   }
+  // put the scroll positions back (rows are matched in order; ghosts don't count)
+  liveRows().forEach((r, i) => { if (i in phMem.rows) r.scrollLeft = phMem.rows[i]; });
+  P.scrollTop = phMem.top;
+  phMore();
 }
+// a soft fade at the panel's foot while there is more below
+function phMore() { const P = $('#phPanel'); P.classList.toggle('more', P.scrollHeight - P.scrollTop - P.clientHeight > 4); }
+$('#phPanel').addEventListener('scroll', phMore, { passive: true });
 for (const b of document.querySelectorAll('#phTools button')) b.addEventListener('click', () => { ph.tool = ph.tool === b.dataset.tool ? null : b.dataset.tool; sfx.click(); renderPhotoPanel(); });
 
 // tap to focus: a quick tap (not a drag) on the scene focuses there
@@ -1371,7 +1415,8 @@ const bodyRoll = { a: 0, v: 0 };
 function loop() {
   requestAnimationFrame(loop);
   const dt = Math.min(clock.getDelta(), 0.05);
-  let anim = stepTween(dt);
+  let anim = false, rock = false;
+  const camTween = stepTween(dt);
   if (car.root) {
     if (car.update(dt)) anim = true;
     // engine torque twists the body on its springs as the revs climb (a damped spring, so it
@@ -1387,7 +1432,7 @@ function loop() {
         const rk = car.rock;   // a slammed car has less travel left to rock in
         car.setBodyAttitude(0, (R.a + Math.sin(t * 9.1) * shake + lope) * rk, Math.sin(t * Math.min(fire, 60) * 2.1) * shake * 0.4 * rk);
       }
-      anim = true;
+      rock = true;
     } else if (!switching && car.moving) { car.setBodyAttitude(0, 0, 0); anim = true; }
     if (flameUntil) {
       if (performance.now() > flameUntil) { flameUntil = 0; flameObjs.forEach((m) => { m.visible = false; }); popLight.intensity = 0; }
@@ -1395,6 +1440,10 @@ function loop() {
       anim = true;
     }
   }
+  // the car moved or opened: redraw the shadows. Engine rock and shake move the body by millimetres,
+  // so while that is all that's happening the shadows follow at a lower rate
+  if (anim || (rock && (loop.n = (loop.n || 0) + 1) % 6 === 0)) renderer.shadowMap.needsUpdate = true;
+  if (camTween || rock) anim = true;
   if (controls.update()) anim = true;
   if (backdrops.fade) anim = true;
   const photo = document.body.classList.contains('photo');
@@ -1421,6 +1470,13 @@ function prepareCar(c) {
   c.forward = sz.x > sz.z ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 0, 1);
   c.length = Math.max(sz.x, sz.z); c.width = Math.min(sz.x, sz.z);
   const wb = new THREE.Box3().setFromObject(c.wheelMounts.FL.mount); c.wheelRadius = Math.max(0.2, wb.getSize(new THREE.Vector3()).y / 2);
+  // everything solid casts a shadow; glass, lamp glows and effects don't
+  c.root.traverse((o) => {
+    if (!o.isMesh) return;
+    const ms = Array.isArray(o.material) ? o.material : [o.material];
+    o.castShadow = ms.every((m) => !m.transparent && m.blending === THREE.NormalBlending && m.visible !== false);
+    o.receiveShadow = true;
+  });
   c.setupLampLights();
   c.glow = new Underglow(); c.glow.attach(c);
   c.decals = new DecalManager(c, requestRender);
