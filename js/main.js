@@ -14,6 +14,7 @@ import { PhotoFX, Particles, PARTICLES, FILTERS } from './photofx.js';
 import { initSheet } from './sheet.js';
 import { Underglow } from './underglow.js';
 import { makeCard, prepareCard } from './sharecard.js';
+import { runTour, tourDue, resetTour } from './tour.js';
 
 const $ = (s) => document.querySelector(s);
 const V3 = (a) => new THREE.Vector3().fromArray(a);
@@ -1404,6 +1405,7 @@ $('#buildName').addEventListener('click', () => { if (!switching) openLibrary();
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') hide(); });
 }
 $('#libClose').addEventListener('click', closeLibrary);
+$('#libTour').addEventListener('click', () => { closeLibrary(); resetTour(); setTimeout(startTour, 250); });
 $('#library').addEventListener('click', (e) => { if (e.target.id === 'library') closeLibrary(); });
 $('#libNew').addEventListener('click', () => { saveNow(); build = garage.create(`${car.spec.name} ${garage.forCar(car.id).length + 1}`, car.id); applyBuild(true); renderPanel(); renderLibrary(); toast('New stock build'); });
 $('#libDup').addEventListener('click', () => { saveNow(); build = garage.duplicate(build.id); applyBuild(true); renderPanel(); renderLibrary(); toast('Duplicated'); });
@@ -1625,12 +1627,49 @@ function revealApp() {
   document.body.classList.add('arrive');
   document.body.classList.remove('booting');
   splashDone.then(() => {
-    window.__charcars = { get car() { return car; }, garage, get build() { return build; }, frame, get decals() { return decals; }, switchCar, get switching() { return switching; }, CARS, audio, sfx, sheet: sheetCtl, renderer, scene, camera, controls, backdrops, capture, openBuild, applyBuild, PRESETS, THREE, requestRender, photo: { ph, light, renderPhotoPanel, particles, photoFX, enterPhoto, exitPhoto, requestRender } };
+    window.__charcars = { get car() { return car; }, garage, get build() { return build; }, frame, get decals() { return decals; }, switchCar, get switching() { return switching; }, CARS, audio, sfx, sheet: sheetCtl, renderer, scene, camera, controls, backdrops, capture, openBuild, applyBuild, PRESETS, THREE, requestRender, tour: startTour, photo: { ph, light, renderPhotoPanel, particles, photoFX, enterPhoto, exitPhoto, requestRender } };
     setTimeout(() => { document.body.classList.remove('arrive'); document.documentElement.dataset.ready = '1'; prepareCard(); }, 900);
+    if (tourDue()) setTimeout(startTour, 1300);
     // once settled, get the other backdrop ready so the first switch to it fades smoothly
     setTimeout(() => backdrops.prewarm(camera), 2500);
   });
 }
+// first-run welcome and tour (js/tour.js)
+function startTour() {
+  if (switching || document.body.classList.contains('photo') || !car.root) return;
+  const box = new THREE.Box3(), v = new THREE.Vector3();
+  runTour({
+    profileSrc: 'assets/profile-sm.webp',
+    sfx,
+    // the car's outline on screen, kept between the top bar and the sheet
+    carRect() {
+      box.setFromObject(car.root);
+      let l = 1e9, t = 1e9, r = -1e9, b = -1e9;
+      for (let k = 0; k < 8; k++) {
+        v.set(k & 1 ? box.max.x : box.min.x, k & 2 ? box.max.y : box.min.y, k & 4 ? box.max.z : box.min.z).project(camera);
+        const x = (v.x + 1) / 2 * innerWidth, y = (1 - v.y) / 2 * innerHeight;
+        l = Math.min(l, x); r = Math.max(r, x); t = Math.min(t, y); b = Math.max(b, y);
+      }
+      const top = $('#topbar').getBoundingClientRect().bottom + 16, bot = $('#sheet').getBoundingClientRect().top - 16;
+      return { left: Math.max(12, l), right: Math.min(innerWidth - 12, r), top: Math.max(top, t), bottom: Math.min(bot, b) };
+    },
+    // fires once the player has turned the car by about 20 degrees, or zoomed
+    onDrag(fn) {
+      let a0 = null, r0 = 1;
+      const start = () => { a0 = controls.getAzimuthalAngle(); r0 = camera.position.distanceTo(controls.target); };
+      const change = () => {
+        if (a0 === null) return;
+        let d = Math.abs(controls.getAzimuthalAngle() - a0); if (d > Math.PI) d = 2 * Math.PI - d;
+        if (d > 0.35 || Math.abs(camera.position.distanceTo(controls.target) / r0 - 1) > 0.15) fn();
+      };
+      controls.addEventListener('start', start); controls.addEventListener('change', change);
+      return () => { controls.removeEventListener('start', start); controls.removeEventListener('change', change); };
+    },
+    // a slow turn behind the welcome card; when it stops the camera glides back to the usual view
+    spin(on) { controls.autoRotate = on; controls.autoRotateSpeed = 0.9; dirty = true; if (!on) frame(overviewKey(), undefined, false, 1.1); },
+  });
+}
+
 boot();
 
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
