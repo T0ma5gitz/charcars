@@ -183,6 +183,36 @@ not ship a GLB from a run with failures.
   a 56 px column on an iPhone Air (420 px wide).
 - Don't move the camera on repeated selections; only slot and tab changes frame a view.
 
+## Scenes (v4.5)
+- `js/scenes.js`: the scene list, the sky shader, the light keyframes and `Backdrops` (build, cache,
+  cross-fade, lighting, environment maps). Builders are step generators: `set()` runs one to the end
+  at once (`drain`), `prewarm()` steps through it with pauses so the UI stays responsive; a `set()`
+  during a background build finishes that same build. Each step blocks the page briefly, so
+  `prewarm()` only steps while nothing has animated for 400 ms (`backdrops.lastAnim`, set by the
+  render loop), or after 6 s regardless.
+- `js/scenekit.js`: shared tools. Noise (`noise(seed)`: `n`, tiling `t`, `fbm`, `tfbm`, `ridged`),
+  textures (`pixTex`, `surface` and `canvasSurface` give albedo plus a normal map from height),
+  `tube`, the tree builder (`makeTree(kind, seed, colourway)` for `sugi`, `pine`, `maple`, `sakura`;
+  leaf cards and bark from two atlases), `bakeImpostors` (renders tree variants into an atlas for far
+  billboards) and the atmosphere.
+- Atmosphere: `atmo(material, extra)` patches a material so `ATMO` (height fog with sun glow,
+  applied before tone mapping) replaces three's fog. `ATMO` is shared, so each scene keeps its own
+  values in `s.atmo` and `Backdrops._useAtmo(s)` puts them in place before drawing (cross-fades
+  draw two scenes in one frame). Scenery materials that should melt into the distance must go
+  through `atmo()`. The car is not patched.
+- `js/scene-fuji.js`: the road is a curvature plan integrated from the car outwards (`roadLine`;
+  `s` runs +z through the car, kappa > 0 bends uphill). `nearestField` finds the nearest road sample
+  for any point; `landform().H(x, z)` is the one height function (road bench, gutter, verge, cut
+  face, cliff, valley, far ridges). Two meshes sample it: a road-aligned corridor (fine across the
+  road edges) and a polar far mesh, which sinks itself out of sight under the corridor. Keep the road
+  dead straight and level for |s| < 26 (the car drives in and out along it) and the lay-by verge on
+  the hill side (the hero camera stands there).
+- `js/scene-workshop.js`: static props are merged per material (`buckets`) to keep draw calls low.
+  The reflection environment is a simplified copy of the room with bright lights (`envScene`); the
+  light controls recolour it through `rig.apply` and `_rebuildEnv`.
+- Keep the turntable and bay lines, the `Ground` names and the y = 0 floor: the car, its contact
+  shadow and the tests depend on them. The camera's far plane is 6500 m for Fuji's distance.
+
 ## Photo Mode
 - `js/photofx.js` is the post-processing chain, used only in photo mode and for captures:
   1. Scene to an MSAA half-float target with depth.

@@ -1,7 +1,31 @@
-# CharCars v4.4
+# CharCars v4.5
 
 Charlie's true-3D car-customisation garage: three bespoke cars, 120 swappable parts each, paint,
 decals, sounds, two scenes and a photo mode. It's a Wardstar Games app.
+
+## New in v4.5: both scenes rebuilt
+- **Mount Fuji pass** is now a real touge: a two-lane road cut into the mountainside, twisting away
+  round spurs and gullies in both directions, with a white guard rail along a sheer drop to a forested
+  valley 200 m below. The hill side has a concrete gutter and a latticed cut slope; there are curve
+  signs, chevrons, a convex mirror, delineators and utility poles with cables.
+- **Trees are modelled**: Japanese cedars, red pines, maples and cherry blossoms, each with a
+  branching trunk and leaf sprays, in several variants. Distant forest uses billboards rendered from
+  those same trees, so near and far match.
+- **Textures**: asphalt with stones, sealed cracks, repair patches, polished tyre tracks and worn
+  lines; layered rock on the cliffs; grass, gravel, concrete and forest canopy, all blended by slope
+  and height, and varied at several scales so nothing visibly repeats.
+- **Atmosphere**: aerial perspective that thickens with distance and thins with height, glows
+  towards the sun and takes the sky's colour; mist lying in the valley; a forested ridge and higher
+  hills in layers between the road and a much larger, snow-streaked Fuji; clouds in the sky. All of
+  it follows the Photo Mode time of day, from dawn to night.
+- **The workshop** is a working garage round the same studio bay: polished concrete with saw-cut
+  joints, stains and tyre marks; ribbed wall cladding over a dark wainscot; steel columns with
+  hazard tape, roof trusses and high windows; a ribbed roller door with daylight under it; tool
+  cabinets, a bench and pegboard, a wall of alloys, shelving, a tyre rack, a two-post lift, cones and
+  more. The car's paint and the floor reflect the actual hexagon ceiling, light blades and sign, and a
+  faint haze gives the room depth. The garage light colour controls tint all of it.
+- Both scenes are generated on the device (no extra downloads). The Fuji pass is built in small
+  steps in the background after launch, so the app stays responsive.
 
 ## New in v4.4: share cards
 - Sharing a photo from Photo Mode now sends a **CharCars card**: the photo framed around the car,

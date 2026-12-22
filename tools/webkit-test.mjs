@@ -15,6 +15,7 @@ const js = (script, args = []) => S('POST', '/execute/sync', { script, args });
 const jsa = (script, args = []) => S('POST', '/execute/async', { script, args });
 const shot = async (name) => fs.writeFileSync(`${out}/${name}.png`, Buffer.from(await S('GET', '/screenshot'), 'base64'));
 try {
+  await S('POST', '/timeouts', { script: 120000 });   // software GL in CI is slow; the roof animations run on frames
   await S('POST', '/window/rect', { width: 420, height: 912 });
   await S('POST', '/url', { url });
   // launch splash: wait for the animated logo, then tap it like a player would
@@ -139,6 +140,8 @@ try {
     const v43 = await jsa(`const done = arguments[arguments.length-1]; (async () => {
       const c = __charcars, car = c.car, b = c.build, r = {};
       const wait = (ms) => new Promise(r2 => setTimeout(r2, ms));
+      // the garage draws fastest under software GL, and these checks are about the car
+      if (c.backdrops.id !== 'workshop') { b.scene = 'workshop'; c.backdrops.set('workshop'); }
       Object.assign(b.stance, { height: 1, rake: 0.5, camber: 1, size: 20 }); car.setStance(b.stance);
       Object.assign(b.glow, { on: true, front: true, sides: true, rear: true, color: '#00E5FF', power: 1 }); car.glow.set(b.glow);
       r.kits = car.kits.length; car.setKit('k1'); b.kit = 'k1'; car.setStance(b.stance);
@@ -152,6 +155,12 @@ try {
         r[code] = { t: car.tops.t, secs: +((performance.now() - t0) / 1000).toFixed(1) };
       }
       c.renderer.localClippingEnabled && (r.clip = true);
+      // frame rate on each scene (software GL here: compare runs, not phones)
+      for (const id of ['workshop', 'fuji']) {
+        b.scene = id; c.backdrops.set(id); c.frame(id === 'fuji' ? 'hero_fuji' : 'overview', 1, true); await wait(1500);
+        const t1 = performance.now(); for (let i = 0; i < 5; i++) { c.renderer.render(c.scene, c.camera); c.renderer.getContext().finish(); }
+        r['ms_' + id] = Math.round((performance.now() - t1) / 5);
+      }
       done(r);
     })().catch(e => done({ error: String(e) }));`);
     console.log('v4.3', JSON.stringify(v43));

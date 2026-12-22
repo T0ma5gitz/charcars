@@ -44,6 +44,8 @@ export default async function (p, out) {
   await p.tap('#photoShutter'); await p.waitForTimeout(2500);
   ok(await p.evaluate(() => document.getElementById('photoLast').classList.contains('has')), 'shutter makes a photo (thumbnail shows)');
   await p.tap('#photoLast'); await p.waitForTimeout(500);
+  // the viewer opens on the share card (v4.4); the plain photo is one tap away
+  await p.tap('#photoSeg button[data-v="photo"]'); await p.waitForTimeout(500);
   const dims = await p.evaluate(() => { const i = document.getElementById('photoImg'); return [i.naturalWidth, i.naturalHeight]; });
   ok(dims[1] >= 2000, `photo is full resolution: ${dims.join('×')}`);
   await shot('14-result');
