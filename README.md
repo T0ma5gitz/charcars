@@ -1,7 +1,16 @@
-# CharCars v4.10
+# CharCars v4.11
 
 Charlie's true-3D car-customisation garage: three bespoke cars, 120 swappable parts each, paint,
-decals, sounds, two scenes and a photo mode. It's a Wardstar Games app.
+decals, sounds, three scenes and a photo mode. It's a Wardstar Games app.
+
+## New in v4.11: Whilton Mill
+- A third scene: the junior kart circuit at Whilton Mill, laid out from an aerial photo of the real
+  track. The car sits on the pit straight beside six rental karts on the apron, with the red-and-grey
+  clubhouse, the brick annex, its podium and chequered board behind. Around them are the concrete
+  track with kerbs, rubbered racing line and damp patches, the tyre walls, post-and-rail fencing,
+  floodlight masts, oaks round the edge and fields beyond.
+- An English sky with more cloud, its own time of day in Photo Mode, and its own ambience: a breeze,
+  birdsong, rooks, and karts lapping somewhere out on the circuit.
 
 ## New in v4.10: launch, loading page, garage
 - The logo launch plays smoothly and on its own again. If anything is still loading when it zooms

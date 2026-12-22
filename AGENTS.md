@@ -224,6 +224,30 @@ not ship a GLB from a run with failures.
   receive. The soft contact shadow under the car stays as ambient occlusion.
 - Shadow cameras also see layers 1–2. Photo Mode's mask puts the car on them, as well as layer 0.
 
+## Whilton Mill (v4.11)
+- `scene-whilton.js`, `buildWhiltonGen(renderer, sky)`, wrapped by `whiltonGen` in scenes.js (its
+  envScene, exposure 1.05, `cloudCover` 0.45, a denser, nearer haze). It shares Fuji's sky shader and
+  `_fujiLight`, so the time of day and stars work the same way. `SKY_UNIFORMS.cover` thickens the
+  clouds; `_fujiLight` sets it from `s.cloudCover` (0 for Fuji).
+- The layout is a closed centripetal Catmull-Rom through points traced on the aerial (`RAW`, in
+  pixels; 0.118 m per pixel), turned so the pit straight runs along z and the car is at the origin
+  with the centre line 0.9 m to its right. The pit apron and clubhouse are on -x. Each 0.5 m sample
+  carries a frame, a smoothed curvature, kerb weights (inside the tighter bends, outside the
+  tightest) and a racing-line offset. A chamfer distance field (0.5 m) drives the worn verges,
+  ground flattening and the placement of tyre walls and trees.
+- Track ribbon: concrete in 4.5 m bays, rubber on the racing line, red and white kerbs painted on,
+  a chequered start line, damp patches that shine. Ground: mown grass with stripes, earth at the
+  verges, and a patchwork of fields with hedge lines beyond about 150 m.
+- Karts: six, built from extrusions and tubes, merged by material; liveries teal (geometric) or red;
+  numbers from one atlas. Tyre walls: one InstancedMesh of lathe tyres. The oak (`oak` in
+  scenekit's SPECIES) uses leaf atlas rows 2–3 (green); the atlas is 4 rows now, so card v is
+  row / 4. Fuji's trees use rows 0–1 as before.
+- `OUTDOOR` in main.js lists the sky-lit scenes for Photo Mode's time-of-day controls.
+  `hero_whilton` frames the car from the track side (side +1).
+- Ambience `_whilton()` in sound.js: a breeze bed, birdsong, rooks, and `kartPass`, a synthesised
+  single-cylinder that swells, pans past and fades.
+- Trademarks are left off: the podium board carries plain lettering and the banner has no brand.
+
 ## Launch and preload (v4.10)
 - Three stages, kept apart: the logo sequence (splash.js: tap, draw, rev, thud, zoom; it never waits
   and carries no loading indicator), then the loading page (`#loadPage`), only if anything is still

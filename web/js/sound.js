@@ -136,7 +136,7 @@ class Ambience {
     if (scene === this.scene) return;
     this.stop();
     this.scene = scene;
-    if (scene === 'fuji') this._fuji(); else this._workshop();
+    if (scene === 'fuji') this._fuji(); else if (scene === 'whilton') this._whilton(); else this._workshop();
   }
   stop() {
     const t = this.ctx.currentTime;
@@ -194,6 +194,16 @@ class Ambience {
       else if (r < 0.9) this._voice((d, t) => compressor(this, d, t), pan, 0.05, 0.4);
       else this._voice((d, t) => drill(this, d, t, rand(0.5, 1.1)), pan, 0.03, 0.8);
     }, 2.5, 7);
+  }
+
+  // ---- Whilton Mill: a breeze across the fields, birdsong, rooks, and karts lapping somewhere out
+  // on the big circuit
+  _whilton() {
+    this._bed('bandpass', 420, 0.5, 0.05, 0.07, 220);
+    this._bed('highpass', 2800, 0.3, 0.005, 0.09, 700);
+    this._loop(() => this._voice((d, t) => birdSong(this, d, t), rand(-0.9, 0.9), rand(0.035, 0.07), 0.5), 2, 6);
+    this._loop(() => this._voice((d, t) => crow(this, d, t), rand(-1, 1), 0.025, 0.9), 10, 24);
+    this._loop(() => this._voice((d, t) => kartPass(this, d, t, rand(5, 8)), 0, rand(0.02, 0.04), 0.7), 7, 16);
   }
 
   // ---- Fuji: mountain wind, birdsong, insects and the odd crow
@@ -264,6 +274,23 @@ function compressor(o, dest, t) {
   f.type = 'lowpass'; f.frequency.value = 260;
   g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.35, t + 0.6); g.gain.setValueAtTime(0.35, t + 2.4); g.gain.linearRampToValueAtTime(0, t + 3.2);
   w.connect(f).connect(g).connect(dest); w.start(t); w.stop(t + 3.3);
+}
+// a kart in the distance: a buzzy single-cylinder that swells, dopplers past and fades, its revs
+// dipping for each bend
+function kartPass(o, dest, t, dur) {
+  const c = o.ctx, os = c.createOscillator(), os2 = c.createOscillator(), f = c.createBiquadFilter(), g = c.createGain();
+  const p = c.createStereoPanner ? c.createStereoPanner() : null;
+  os.type = 'sawtooth'; os2.type = 'square';
+  const base = rand(95, 125);
+  os.frequency.setValueAtTime(base * 0.9, t);
+  for (let k = 1; k <= 6; k++) os.frequency.linearRampToValueAtTime(base * (k % 2 ? 1.15 : 0.82) * (k < 3 ? 1.06 : 0.94), t + dur * k / 6);
+  os2.frequency.value = base * 0.5; os2.detune.value = 8;
+  const g2 = c.createGain(); g2.gain.value = 0.35; os2.connect(g2).connect(f);
+  f.type = 'lowpass'; f.frequency.value = 900; f.Q.value = 2;
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1, t + dur * 0.45); g.gain.linearRampToValueAtTime(0, t + dur);
+  os.connect(f).connect(g);
+  if (p) { const side = Math.random() < 0.5 ? -1 : 1; p.pan.setValueAtTime(-0.8 * side, t); p.pan.linearRampToValueAtTime(0.8 * side, t + dur); g.connect(p).connect(dest); } else g.connect(dest);
+  os.start(t); os2.start(t); os.stop(t + dur + 0.1); os2.stop(t + dur + 0.1);
 }
 function birdSong(o, dest, t) {
   const kind = Math.floor(Math.random() * 4);
