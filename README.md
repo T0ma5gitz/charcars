@@ -1,7 +1,20 @@
-# CharCars v4.5
+# CharCars v4.6
 
 Charlie's true-3D car-customisation garage: three bespoke cars, 120 swappable parts each, paint,
 decals, sounds, two scenes and a photo mode. It's a Wardstar Games app.
+
+## New in v4.6: real shadows and steadier menus
+- **Dynamic shadows**, always on. On the Fuji pass the sun (or the moon at night) casts real shadows
+  from the car, the guard rail, poles, signs, trees and the cut slope. They swing round, stretch and
+  soften as the time of day changes. In the workshop the key light throws the car's shadow across
+  the turntable, and it follows the garage light's brightness.
+- **Photo Mode panels no longer cover the tool tabs.** Rows used to squash and spill out over the
+  tabs on smaller screens (FX with particles, Light on the Fuji pass); now a panel scrolls inside
+  its own space, with a soft fade when there's more below.
+- **Menus stay still.** Tapping an option (a filter like Noir, a particle type, a time of day) keeps
+  every row where it was instead of jumping back to the start. Panels whose options come and go
+  (particle sliders, the light colour slider, the two scenes' light controls) keep the same size, so
+  nothing shifts under your finger.
 
 ## New in v4.5: both scenes rebuilt
 - **Mount Fuji pass** is now a real touge: a two-lane road cut into the mountainside, twisting away

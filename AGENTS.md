@@ -213,6 +213,20 @@ not ship a GLB from a run with failures.
 - Keep the turntable and bay lines, the `Ground` names and the y = 0 floor: the car, its contact
   shadow and the tests depend on them. The camera's far plane is 6500 m for Fuji's distance.
 
+## Shadows (v4.6)
+- Shadow maps are always on (`PCFSoftShadowMap`) but redrawn only when needed:
+  `renderer.shadowMap.autoUpdate` is false. `requestRender()`, any car animation, a scene switch,
+  `applyLight` and each pass of a cross-fade set `needsUpdate`. Camera moves don't (the controls'
+  change listener only sets `dirty`), because the shadows don't depend on the camera.
+- Fuji: `rig.sun` is the only caster, with a 60 m box round the car (2048 map). Below the horizon
+  `_fujiLight` moves it to the moon's direction and colour. `shadow.intensity` softens shadows at low
+  sun. Casters: the car, the corridor terrain, rails, props and modelled trees. Land materials use
+  `envMapIntensity` 0.45, because sky light isn't shadowed and would wash the shadows out.
+- Workshop: `rig.key` casts over a 12 m box (1024 map, intensity 0.75).
+- Car meshes cast unless transparent or additive (glass doesn't block light); all receive. Decals
+  receive. The soft contact shadow under the car stays as ambient occlusion.
+- Shadow cameras also see layers 1–2. Photo Mode's mask puts the car on them, as well as layer 0.
+
 ## Photo Mode
 - `js/photofx.js` is the post-processing chain, used only in photo mode and for captures:
   1. Scene to an MSAA half-float target with depth.
@@ -235,6 +249,13 @@ not ship a GLB from a run with failures.
   Done and the × always stay on screen on every phone and in landscape. Done, the ×, a backdrop
   tap and Escape all close it. `tools/result-checks.mjs` checks this; run it at several sizes
   (e.g. `VW=402 VH=874`, `375 667`, `874 402`).
+- The photo panel (`renderPhotoPanel`) keeps its scroll and each chip row's scroll across rebuilds
+  (`phMem`). Options that come and go are built as invisible `.ph-layer.ghost` layers in the same
+  grid cell (`.ph-stack`), so the panel is always the size of its largest state. Panel children
+  are `flex:none`: they must never shrink, or they spill over the tool tabs.
+  `tools/jump-checks.mjs` taps options in every scrolling row of the sheet and of each photo tool,
+  and fails if anything moves. It also checks the panel stays above the tabs. Run it at 375×667
+  and 402×874.
 - Settings persist in `charcars.photo` and `charcars.light`. `tools/photo-checks.mjs` checks every
   tool and screenshots each effect.
 

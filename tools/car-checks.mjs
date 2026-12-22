@@ -32,7 +32,7 @@ export default async function (p, out) {
   await p.waitForTimeout(800); await p.screenshot({ path: `${out}/c-04-saloon.png` });
 
   // rear doors open and close
-  const rd = await p.evaluate(async () => { const c = window.__charcars.car; const h = c.hinge.rdoor_r; const a0 = h.obj.rotation.y; c.toggleHinge('rdoor_r'); c.toggleHinge('rdoor_l'); await new Promise((r) => setTimeout(r, 1300)); return { a0, a1: h.obj.rotation.y, l: c.hinge.rdoor_l.obj.rotation.y }; });
+  const rd = await p.evaluate(async () => { const c = window.__charcars.car; const h = c.hinge.rdoor_r; const a0 = h.obj.rotation.y; c.toggleHinge('rdoor_r'); c.toggleHinge('rdoor_l'); const t0 = performance.now(); await new Promise((r) => setTimeout(r, 1300)); while (Math.abs(h.obj.rotation.y - a0) < 0.9 && performance.now() - t0 < 12000) await new Promise((r) => setTimeout(r, 200));   /* frame-rate bound under software GL */ return { a0, a1: h.obj.rotation.y, l: c.hinge.rdoor_l.obj.rotation.y }; });
   ok(Math.abs(rd.a1 - rd.a0) > 0.9 && rd.l < rd.a0 - 0.9 + 1e-6 + 2, 'rear doors swing open: ' + JSON.stringify(rd));
   await p.evaluate(() => window.__charcars.frame('side', -1)); await p.waitForTimeout(1300);
   await p.screenshot({ path: `${out}/c-05-saloon-rear-doors.png` });

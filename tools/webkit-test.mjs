@@ -103,6 +103,17 @@ try {
     done(r);
   })().catch(e => done({ error: String(e) }));`);
   console.log('photo', JSON.stringify(ph));
+  // v4.6: in Safari's engine too, the FX (with particles) and Light panels stay above the tool tabs
+  const pan = await jsa(`const done = arguments[arguments.length-1]; (async () => {
+    const c = __charcars, P = c.photo, r = {}, wait = (ms) => new Promise(r2 => setTimeout(r2, ms));
+    for (const t of ['fx', 'light']) {
+      P.ph.tool = t; if (t === 'fx') { P.ph.particles = 'dust'; } P.renderPhotoPanel(); await wait(700);
+      const a = document.getElementById('phPanel').getBoundingClientRect(), b = document.getElementById('phTools').getBoundingClientRect();
+      r[t] = { panelBottom: Math.round(a.bottom), tabsTop: Math.round(b.top), ok: a.bottom <= b.top + 0.5 };
+    }
+    P.ph.tool = null; P.renderPhotoPanel(); done(r);
+  })().catch(e => done({ error: String(e) }));`);
+  console.log('panels', JSON.stringify(pan));
   await shot('wk-02-photo-fuji-night');
   // the result viewer fits the screen and can be dismissed
   const clickEl = async (sel) => { const e = await S('POST', '/element', { using: 'css selector', value: sel }); await S('POST', `/element/${Object.values(e)[0]}/click`, {}); };

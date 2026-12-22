@@ -653,6 +653,14 @@ export function* buildWorkshopGen() {
 
   const hemi = new THREE.HemisphereLight(0xdfe6ff, 0x2a2622, 0.6); g.add(hemi);
   const key = new THREE.DirectionalLight(0xffffff, 1.6); key.position.set(3, 7, -4); g.add(key);
+  // the key light throws the car's shadow across the turntable (soft: a small map over a small box)
+  key.castShadow = true;
+  key.shadow.mapSize.set(1024, 1024);
+  Object.assign(key.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6, near: 2, far: 20 });
+  key.shadow.camera.updateProjectionMatrix();
+  key.shadow.camera.layers.enable(1); key.shadow.camera.layers.enable(2);   // the car lives on layers 1-2 (photo mask)
+  key.shadow.bias = -0.0005; key.shadow.normalBias = 0.03; key.shadow.intensity = 0.75;
+  g.traverse((o) => { if (o.isMesh && !o.material.isMeshBasicMaterial && !o.material.isShaderMaterial) o.receiveShadow = true; });
   const rim = new THREE.DirectionalLight(0xffb070, 0.8); rim.position.set(-5, 3, 6); g.add(rim);
   yield;
 

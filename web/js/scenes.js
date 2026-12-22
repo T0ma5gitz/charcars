@@ -173,6 +173,7 @@ export class Backdrops {
     }
     this.scene.add(s.group);
     this._useAtmo(s);
+    this.renderer.shadowMap.needsUpdate = true;
     this.scene.environment = s.env;
     this.scene.background = s.background;
     this.scene.fog = s.fog;
@@ -261,6 +262,7 @@ export class Backdrops {
       this._fc = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
     }
     if (this._rt.width !== size.x || this._rt.height !== size.y) this._rt.setSize(size.x, size.y);
+    r.shadowMap.needsUpdate = true;
     const env = S.environment, bg = S.background, fog = S.fog;
     // the old scene, into the target
     S.remove(cur.group); S.add(A.group);
@@ -271,6 +273,7 @@ export class Backdrops {
     S.remove(A.group); S.add(cur.group);
     S.environment = env; S.background = bg; S.fog = fog;
     this._useAtmo(cur);
+    r.shadowMap.needsUpdate = true;
     r.setRenderTarget(null); r.render(S, camera);
     // the old one over it, fading out (each at its own exposure)
     const u = this._fq.material.uniforms, e = k * k * (3 - 2 * k);
@@ -285,6 +288,7 @@ export class Backdrops {
     this.light = { ...LIGHT_DEFAULT, ...light };
     const s = this.current; if (!s || !s.rig) return;
     if (this.id === 'workshop') this._workshopLight(s); else this._fujiLight(s);
+    this.renderer.shadowMap.needsUpdate = true;
     this.renderer.toneMappingExposure = s.exposure;
     this._envDirty = true;
     if (now) this._rebuildEnv(); else this._throttleEnv();
@@ -317,9 +321,18 @@ export class Backdrops {
     U.sunVis.value = THREE.MathUtils.smoothstep(el, -1.5, 1.5);
     U.night.value = THREE.MathUtils.smoothstep(-el, 4, 14);
     U.moonVis.value = THREE.MathUtils.smoothstep(mel, -3, 6) * THREE.MathUtils.smoothstep(-el, 0, 8);
-    r.sun.position.copy(sd).multiplyScalar(100); r.sun.color.copy(k.sun); r.sun.intensity = 3.0 * day;
-    r.moon.position.copy(md).multiplyScalar(100); r.moon.intensity = 0.5 * U.moonVis.value;
-    r.hemi.color.copy(k.hemi); r.hemi.groundColor.copy(k.gnd).multiplyScalar(0.8); r.hemi.intensity = k.hemiI;
+    // one shadow-casting light: the sun while it is up, then the moon, so the car, rails, trees and
+    // cliffs throw shadows that swing and stretch with the time of day, and fade with the light
+    if (el > -1.5) {
+      r.sun.position.copy(sd).multiplyScalar(100); r.sun.color.copy(k.sun); r.sun.intensity = 3.8 * day;
+      r.moon.intensity = 0.5 * U.moonVis.value;
+    } else {
+      r.sun.position.copy(md).multiplyScalar(100); r.sun.color.copy(r.moon.color); r.sun.intensity = 0.5 * U.moonVis.value;
+      r.moon.intensity = 0;
+    }
+    // shadows soften as the light gets low and weak (more sky light fills them)
+    r.sun.shadow.intensity = 0.35 + 0.6 * THREE.MathUtils.smoothstep(el, 2, 25) * (el > -1.5 ? 1 : 0.4);
+    r.hemi.color.copy(k.hemi); r.hemi.groundColor.copy(k.gnd).multiplyScalar(0.8); r.hemi.intensity = k.hemiI * (1 - 0.4 * day);   // by day the sun does more of the work, so shadows read
     r.fill.intensity = 0.5 * day;
     const lit = 0.15 + 0.85 * THREE.MathUtils.smoothstep(el, -8, 8);
     r.egM.color.setHex(0x3a4030).multiplyScalar(lit); r.hillM.color.setHex(0x2c3a2c).multiplyScalar(lit);

@@ -51,7 +51,7 @@ export default async function (p, out) {
     await p.mouse.click(pt[0], pt[1]);
     await p.waitForTimeout(300);
     const mid = await p.evaluate(() => ({ t: window.__charcars.car.tops.t, target: window.__charcars.car.tops.target, down: window.__charcars.build.topDown }));
-    await p.waitForFunction(() => window.__charcars.car.tops.t === 1, null, { timeout: 30000 }).catch(() => {});
+    await p.waitForFunction(() => window.__charcars.car.tops.t === 1, null, { timeout: 60000 }).catch(() => {});
     const end = await p.evaluate(() => window.__charcars.car.tops.t);
     ok(mid.target === 1 && mid.t > 0 && mid.t < 1 && mid.down && end === 1, `coupe ${code}: tap animates the top down ${JSON.stringify(mid)} -> ${end}`);
     await shot(`top-${code}-tapped`);

@@ -162,7 +162,7 @@ export class DecalManager {
       try { geo = new DecalGeometry(target, pos, e, size); } catch (err) { continue; }
       if (!geo.attributes.position || geo.attributes.position.count === 0) { geo.dispose(); continue; }
       geo.applyMatrix4(inv);
-      const mesh = new THREE.Mesh(geo, it.mat);
+      const mesh = new THREE.Mesh(geo, it.mat); mesh.receiveShadow = true;   // decals darken with the body in shadow
       mesh.renderOrder = 2; mesh.name = 'Decal_' + d.id; mesh.userData.decal = d.id;
       pivot.add(mesh);
       it.meshes.push(mesh);
