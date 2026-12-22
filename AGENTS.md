@@ -227,16 +227,6 @@ not ship a GLB from a run with failures.
   receive. The soft contact shadow under the car stays as ambient occlusion.
 - Shadow cameras also see layers 1–2. Photo Mode's mask puts the car on them, as well as layer 0.
 
-## Loading wheel (v4.8)
-- `busy(fn, centre)` in main.js: puts `#busy` up, waits two frames so it is painted, runs `fn`, then
-  waits for the frame after (where shaders compile) before taking it down. `busyOn()`/`busyOff()`
-  nest (a counter) for work spread over awaits, such as the car swap.
-- The wheel is CSS only: a rotate animation and an opacity/scale transition with a 0.15 s delay.
-  Browsers run those on the compositor, so it keeps turning while JavaScript or shader compiles
-  block, and quick jobs never flash it. Do not drive it from JavaScript.
-- Wrap anything new that builds a scene, loads a model or compiles shaders. `tools/busy-checks.mjs`
-  covers it; light taps (tabs, parts) must not bring it up.
-
 ## Welcome tour (v4.7)
 - `web/js/tour.js`: a welcome card, then spotlight steps (car, `#tabs`, `#buildName`, `#btnPhoto`).
   It runs 1.3 s after the launch settles when `localStorage['charcars.toured']` is unset, and
