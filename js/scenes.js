@@ -4,12 +4,13 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { ATMO } from './scenekit.js';
 import { buildFujiGen, drain } from './scene-fuji.js';
 import { buildWorkshopGen } from './scene-workshop.js';
+import { buildWhiltonGen } from './scene-whilton.js';
 
 export const SCENES = [
   { id: 'workshop', name: 'Workshop', note: 'Studio bay, LED ceiling', ready: true },
   { id: 'fuji', name: 'Mount Fuji pass', note: 'Mountain road at golden hour', ready: true },
+  { id: 'whilton', name: 'Whilton Mill', note: 'Junior circuit, pit straight', ready: true },
   { id: 'silverstone', name: 'Silverstone', note: 'Planned for a later version', ready: false },
-  { id: 'whilton', name: 'Whilton Mill', note: 'Planned for a later version', ready: false },
   { id: 'london', name: 'London', note: 'Planned for a later version', ready: false },
 ];
 
@@ -28,7 +29,7 @@ const SKY_UNIFORMS = {
   sunDir: { value: new THREE.Vector3(-0.5, 0.35, 0.7).normalize() }, moonDir: { value: new THREE.Vector3(0.5, 0.6, -0.6).normalize() },
   zen: { value: new THREE.Color() }, hor: { value: new THREE.Color() }, gnd: { value: new THREE.Color() }, sunCol: { value: new THREE.Color() },
   sunVis: { value: 1 }, moonVis: { value: 0 }, night: { value: 0 },
-  fogc: ATMO.aFogCol, cloudLit: { value: new THREE.Color(1, 1, 1) }, cloudDark: { value: new THREE.Color(0.5, 0.55, 0.6) },
+  fogc: ATMO.aFogCol, cloudLit: { value: new THREE.Color(1, 1, 1) }, cloudDark: { value: new THREE.Color(0.5, 0.55, 0.6) }, cover: { value: 0 },
 };
 let skyMat = null;
 function skyMaterial() {
@@ -37,7 +38,7 @@ function skyMaterial() {
     side: THREE.BackSide, depthWrite: false, fog: false,
     uniforms: SKY_UNIFORMS,
     vertexShader: 'varying vec3 vD; void main(){ vD = normalize((modelMatrix*vec4(position,1.)).xyz - cameraPosition); gl_Position = projectionMatrix*viewMatrix*modelMatrix*vec4(position,1.); gl_Position.z = gl_Position.w; }',
-    fragmentShader: `varying vec3 vD; uniform vec3 sunDir, moonDir, zen, hor, gnd, sunCol, fogc, cloudLit, cloudDark; uniform float sunVis, moonVis, night;
+    fragmentShader: `varying vec3 vD; uniform vec3 sunDir, moonDir, zen, hor, gnd, sunCol, fogc, cloudLit, cloudDark; uniform float sunVis, moonVis, night, cover;
       float hash(vec3 p){ p = fract(p * .3183099 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
       float h2(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
@@ -68,7 +69,7 @@ function skyMaterial() {
         if (y > .0) {
           vec2 cp = d.xz / (y + .06) * .9 + vec2(3.1, 7.4);
           float n = fbm(cp * .55) * .75 + fbm(cp * 2.1 + 4.) * .25;
-          float cov = smoothstep(.5, .72, n) * smoothstep(.0, .08, y) * (1. - smoothstep(.55, .9, y) * .7);
+          float cov = smoothstep(.5 - cover * .3, .72 - cover * .2, n) * smoothstep(.0, .08, y) * (1. - smoothstep(.55, .9, y) * .7 * (1. - cover));
           float wisp = smoothstep(.55, .8, fbm(vec2(cp.x * .25, cp.y * 1.6) + 11.)) * .45 * smoothstep(.02, .3, y);
           float a = max(cov, wisp);
           float lit = pow(max(dot(d, sunDir), 0.), 3.) * sunVis;
@@ -85,6 +86,29 @@ function skyMaterial() {
       }`,
   });
   return skyMat;
+}
+
+// Whilton Mill: the same sky and outdoor light as Fuji, a softer English haze and more cloud
+function* whiltonGen(renderer) {
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(5600, 48, 24), skyMaterial());
+  sky.name = 'Sky'; sky.frustumCulled = false;
+  const s = yield* buildWhiltonGen(renderer, sky);
+  const envScene = new THREE.Scene();
+  envScene.add(new THREE.Mesh(new THREE.SphereGeometry(50, 32, 16), skyMaterial()));
+  const egM = new THREE.MeshBasicMaterial({ color: 0x3a4030 });
+  const eg = new THREE.Mesh(new THREE.CircleGeometry(48, 32), egM);
+  eg.rotation.x = -Math.PI / 2; eg.position.y = -1; envScene.add(eg);
+  // a ring of trees, lower than Fuji's hills, and the clubhouse's red block on one side
+  const hillM = new THREE.MeshBasicMaterial({ color: 0x2c3a2c, side: THREE.BackSide });
+  const hp = [];
+  for (let i = 0; i <= 64; i++) { const a = i / 64 * Math.PI * 2; hp.push(Math.cos(a) * 46, -1, Math.sin(a) * 46, Math.cos(a) * 46, 3 + 2.5 * Math.abs(Math.sin(a * 5.3 + 1)) + 1.5 * Math.abs(Math.sin(a * 13.1)), Math.sin(a) * 46); }
+  const hg = new THREE.BufferGeometry(); hg.setAttribute('position', new THREE.Float32BufferAttribute(hp, 3));
+  const hi = []; for (let i = 0; i < 64; i++) { const k = i * 2; hi.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); } hg.setIndex(hi);
+  envScene.add(new THREE.Mesh(hg, hillM));
+  const club = new THREE.Mesh(new THREE.BoxGeometry(4, 8, 30), new THREE.MeshBasicMaterial({ color: 0x5a1a1a }));
+  club.position.set(-30, 3, 8); envScene.add(club);
+  return { group: s.group, envScene, background: null, fog: null, exposure: 1.05, cloudCover: 0.45, rig: { ...s.rig, egM, hillM },
+    atmo: { fog: new THREE.Color(0xc8d0d8), sun: new THREE.Color(1, 0.85, 0.7), dir: new THREE.Vector3(0, 0.3, 1).normalize(), density: 0.0006, fall: 0.004, glow: 0.4 } };
 }
 
 function* fujiGen(renderer) {
@@ -151,7 +175,7 @@ export function timeLabel(h) {
 export function sunElevation(h) { return 62 * Math.sin(Math.PI * (h - 6) / 12); }
 // builders are step generators: set() runs one to the end at once, buildAll() (the launch) steps through
 // it with a pause between steps so the loading ring keeps updating
-const BUILDERS = { workshop: buildWorkshopGen, fuji: fujiGen };
+const BUILDERS = { workshop: buildWorkshopGen, fuji: fujiGen, whilton: whiltonGen };
 
 export class Backdrops {
   constructor(renderer, scene) {
@@ -260,7 +284,7 @@ export class Backdrops {
     return true;
   }
 
-  // light: { temp, colour, amount, bright } for the workshop, { time } (hours) for Fuji.
+  // light: { temp, colour, amount, bright } for the workshop, { time } (hours) outdoors (Fuji, Whilton).
   // The environment map is rebuilt too (throttled), so reflections follow the light.
   applyLight(light, now = false) {
     this.light = { ...LIGHT_DEFAULT, ...light };
@@ -293,6 +317,7 @@ export class Backdrops {
     const mel = THREE.MathUtils.clamp(-el * 0.85, -30, 58), maz = az + Math.PI;
     const md = new THREE.Vector3(Math.cos(rad(mel)) * Math.cos(maz), Math.sin(rad(mel)), Math.cos(rad(mel)) * Math.sin(maz));
     const k = skyAt(el), U = SKY_UNIFORMS, r = s.rig;
+    U.cover.value = s.cloudCover || 0;
     U.sunDir.value.copy(sd); U.moonDir.value.copy(md);
     U.zen.value.copy(k.zen); U.hor.value.copy(k.hor); U.gnd.value.copy(k.gnd); U.sunCol.value.copy(k.sun);
     const day = THREE.MathUtils.smoothstep(el, -2, 10);

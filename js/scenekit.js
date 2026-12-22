@@ -187,22 +187,25 @@ export function merge(list) {
 
 // ------------------------------------------------------------------ trees
 // Leaf and bark atlases are drawn once. Leaf atlas: 4 cells across (cedar spray, pine tuft, maple,
-// blossom), 2 rows (two colourways). Bark atlas: 4 columns.
+// blossom), 4 rows (colourways; rows 2-3 are English summer greens, for the oak). Bark atlas: 4 columns.
 let ATLAS = null;
 function leafAtlas() {
-  const W = 1024, H = 512, cw = W / 4, ch = H / 2;
+  const W = 1024, H = 1024, cw = W / 4, ch = H / 4;
   return canvasTex(W, H, (g) => {
     g.clearRect(0, 0, W, H);
     const r = rng(77);
-    for (let row = 0; row < 2; row++) for (let col = 0; col < 4; col++) {
+    for (let row = 0; row < 4; row++) for (let col = 0; col < 4; col++) {
       g.save(); g.translate(col * cw, row * ch);
       g.beginPath(); g.rect(0, 0, cw, ch); g.clip();
       const pal = [
         [['#2f4a2a', '#3d5c30', '#4c6b35', '#25391f'], ['#33502c', '#456636', '#58773d', '#2a4122']],   // sugi
         [['#304d2c', '#3f6233', '#527a3c', '#253a20'], ['#3a5a30', '#4f723a', '#668a45', '#2c4424']],   // pine
-        [['#b8321c', '#d4471f', '#e0662a', '#8f2416'], ['#d2701f', '#e59a2c', '#f0b83a', '#a24f17']],   // maple
+        [['#b8321c', '#d4471f', '#e0662a', '#8f2416'], ['#d2701f', '#e59a2c', '#f0b83a', '#a24f17'],
+          ['#3c5a26', '#4b6b2c', '#5d7d35', '#2d461d'], ['#4f6226', '#62732c', '#76853a', '#3b4c1f']],   // maple; oak (green)
         [['#f6c6d3', '#f9d8e1', '#eeb0c3', '#e598b0'], ['#f9e1e8', '#fcebf0', '#f3c3d2', '#eaa9be']],   // sakura
-      ][col][row];
+      ][col][row] || [
+        [['#2f4a2a', '#3d5c30', '#4c6b35', '#25391f']], [['#304d2c', '#3f6233', '#527a3c', '#253a20']], null, [['#f6c6d3', '#f9d8e1', '#eeb0c3', '#e598b0']],
+      ][col][0];
       if (col === 0) {   // cedar: drooping sprays of scale-like needles
         for (let k = 0; k < 9; k++) {
           const x0 = cw * (0.1 + 0.8 * r()), y0 = ch * (0.05 + 0.3 * r());
@@ -289,6 +292,8 @@ const SPECIES = {
   pine: { h: [12, 17], crown: 0.55, spread: 0.32, cell: 1, bark: 1, card: [2.0, 2.6], cards: 70, shape: 'pads' },
   maple: { h: [7, 10], crown: 0.3, spread: 0.55, cell: 2, bark: 2, card: [1.6, 2.2], cards: 110, shape: 'dome' },
   sakura: { h: [6, 8], crown: 0.32, spread: 0.65, cell: 3, bark: 3, card: [1.5, 2.0], cards: 110, shape: 'dome' },
+  // English oak: a broad, dense crown (colourways 2 and 3)
+  oak: { h: [13, 19], crown: 0.26, spread: 0.5, cell: 2, bark: 2, card: [2.3, 3.1], cards: 230, shape: 'dome' },
 };
 
 /** A tree: { wood, leaf } geometries (metres, base at the origin), uv into the atlases. */
@@ -316,7 +321,7 @@ export function makeTree(kind, seed = 1, colourway = 0) {
     const ax = a.clone().multiplyScalar(ca).add(b.clone().multiplyScalar(sa)).multiplyScalar(size * 0.5);
     const bx = b.clone().multiplyScalar(ca).sub(a.clone().multiplyScalar(sa)).multiplyScalar(size * 0.5 * (kind === 'sugi' ? 1.3 : 1));
     const cell = S.cell, row = colourway;
-    const u0 = cell / 4 + 0.004, u1 = (cell + 1) / 4 - 0.004, v0 = row / 2 + 0.004, v1 = (row + 1) / 2 - 0.004;
+    const u0 = cell / 4 + 0.004, u1 = (cell + 1) / 4 - 0.004, v0 = row / 4 + 0.003, v1 = (row + 1) / 4 - 0.003;
     cards.push({ c, ax, bx, u: [u0, u1], v: [1 - v1, 1 - v0] });
   };
   if (S.shape === 'cone') {
