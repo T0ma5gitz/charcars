@@ -422,27 +422,6 @@ const secLabel = (txt, extra) => h('div', { class: 'sec-label' }, txt, extra ? h
 
 let toastT = 0;
 // a short message; with an action ({label, fn}) it carries a button (e.g. Undo) and stays longer
-// A loading wheel for work that freezes the page (building a scene, compiling shaders, a new car).
-// It is pure CSS (a transform and an opacity transition), which the browser keeps animating on its
-// compositor while JavaScript is blocked; it is put on screen and given two frames to be painted
-// before the work starts. It fades in only after a short delay, so quick jobs never flash it.
-let busyN = 0, busyT = 0;
-const twoFrames = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-function busyOn(centre = false) {
-  const el = $('#busy');
-  if (busyN++ === 0) { clearTimeout(busyT); el.classList.toggle('mid', centre); el.hidden = false; void el.offsetWidth; el.classList.add('on'); }
-}
-function busyOff() {
-  if (busyN === 0 || --busyN > 0) return;
-  const el = $('#busy'); el.classList.remove('on');
-  busyT = setTimeout(() => { if (!busyN) el.hidden = true; }, 400);
-}
-// run fn with the wheel up; it stays until the frame after fn (where shaders compile) has drawn
-async function busy(fn, centre = false) {
-  busyOn(centre);
-  try { await twoFrames(); await fn(); requestRender(); await twoFrames(); } finally { busyOff(); }
-}
-
 function toast(msg, action) {
   const t = $('#toast'); t.replaceChildren(msg); t.classList.add('show');
   t.classList.toggle('act', !!action);
@@ -582,9 +561,6 @@ function fitKit(code, undoable = true) {
   const prev = build.kit || null;
   if (prev === code) return;
   build.kit = code;
-  busy(() => fitKitNow(code, prev, undoable));
-}
-function fitKitNow(code, prev, undoable) {
   car.setKit(code);
   afterKitChange();
   sfx.part('fbumper', 10);
@@ -973,7 +949,7 @@ function panelScene(P) {
   P.append(secLabel('BACKDROP'));
   const g = h('div', { class: 'grid2 prime', 'data-key': 'scenes' });
   for (const s of SCENES.filter((x) => x.ready)) {
-    g.append(h('button', { class: 'scene-card' + (build.scene === s.id ? ' on' : ''), onclick: () => { if (build.scene === s.id && backdrops.id === s.id) return; build.scene = s.id; renderPanel(); busy(() => { backdrops.set(s.id, SCENE_FADE); sfx.setScene(s.id); sfx.whoosh(); frame(overviewKey(), undefined, false, SCENE_FADE); commit(false); renderPanel(); }); } }, h('b', {}, s.name)));
+    g.append(h('button', { class: 'scene-card' + (build.scene === s.id ? ' on' : ''), onclick: () => { build.scene = s.id; backdrops.set(s.id, SCENE_FADE); sfx.setScene(s.id); sfx.whoosh(); frame(overviewKey(), undefined, false, SCENE_FADE); commit(false); renderPanel(); requestRender(); } }, h('b', {}, s.name)));
   }
   P.append(g);
 }
@@ -1057,7 +1033,7 @@ function exitPhoto() {
   renderer.setPixelRatio(DPR);
   resize();
 }
-$('#btnPhoto').addEventListener('click', () => { if (!inPhoto()) busy(enterPhoto, true); });
+$('#btnPhoto').addEventListener('click', enterPhoto);
 $('#photoExit').addEventListener('click', exitPhoto);
 $('#photoHide').addEventListener('click', () => { photoUI.classList.toggle('min'); sfx.click(); });
 $('#photoGrid').addEventListener('click', () => { ph.grid = !ph.grid; savePh(); $('#phGrid').hidden = !ph.grid; $('#photoGrid').classList.toggle('on', ph.grid); sfx.click(); });
@@ -1137,7 +1113,7 @@ function renderPhotoPanel() {
   } else if (t === 'light') {
     const lightUI = (sceneId, colour) => (L) => {
       L.append(phChips(SCENES.filter((x) => x.ready).map((x) => ({ id: x.id, name: x.name })), sceneId, (v) => {
-        build.scene = v; busy(() => { photoSceneFade(); backdrops.set(v); sfx.setScene(v); sfx.whoosh(); frame(overviewKey(), undefined, false, SCENE_FADE); commit(false); });
+        build.scene = v; photoSceneFade(); backdrops.set(v); sfx.setScene(v); sfx.whoosh(); frame(overviewKey(), undefined, false, SCENE_FADE); commit(false);
       }));
       const isOn = (key) => key === 'tail' ? (build.fx.tail ?? build.fx.lights) : key === 'sig' ? build.fx.sig !== false : key === 'glow' ? build.glow.on : build.fx.lights;
       const lamp = (key, label) => h('button', { class: 'ph-toggle' + (isOn(key) ? ' on' : ''), 'data-lamp': key, onclick: () => {
@@ -1369,7 +1345,7 @@ function renderLibrary() {
       b.thumb ? h('img', { src: b.thumb, alt: '' }) : h('div', { class: 'thumb' }),
       h('div', {}, nameEl, h('div', { class: 'dt' }, (b.id === build.id ? 'Open now · ' : '') + new Date(b.updated).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })),
         h('div', { class: 'acts' },
-          b.id !== build.id ? h('button', { class: 'btn small primary', onclick: () => { closeLibrary(); busy(() => { openBuild(b.id); toast(`Opened ${b.name}`); }); } }, 'Open') : null,
+          b.id !== build.id ? h('button', { class: 'btn small primary', onclick: () => { openBuild(b.id); closeLibrary(); toast(`Opened ${b.name}`); } }, 'Open') : null,
           h('button', { class: 'btn small', onclick: () => { if (b.id === build.id) saveNow(); const c = garage.duplicate(b.id); build = c; applyBuild(true); renderPanel(); renderLibrary(); toast('Duplicated'); } }, 'Duplicate'),
           h('button', { class: 'btn small', onclick: () => renameInline(b, nameEl) }, 'Rename'),
           h('button', { class: 'btn small ghost', onclick: () => { if (!confirm(`Delete “${b.name}”?`)) return; const wasCur = b.id === build.id; garage.remove(b.id); if (wasCur) { build = garage.current; applyBuild(true); renderPanel(); } renderLibrary(); } }, 'Delete'))));
@@ -1552,12 +1528,11 @@ async function switchCar(id) {
     shadow.position.z = z;
   });
   audio.stop();
-  busyOn(); await twoFrames();
   bodyRoll.a = bodyRoll.v = 0; old.setBodyAttitude(0, 0, 0);
   // (it stays in the scene, out of shot, until the next car is in: the light count never changes,
   // so no shader is rebuilt mid-drive)
   const nc = await next;
-  if (!nc) { busyOff(); old.root.position.z = 0; old.setBodyAttitude(0, 0, 0); shadow.position.z = 0; toast('That car could not load. Check your connection.'); return endSwitch(); }
+  if (!nc) { old.root.position.z = 0; old.setBodyAttitude(0, 0, 0); shadow.position.z = 0; toast('That car could not load. Check your connection.'); return endSwitch(); }
   scene.remove(old.root);
   old.root.position.z = 0; old.setBodyAttitude(0, 0, 0); old.roll(0);
   // the next car, on its own build
@@ -1576,7 +1551,6 @@ async function switchCar(id) {
   delete $('#panel').dataset.tab;
   renderPanel();
   try { if (renderer.compileAsync) await renderer.compileAsync(scene, camera); } catch (e) { /* draw compiles */ }
-  requestRender(); await twoFrames(); busyOff();
   frame('swap', 1, false, 0.5);
   // the next car arrives already running, its engine coming in from the left
   await audio.start({ crank: false });

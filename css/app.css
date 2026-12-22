@@ -511,13 +511,3 @@ body.swapping #sheet{opacity:.55;transition:opacity .3s}
 #tour.still *{animation:none!important;transition-duration:.01s!important}
 body.touring #toast{z-index:80}
 .lib-tour{align-self:center;background:none;border:0;color:var(--mut);font:inherit;font-weight:800;font-size:13px;padding:8px 12px;text-decoration:underline;text-underline-offset:3px}
-
-/* ---------- v4.8 loading wheel for work that freezes the page (busy() in main.js) ---------- */
-/* transform and opacity only, so it keeps turning on the compositor while scripts are blocked */
-#busy{position:fixed;z-index:65;left:50%;top:calc(var(--sat) + (100vh - var(--sat) - var(--sheet-h)) * .5);width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:50%;background:rgba(18,19,22,.72);box-shadow:0 8px 30px rgba(0,0,0,.45),inset 0 0 0 1px rgba(255,255,255,.06);pointer-events:none;opacity:0;transform:scale(.8);transition:opacity .2s ease,transform .25s ease;will-change:opacity,transform}
-#busy.on{opacity:1;transform:none;transition:opacity .25s ease .15s,transform .35s cubic-bezier(.2,.9,.25,1) .15s}
-#busy[hidden]{display:none}
-#busy i{position:absolute;inset:11px;border-radius:50%;border:3.5px solid rgba(255,255,255,.12);border-top-color:var(--acc);border-right-color:var(--acc);animation:busySpin .75s linear infinite;will-change:transform}
-@keyframes busySpin{to{transform:rotate(360deg)}}
-body.photo #busy,#busy.mid{top:50%}
-@media (prefers-reduced-motion:reduce){#busy i{animation-duration:1.6s}}
