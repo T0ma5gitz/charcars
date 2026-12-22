@@ -27,7 +27,7 @@ renderer.setPixelRatio(DPR);
 renderer.toneMapping = THREE.NeutralToneMapping;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(36, 1, 0.05, 2000);
+const camera = new THREE.PerspectiveCamera(36, 1, 0.05, 6500);
 camera.position.set(4.4, 1.5, -5.0);
 const backdrops = new Backdrops(renderer, scene);
 
@@ -1403,6 +1403,7 @@ function loop() {
     if (ph.roll) camera.rotateZ(THREE.MathUtils.degToRad(-ph.roll));
     if (particles.active) { particles.uni.uTime.value += dt; anim = true; }
   }
+  if (anim) backdrops.lastAnim = performance.now();   // background scene building waits for a still moment
   if ((anim || dirty) && !coverScene) {
     // keep the near plane as far out as the view allows: much finer depth precision on phone GPUs
     const nn = THREE.MathUtils.clamp(camera.position.distanceTo(controls.target) * 0.04, 0.03, 0.3);
