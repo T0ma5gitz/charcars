@@ -30,7 +30,7 @@ try {
   console.log('needle', await js('return document.querySelector(".em-needle").getAttribute("transform")'));
   console.log('splash tap', await js('return document.getElementById("splash").className'));
   const t0 = Date.now();
-  while (Date.now() - t0 < 180000) { if (await js('return document.documentElement.dataset.ready === "1"')) break; await new Promise((r) => setTimeout(r, 1000)); }
+  while (Date.now() - t0 < 420000) { if (await js('return document.documentElement.dataset.ready === "1"')) break; await new Promise((r) => setTimeout(r, 1000)); }
   console.log('ready', await js('return document.documentElement.dataset.ready'), 'after', Date.now() - t0, 'ms');
   console.log('after splash', JSON.stringify(await js('const c=__charcars;return {splashGone:getComputedStyle(document.getElementById("splash")).display==="none", ctx:c.audio.ctx&&c.audio.ctx.state, fx:!!c.sfx.fxOut}')));
   console.log('ua', await js('return navigator.userAgent'));
@@ -149,7 +149,7 @@ try {
   const sp2 = await S('POST', '/element', { using: 'css selector', value: '.splash-start' });
   await S('POST', `/element/${Object.values(sp2)[0]}/click`, {});
   const t1 = Date.now();
-  while (Date.now() - t1 < 120000) { if (await js('return document.documentElement.dataset.ready === "1"')) break; await new Promise((r2) => setTimeout(r2, 1000)); }
+  while (Date.now() - t1 < 420000) { if (await js('return document.documentElement.dataset.ready === "1"')) break; await new Promise((r2) => setTimeout(r2, 1000)); }
   console.log('after reload', JSON.stringify(await js('const b=__charcars.build;return {name:b.name, fb:b.parts.fbumper, sp:b.parts.spoiler, door_r:__charcars.car.M.paint_door_r.color.getHexString()}')));
   await new Promise((r2) => setTimeout(r2, 2000));
   await shot('wk-02-reloaded');

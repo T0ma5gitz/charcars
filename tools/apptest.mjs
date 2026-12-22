@@ -18,7 +18,7 @@ await p.screenshot({ path: `${out}/00-splash-start.png` });
 await p.tap('.splash-start');
 await p.waitForTimeout(600); await p.screenshot({ path: `${out}/00-splash-intro.png` });
 await p.waitForTimeout(550); await p.screenshot({ path: `${out}/00-splash-reveal.png` });
-await p.waitForFunction(() => document.documentElement.dataset.ready === '1', null, { timeout: 120000 });
+await p.waitForFunction(() => document.documentElement.dataset.ready === '1', null, { timeout: 300000 });
 console.log('ready in', Date.now() - t0, 'ms');
 await p.waitForTimeout(1500);
 await p.screenshot({ path: `${out}/00-ready.png` });

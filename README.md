@@ -1,7 +1,14 @@
-# CharCars v4.7
+# CharCars v4.9
 
 Charlie's true-3D car-customisation garage: three bespoke cars, 120 swappable parts each, paint,
 decals, sounds, two scenes and a photo mode. It's a Wardstar Games app.
+
+## New in v4.9: everything loads at launch
+- After the launch animation, a loading ring counts up under the logo while the gauge needle
+  climbs to the redline. Meanwhile the app downloads all three cars, builds both scenes and prepares
+  every effect, part and paint. Once inside, switching scene or car, opening Photo Mode or fitting a
+  body kit no longer pauses to load.
+- (v4.8, a loading wheel shown during each pause, was rolled back in favour of this.)
 
 ## New in v4.7: welcome tour
 - The first time Charlie opens the app, a welcome card with the profile picture says hello while the car

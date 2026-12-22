@@ -48,7 +48,8 @@ export class Car {
   async load(url, onProgress) {
     const loader = new GLTFLoader();
     loader.setMeshoptDecoder(MeshoptDecoder);
-    const gltf = await new Promise((res, rej) => loader.load(url, res, (e) => {
+    // a URL, or the GLB's bytes already fetched (the launch preloads every car)
+    const gltf = url instanceof ArrayBuffer ? await loader.parseAsync(url, '') : await new Promise((res, rej) => loader.load(url, res, (e) => {
       if (e.lengthComputable && onProgress) onProgress(e.loaded / e.total);
     }, rej));
     const root = gltf.scene.getObjectByName('CharCar') || gltf.scene;

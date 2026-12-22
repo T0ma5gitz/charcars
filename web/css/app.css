@@ -95,9 +95,6 @@ svg{display:block}
 #splash.thud .emblem{animation:kick .5s cubic-bezier(.2,1.8,.4,1)}
 @keyframes kick{0%{transform:scale(1)}25%{transform:scale(1.14)}100%{transform:scale(1)}}
 /* if the car is still loading when the sequence ends, a slim bar holds under the name */
-.splash-wait{position:absolute;left:50%;top:calc(var(--fx-y,40%) + 30vw);width:120px;margin-left:-60px;height:3px;border-radius:3px;background:rgba(255,255,255,.08);overflow:hidden;opacity:0;transition:opacity .3s}
-.splash-wait i{display:block;height:100%;width:calc(var(--p,0) * 100%);background:var(--acc);transition:width .2s}
-#splash.waiting .splash-wait{opacity:1}
 #splash.thud .em-glow{stroke-dashoffset:0;animation:emGlow .8s ease-out forwards}
 #splash.thud .splash-mark{animation:punch .42s cubic-bezier(.2,1.6,.4,1)}
 @keyframes ripple{0%{opacity:1;transform:scale(1)}45%{opacity:.8}100%{opacity:0;transform:scale(10)}}
@@ -106,7 +103,6 @@ svg{display:block}
 
 /* 4. swoosh: fly into the app */
 #splash.go{animation:splashBg .42s .22s ease-in forwards;pointer-events:none}
-#splash.go .splash-wait{opacity:0}
 #splash.go .splash-mark{animation:splashZoom .55s cubic-bezier(.55,0,.85,.25) forwards}
 @keyframes splashZoom{0%{transform:scale(1);opacity:1}70%{opacity:.85}100%{transform:scale(9);opacity:0}}
 @keyframes splashBg{to{background:rgba(18,19,22,0)}}
@@ -511,3 +507,19 @@ body.swapping #sheet{opacity:.55;transition:opacity .3s}
 #tour.still *{animation:none!important;transition-duration:.01s!important}
 body.touring #toast{z-index:80}
 .lib-tour{align-self:center;background:none;border:0;color:var(--mut);font:inherit;font-weight:800;font-size:13px;padding:8px 12px;text-decoration:underline;text-underline-offset:3px}
+
+/* ---------- v4.9 launch loading ring: preloads everything after the thud ---------- */
+/* (opacity and transform only, and nothing that needs the page to restyle mid-load: the app's
+   preload keeps the page busy, but the compositor keeps these running) */
+.splash-load{position:absolute;left:50%;top:calc(50% + clamp(84px,19vw,120px));width:64px;height:64px;margin-left:-32px;opacity:0;transform:translateY(14px) scale(.85);transition:opacity .35s ease,transform .5s cubic-bezier(.2,.9,.25,1);pointer-events:none}
+#splash.loading .splash-load{opacity:1;transform:none;transition-delay:.12s}
+#splash.loaded .splash-load{opacity:0;transform:scale(1.25);transition:opacity .3s ease,transform .38s cubic-bezier(.4,0,.2,1)}
+.sl-ring{position:relative;width:100%;height:100%}
+.sl-ring svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+.sl-track{fill:none;stroke:rgba(255,255,255,.08);stroke-width:3}
+.sl-fill{fill:none;stroke:rgba(255,132,43,.4);stroke-width:3;stroke-linecap:round;stroke-dasharray:175.93;stroke-dashoffset:calc(175.93 * (1 - var(--p,0)))}
+.sl-spin{position:absolute;inset:0;border-radius:50%;border:3px solid transparent;border-top-color:var(--acc);will-change:transform;animation:slSpin .8s linear infinite;filter:drop-shadow(0 0 6px rgba(255,132,43,.55))}
+@keyframes slSpin{to{transform:rotate(360deg)}}
+.sl-pct{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:Manrope,sans-serif;font-weight:800;font-size:15px;color:var(--tx);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.sl-pct::after{content:"%";font-size:10px;color:var(--mut);margin:2px 0 0 1px}
+#splash.still .sl-spin{animation:slSpin 1.6s linear infinite!important}

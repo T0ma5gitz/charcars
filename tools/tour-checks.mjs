@@ -13,7 +13,7 @@ export default async function (p, out) {
   await p.goto(url.href.replace('tour=', 'tour'));
   await p.waitForSelector('.splash-start', { state: 'visible', timeout: 15000 }); await p.waitForTimeout(500);
   await p.tap('.splash-start');
-  await p.waitForFunction(() => document.documentElement.dataset.ready === '1', null, { timeout: 120000 });
+  await p.waitForFunction(() => document.documentElement.dataset.ready === '1', null, { timeout: 300000 });
   await p.waitForSelector('#tour.in', { timeout: 8000 }).catch(() => {});
   ok(!!(await p.$('#tour.in')), 'welcome card appears after the launch');
   await p.waitForTimeout(1600);

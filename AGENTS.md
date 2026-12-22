@@ -94,7 +94,7 @@ not ship a GLB from a run with failures.
   the ground. Lights and anything else that rides on the car go in `car.body`.
 - Scenes: `backdrops.set(id, fade)` cross-fades (`renderFade` draws the old scene to a target and
   blends it over the new one; progress steps per frame so a slow first frame cannot skip it).
-  `backdrops.prewarm()` compiles every scene after boot. A car swap keeps the current scene.
+  Every scene is built and compiled at launch (see Launch preload). A car swap keeps the current scene.
 - Card pictures are captured from the app (photo mode, workshop, overview, glow off), cropped to
   16:10 at 320×200 WebP.
 - `tools/car-checks.mjs` checks the picker, swaps, per-car builds, rear doors, paint panels, every
@@ -186,10 +186,7 @@ not ship a GLB from a run with failures.
 ## Scenes (v4.5)
 - `js/scenes.js`: the scene list, the sky shader, the light keyframes and `Backdrops` (build, cache,
   cross-fade, lighting, environment maps). Builders are step generators: `set()` runs one to the end
-  at once (`drain`), `prewarm()` steps through it with pauses so the UI stays responsive; a `set()`
-  during a background build finishes that same build. Each step blocks the page briefly, so
-  `prewarm()` only steps while nothing has animated for 400 ms (`backdrops.lastAnim`, set by the
-  render loop), or after 6 s regardless.
+  at once (`drain`), `buildAll()` steps through each with a pause between steps (the launch preload).
 - `js/scenekit.js`: shared tools. Noise (`noise(seed)`: `n`, tiling `t`, `fbm`, `tfbm`, `ridged`),
   textures (`pixTex`, `surface` and `canvasSurface` give albedo plus a normal map from height),
   `tube`, the tree builder (`makeTree(kind, seed, colourway)` for `sugi`, `pine`, `maple`, `sakura`;
@@ -226,6 +223,31 @@ not ship a GLB from a run with failures.
 - Car meshes cast unless transparent or additive (glass doesn't block light); all receive. Decals
   receive. The soft contact shadow under the car stays as ambient occlusion.
 - Shadow cameras also see layers 1–2. Photo Mode's mask puts the car on them, as well as layer 0.
+
+## Launch preload (v4.9)
+- After the launch's thud, the splash shows a loading ring (`.splash-load`: a CSS spinning arc around
+  the percentage, the progress filling the ring, the logo's needle climbing to the redline) while
+  `preloadAll()` in main.js makes everything ready; then the logo zooms in as before (at least 0.9 s
+  of ring, so it never flickers).
+- `preloadAll()`: the other cars' GLBs download from boot (`fetchCar`, with progress) and are set up
+  (`loadCar` parses the fetched bytes); `backdrops.buildAll()` builds both scenes; `warmAll()`
+  compiles every shader: each car in each scene with everything shown (all parts, kits, tops, lamps;
+  `frustumCulled` off), every paint and wheel finish on the real materials, a decal, Photo Mode with
+  every pass and every particle, drawn to the screen and into a render target, plus each scene change
+  both ways and one cross-fade each way.
+- Why the scene change both ways: three.js draws a frame's shadow maps before it updates the light
+  list, so the first frame after a scene change draws shadows with the previous scene's lights, which
+  are separate shader variants.
+- The exhaust-pop light now always rides on the car on show (dark until a pop), so the light count,
+  and every shader, is the same whatever exhaust is fitted.
+- Nothing heavy runs once the launch has started until the ring is on screen (`loadingP`), so the
+  rev never stutters. Downloads and car parsing may run while the Start button waits; compiling
+  never does.
+- A warm-up decal's material is kept (`warmKeep`): disposing it would release its shader.
+- `tools/preload-checks.mjs` counts GPU programs: none may be added by scene switches, car swaps,
+  finishes, parts, kits, roofs, lamps, underglow, decals or Photo Mode after launch. Known gap: a car
+  swap started during a scene cross-fade can still compile one small shadow shader.
+- Under software rendering the launch takes about 60 s (tests wait up to 300 s for ready).
 
 ## Welcome tour (v4.7)
 - `web/js/tour.js`: a welcome card, then spotlight steps (car, `#tabs`, `#buildName`, `#btnPhoto`).

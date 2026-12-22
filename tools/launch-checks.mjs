@@ -13,6 +13,6 @@ export default async function (p, out) {
   await p.waitForSelector('.splash-start', { state: 'visible', timeout: 15000 });
   const waiting = await p.evaluate(() => document.documentElement.dataset.ready !== '1');
   await p.tap('.splash-start');
-  await p.waitForFunction(() => document.documentElement.dataset.ready === '1', null, { timeout: 60000 });
+  await p.waitForFunction(() => document.documentElement.dataset.ready === '1', null, { timeout: 300000 });
   console.log('reload shows splash again, app waits for tap:', waiting);
 }
