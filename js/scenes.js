@@ -185,12 +185,12 @@ export class Backdrops {
   }
 
   // Build every backdrop now (the launch's loading screen), a step at a time so the page can breathe
-  async buildAll(onStep) {
+  async buildAll(onStep, gate = () => new Promise((res) => setTimeout(res, 0))) {
     for (const id of Object.keys(BUILDERS)) {
       if (this.cache[id]) continue;
       const it = BUILDERS[id](this.renderer);
       let r;
-      while (!(r = it.next()).done) { if (onStep) onStep(id); await new Promise((res) => setTimeout(res, 0)); }
+      while (!(r = it.next()).done) { if (onStep) onStep(id); await gate(); }
       this._finish(id, r.value);
     }
   }

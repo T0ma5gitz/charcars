@@ -6,14 +6,14 @@
 //   4. swoosh: the logo zooms into the app
 // Music and ambience wait until it is over. Plays on every launch or reload; reduced motion
 // gets the same steps with fades. hooks (from main.js): onStart, onTap, onDraw, onRev, onThud,
-// beforeZoom (a promise: the app is ready to be seen), progress, onZoom, onDone.
+// onZoom (the app shows itself, or its loading page, under the zoom), onDone.
 
 // timeline, in seconds from the tap (matches the CSS delays in #splash.intro)
 export const LAUNCH = {
   draw: { arc: [0.12, 0.7], trace: [0.2, 1.3], letters: [...Array(8)].map((_, i) => 0.58 + i * 0.075), ticks: [0, 1, 2, 3].map((i) => 0.5 + i * 0.07 + 0.1), hub: 0.84 },
   needle: 1.42,       // the needle appears at idle
   rev: 1.55,          // the rev starts
-  loadAfterThud: 0.45,   // the loading ring comes in after the ripple
+  zoomAfterThud: 0.62,
 };
 // rpm against time into the rev: idle, a quick blip, fall back, then up to the limiter
 const KEYS = [[0, 900], [0.1, 950], [0.24, 4300], [0.42, 2700], [0.7, 7700], [0.76, 7300], [0.8, 7700], [0.85, 7300], [0.9, 7700], [1.05, 6400], [1.6, 3000]];
@@ -57,46 +57,17 @@ export function runSplash(hooks = {}) {
     el.style.setProperty('--fx-y', `${er.top + er.height / 2 - sr.top}px`);
     el.style.setProperty('--fx-d', `${Math.round(er.width * 0.84)}px`);
   };
-  // After the thud the logo eases up and a loading ring appears: a spinning arc (CSS, so it keeps
-  // turning while the app works flat out) around the percentage, with the progress filling the ring.
-  // The app preloads everything meanwhile; the zoom waits for it, and the ring shows for a moment
-  // at least so it never just flickers.
-  const LOAD_MIN = 900;
-  const whenAppReady = () => {
-    const ready = Promise.resolve(call('beforeZoom'));
-    let waiting = true; ready.then(() => { waiting = false; });
-    const box = el.querySelector('.splash-load'), pct = el.querySelector('.sl-pct');
-    const t0 = performance.now();
-    el.classList.add('loading');
-    // tell the app once the ring is on screen (two frames), so its heavy work starts after that
-    requestAnimationFrame(() => requestAnimationFrame(() => call('onLoading')));
-    let shown = 0;
-    const tick = () => {
-      const p = waiting ? Math.min(0.99, call('progress') || 0) : 1;
-      shown += (p - shown) * 0.35; if (!waiting && shown > 0.995) shown = 1;
-      el.style.setProperty('--p', shown.toFixed(4));
-      // the needle climbs with it, from where the rev left it up to the redline
-      setNeedle(3000 + shown * 4700);
-      pct.textContent = String(Math.round(shown * 100));
-      box.setAttribute('aria-valuenow', pct.textContent);
-      if (waiting || shown < 1) requestAnimationFrame(tick);
-    };
-    tick();
-    return ready
-      .then(() => new Promise((r) => setTimeout(r, Math.max(0, LOAD_MIN - (performance.now() - t0)))))
-      .then(() => new Promise((r) => { const w = () => (shown >= 1 ? r() : requestAnimationFrame(w)); w(); }))
-      .then(() => { el.classList.add('loaded'); return new Promise((r) => setTimeout(r, reduced ? 120 : 380)); });
-  };
   const thud = () => {
     if (thudded) return; thudded = true;
     placeFx();
     call('onThud');
     if (!reduced) el.classList.add('thud');
-    after(LAUNCH.rev + REV.thud + LAUNCH.loadAfterThud, () => whenAppReady().then(() => {
+    // the zoom never waits: underneath is the app if it is ready, otherwise its loading page
+    after(LAUNCH.rev + REV.thud + LAUNCH.zoomAfterThud, () => {
       call('onZoom');
       el.classList.add(reduced ? 'fade' : 'go');
       setTimeout(finish, reduced ? 420 : 700);
-    }));
+    });
   };
 
   const rev = () => {

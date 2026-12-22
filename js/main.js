@@ -56,22 +56,19 @@ for (const ev of ['pointerup', 'touchend', 'click', 'keydown']) document.addEven
 // music and ambience wait until it has flown into the app
 // boot choreography: nothing in the 3D view or the UI is shown half-ready. While the splash is up the
 // scene is not drawn; the car is prepared behind it, then revealed with the UI sliding in.
-let seqRunning = false, thudDone = false, thudReached = () => {}, loadPct = 0, coverScene = true;
-const thudP = new Promise((r) => { thudReached = r; });
-let loadingShown = () => {}; const loadingP = new Promise((r) => { loadingShown = r; });   // the launch's loading ring is up
+let seqRunning = false, loadPct = 0, coverScene = true, isReady = false;
+// the launch is over once the logo has zoomed away (into the garage, or onto the loading page)
+let launchOver = () => {}; const launchOverP = new Promise((r) => { launchOver = r; });
 let readyResolve; const appReady = new Promise((r) => { readyResolve = r; });
 const splash = runSplash({
   onTap: () => audio.unlock(),
   onDraw: (plan, elapsed) => sfx.launchDraw(plan, elapsed),
   onRev: (rpmAt, rev) => sfx.launchRev(rpmAt, rev.dur, { cuts: rev.cuts, fadeAt: rev.thud + 0.05 }),
   onStart: () => { seqRunning = true; },
-  onThud: () => { sfx.launchBoom(); thudDone = true; thudReached(); },
-  onLoading: () => loadingShown(),
-  // the logo only flies in once the car is loaded, placed, compiled and drawn behind it
-  beforeZoom: () => appReady,
-  progress: () => loadPct,
-  onZoom: () => { sfx.launchWhoosh(0.75); revealApp(); },
-  onDone: () => sfx.releaseBg(),
+  onThud: () => sfx.launchBoom(),
+  // the logo flies into the garage if everything is ready, otherwise onto the loading page
+  onZoom: () => { sfx.launchWhoosh(0.75); if (isReady) revealApp(); else showLoadPage(); },
+  onDone: () => { launchOver(); if (!coverScene) sfx.releaseBg(); },
 });
 const splashDone = splash.finished;
 if (splash.shown) sfx.holdBg = true;
@@ -1519,8 +1516,9 @@ async function fetchCar(id) {
 // is downloaded and set up, both scenes are built, and every shader the app can use is compiled
 // (each car in each scene with all its parts, kits, tops and lamps shown, every paint finish, decals,
 // and Photo Mode's effects and particles), drawn once to the screen and once through Photo Mode.
-// Heavy steps wait for the launch's thud, so the rev never stutters. loadPct drives the progress.
-async function preloadAll(gate, gateHeavy) {
+// It starts as soon as the app opens and runs in small steps (gate), which pause while the launch's
+// logo plays so it stays smooth. loadPct drives the loading page's progress.
+async function preloadAll(gate) {
   const others = CARS.map((c) => c.id).filter((id) => id !== car.id);
   const prog = (a, b, k) => { loadPct = Math.max(loadPct, a + (b - a) * Math.min(1, k)); };
   // 1. download (0–40%): started at boot; the car on show is already in
@@ -1541,10 +1539,10 @@ async function preloadAll(gate, gateHeavy) {
   // 3. build the scenes (55–70%)
   let steps = 0;
   await gate();
-  await backdrops.buildAll(() => { steps++; prog(0.55, 0.7, 1 - Math.exp(-steps / 20)); });
+  await backdrops.buildAll(() => { steps++; prog(0.55, 0.7, 1 - Math.exp(-steps / 20)); }, gate);
   prog(0.55, 0.7, 1);
   // 4. compile and draw everything (70–100%)
-  await warmAll(gateHeavy, (k) => prog(0.7, 1, k));
+  await warmAll(gate, (k) => prog(0.7, 1, k));
 }
 
 async function warmAll(gate, onP) {
@@ -1555,10 +1553,13 @@ async function warmAll(gate, onP) {
   const WHEEL_FINISHES = ['metallic', 'painted', 'satin', 'matte', 'polished'];
   let n = 0; const total = scenes.length * cars.length + 1;
   // compile for the screen and for a render target (Photo Mode and the scene cross-fade draw into one)
-  const compileBoth = () => {
-    renderer.setRenderTarget(null); renderer.compile(scene, camera);
-    renderer.setRenderTarget(photoFX.rtScene); renderer.compile(scene, camera);
+  // (compileAsync lets the GPU link the shaders in the background where the browser can, so a tap on
+  // Start is not held up waiting for them)
+  const compileBoth = async () => {
+    const go = (rt) => { renderer.setRenderTarget(rt); return renderer.compileAsync ? renderer.compileAsync(scene, camera) : renderer.compile(scene, camera); };
+    const a = go(null), b = go(photoFX.rtScene);
     renderer.setRenderTarget(null);
+    await Promise.all([a, b]);
   };
   photoFX.render(scene, camera, all, car, 0, null);   // makes Photo Mode's targets
   for (const sid of scenes) {
@@ -1582,24 +1583,29 @@ async function warmAll(gate, onP) {
           paint.all.finish = FINISHES[Math.min(k, FINISHES.length - 1)][0];
           c.applyPaint(paint);
           c.applyWheels({ ...build.wheels, finish: WHEEL_FINISHES[Math.min(k, WHEEL_FINISHES.length - 1)] });
-          compileBoth();
+          await compileBoth();
+          await gate();
         }
         // a decal
         c.decals.set({ id: '__warm', kind: 'roundel', text: '7', font: 'Unbounded', color: '#111214', outline: null, panel: 'door_r', p: [0.05, -0.12, 0.7], n: [1, 0, 0], size: 0.3, rot: 0 });
-        compileBoth();
+        await compileBoth();
+        await gate();
         // drawn once to the screen (with its shadows) and once through Photo Mode with every pass on,
         // and the first time, with every kind of particle
         renderer.shadowMap.needsUpdate = true;
         renderer.render(scene, camera);
+        await gate();
         // three.js draws a frame's shadows before it updates the light list, so the first frame after
         // a scene change (or during a cross-fade) draws them with the other scene's lights: those are
         // separate shaders. Draw that change both ways too.
         for (const other of scenes) {
           if (other === sid) continue;
           backdrops.set(other); renderer.shadowMap.needsUpdate = true; renderer.render(scene, camera);
+          await gate();
           backdrops.set(sid); renderer.shadowMap.needsUpdate = true; renderer.render(scene, camera);
+          await gate();
         }
-        if (n === 0) for (const pt of PARTICLES) if (pt.id !== 'none') { particles.set(pt.id, 0.2, 1); photoFX.render(scene, camera, all, c, 0, particles); }
+        if (n === 0) for (const pt of PARTICLES) if (pt.id !== 'none') { particles.set(pt.id, 0.2, 1); photoFX.render(scene, camera, all, c, 0, particles); await gate(); }
         particles.group.visible = false;
         photoFX.render(scene, camera, all, c, 0, null);
         // take the stand-in decal off but keep its material: disposing it would let its compiled
@@ -1740,9 +1746,9 @@ async function boot() {
     $('#splash').classList.add('gone'); $('#loader').hidden = false; coverScene = false;
     return;
   }
-  // heavy set-up (materials, shaders) would stutter the needle: if the sequence is mid-rev, wait
-  // for the thud, otherwise do it straight away (usually while the Start button is showing)
-  if (seqRunning) await loadingP;
+  // heavy set-up (materials, shaders) would stutter the launch: once Start is tapped it waits for the
+  // logo to finish, otherwise it goes straight on (usually while the Start button is showing)
+  if (seqRunning) await launchOverP;
   prepareCar(car);
   scene.add(car.root);
   decals = car.decals;
@@ -1754,19 +1760,40 @@ async function boot() {
   frame(overviewKey(), 1, true); stepTween(1);
   camera.position.sub(controls.target).multiplyScalar(1.32).add(controls.target);
   camera.position.y += 0.35; camera.lookAt(controls.target); controls.update();
-  // everything else, behind the launch's loading screen; heavy steps hold while the logo revs
-  // (the compiling waits for the thud whatever happens: one step can take a second on a phone)
-  // once the launch has started, nothing heavy runs until its loading ring is on screen
-  const gate = async () => { if (seqRunning) await loadingP; await new Promise((r) => setTimeout(r, 0)); };
-  const gateHeavy = async () => { if (splash.shown) await loadingP; await new Promise((r) => setTimeout(r, 0)); };
-  try { await preloadAll(gate, gateHeavy); } catch (e) { console.error(e); }
+  // everything else, in small steps: from the moment the app opens (so a launch that is still waiting
+  // for its tap gets a head start), pausing while the logo plays, then on the loading page if need be
+  const gate = async () => { if (seqRunning) await launchOverP; await new Promise((r) => setTimeout(r, 0)); };
+  try { await preloadAll(gate); } catch (e) { console.error(e); }
   try { if (renderer.compileAsync) await renderer.compileAsync(scene, camera); else renderer.compile(scene, camera); } catch (e) { /* draw compiles */ }
   renderer.render(scene, camera);
-  loadPct = 1;
+  loadPct = 1; isReady = true;
+  document.documentElement.dataset.preloaded = '1';
   readyResolve();
   if (!splash.shown) revealApp();
 }
-// the logo is flying in: draw the scene, glide the camera to the overview, slide the UI in
+// The logo zoomed away before everything was ready: a loading page holds until it is (its ring spins
+// on the compositor; the number moves between the app's steps), then fades into the garage.
+function showLoadPage() {
+  const lp = $('#loadPage'), pct = lp.querySelector('.lp-pct');
+  lp.hidden = false; requestAnimationFrame(() => requestAnimationFrame(() => lp.classList.add('on')));
+  const t0 = performance.now(); let shown = 0;
+  const tick = () => {
+    const p = isReady ? 1 : Math.min(0.99, loadPct);
+    shown += (p - shown) * 0.3; if (isReady && shown > 0.995) shown = 1;
+    lp.style.setProperty('--p', shown.toFixed(4));
+    pct.textContent = String(Math.round(shown * 100)); lp.setAttribute('aria-valuenow', pct.textContent);
+    if (!isReady || shown < 1) { requestAnimationFrame(tick); return; }
+    // a moment at 100%, then into the garage
+    setTimeout(() => {
+      lp.classList.add('out');
+      revealApp(); sfx.releaseBg();
+      setTimeout(() => { lp.hidden = true; lp.classList.remove('on', 'out'); }, 600);
+    }, Math.max(250, 900 - (performance.now() - t0)));
+  };
+  tick();
+}
+// the logo is flying in (or the loading page fading): draw the scene, glide the camera to the
+// overview, slide the UI in
 function revealApp() {
   if (!coverScene) return;
   coverScene = false; dirty = true;
