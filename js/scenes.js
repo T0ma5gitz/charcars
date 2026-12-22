@@ -149,8 +149,8 @@ export function timeLabel(h) {
   return { clock: `${String(hh).padStart(2, '0')}:${String(mm % 60).padStart(2, '0')}`, name };
 }
 export function sunElevation(h) { return 62 * Math.sin(Math.PI * (h - 6) / 12); }
-// builders are step generators: set() runs one to the end at once, prewarm() steps through it with
-// pauses so a phone's UI stays responsive while a scene is built in the background
+// builders are step generators: set() runs one to the end at once, buildAll() (the launch) steps through
+// it with a pause between steps so the loading ring keeps updating
 const BUILDERS = { workshop: buildWorkshopGen, fuji: fujiGen };
 
 export class Backdrops {
@@ -184,36 +184,14 @@ export class Backdrops {
     return s;
   }
 
-  // Build every backdrop and compile the car's and the scenery's shaders under its lights, so the
-  // first switch to it doesn't stall. Run once the app is idle.
-  async prewarm(camera) {
-    const S = this.scene, cur = this.current, r = this.renderer;
+  // Build every backdrop now (the launch's loading screen), a step at a time so the page can breathe
+  async buildAll(onStep) {
     for (const id of Object.keys(BUILDERS)) {
-      if (id === this.id) continue;
-      let s = this.cache[id];
-      if (!s) {
-        const b = this._building = { id, it: BUILDERS[id](this.renderer) };
-        let r;
-        for (;;) {
-          if (this.cache[id]) break;   // set() finished it meanwhile
-          // each step blocks the page for a moment: take them while nothing is moving (a door, a
-          // tween, the camera), so animations never stutter, but don't wait forever
-          const t0 = performance.now();
-          while (performance.now() - (this.lastAnim || 0) < 400 && performance.now() - t0 < 6000) await new Promise((res) => setTimeout(res, 100));
-          r = b.it.next();
-          if (r.done) break;
-          await new Promise((res) => setTimeout(res, 16));
-        }
-        this._building = null;
-        s = this.cache[id] || this._finish(id, r.value);
-      }
-      if (this.current !== cur || this.fade) return;   // a switch started meanwhile
-      const env = S.environment, bg = S.background, fog = S.fog;
-      S.remove(cur.group); S.add(s.group); S.environment = s.env; S.background = s.background; S.fog = s.fog;
-      let p = null;
-      try { p = r.compileAsync ? r.compileAsync(S, camera) : (r.compile(S, camera), null); } catch (e) { /* drawing compiles */ }
-      S.remove(s.group); S.add(cur.group); S.environment = env; S.background = bg; S.fog = fog;
-      if (p) await p.catch(() => {});
+      if (this.cache[id]) continue;
+      const it = BUILDERS[id](this.renderer);
+      let r;
+      while (!(r = it.next()).done) { if (onStep) onStep(id); await new Promise((res) => setTimeout(res, 0)); }
+      this._finish(id, r.value);
     }
   }
 

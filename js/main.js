@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { Car, SLOTS } from './car.js';
-import { PANELS, PANEL_KEYS, FINISHES, PAINT_SWATCHES, panelsFor } from './materials.js';
+import { PANELS, PANEL_KEYS, FINISHES, PAINT_SWATCHES, panelsFor, applyFinish } from './materials.js';
 import { CARS, carSpec, mapPreset } from './cars.js';
 import { DecalManager, hitToLocal, SHAPES, DECAL_FONTS } from './decals.js';
 import { EngineAudio, ENGINE_PRESETS, CYLS, enginePreset } from './audio.js';
@@ -56,15 +56,17 @@ for (const ev of ['pointerup', 'touchend', 'click', 'keydown']) document.addEven
 // music and ambience wait until it has flown into the app
 // boot choreography: nothing in the 3D view or the UI is shown half-ready. While the splash is up the
 // scene is not drawn; the car is prepared behind it, then revealed with the UI sliding in.
-let seqRunning = false, thudReached = () => {}, loadPct = 0, coverScene = true;
+let seqRunning = false, thudDone = false, thudReached = () => {}, loadPct = 0, coverScene = true;
 const thudP = new Promise((r) => { thudReached = r; });
+let loadingShown = () => {}; const loadingP = new Promise((r) => { loadingShown = r; });   // the launch's loading ring is up
 let readyResolve; const appReady = new Promise((r) => { readyResolve = r; });
 const splash = runSplash({
   onTap: () => audio.unlock(),
   onDraw: (plan, elapsed) => sfx.launchDraw(plan, elapsed),
   onRev: (rpmAt, rev) => sfx.launchRev(rpmAt, rev.dur, { cuts: rev.cuts, fadeAt: rev.thud + 0.05 }),
   onStart: () => { seqRunning = true; },
-  onThud: () => { sfx.launchBoom(); thudReached(); },
+  onThud: () => { sfx.launchBoom(); thudDone = true; thudReached(); },
+  onLoading: () => loadingShown(),
   // the logo only flies in once the car is loaded, placed, compiled and drawn behind it
   beforeZoom: () => appReady,
   progress: () => loadPct,
@@ -324,7 +326,10 @@ function setupFlames() {
     obj.add(m); flameObjs.push(m);
     avg.add(obj.getWorldPosition(new THREE.Vector3()));
   }
-  if (list.length) { avg.divideScalar(list.length); car.body.add(popLight); popLight.position.copy(car.body.worldToLocal(avg)); popLight.position.z += 0.25; }
+  // the pop light always rides on the car on show (dark until a pop), so the number of lights, and
+  // with it every shader, is the same whatever exhaust is fitted (the launch compiled for that)
+  car.body.add(popLight);
+  if (list.length) { avg.divideScalar(list.length); popLight.position.copy(car.body.worldToLocal(avg)); popLight.position.z += 0.25; }
 }
 
 audio.onPop = (big, ms) => {
@@ -1454,7 +1459,6 @@ function loop() {
     if (ph.roll) camera.rotateZ(THREE.MathUtils.degToRad(-ph.roll));
     if (particles.active) { particles.uni.uTime.value += dt; anim = true; }
   }
-  if (anim) backdrops.lastAnim = performance.now();   // background scene building waits for a still moment
   if ((anim || dirty) && !coverScene) {
     // keep the near plane as far out as the view allows: much finer depth precision on phone GPUs
     const nn = THREE.MathUtils.clamp(camera.position.distanceTo(controls.target) * 0.04, 0.03, 0.3);
@@ -1485,10 +1489,144 @@ function prepareCar(c) {
 }
 async function loadCar(id) {
   if (carCache[id]) return carCache[id];
-  const c = new Car(carSpec(id));
-  await c.load(c.spec.url);
-  prepareCar(c);
-  return c;
+  if (carLoading[id]) return carLoading[id];
+  return (carLoading[id] = (async () => {
+    const c = new Car(carSpec(id));
+    await c.load(carBytes[id] ? await carBytes[id] : c.spec.url);
+    delete carBytes[id];
+    prepareCar(c);
+    return c;
+  })());
+}
+const carLoading = {}, carBytes = {}, carGot = {}, warmKeep = [];
+// download a car's GLB, reporting progress (the launch fetches every car while the logo plays)
+async function fetchCar(id) {
+  const url = carSpec(id).url;
+  try {
+    const r = await fetch(url), n = +r.headers.get('content-length') || 0;
+    if (!r.ok) throw new Error(r.status);
+    if (!r.body || !n) { const b = await r.arrayBuffer(); carGot[id] = 1; return b; }
+    const rd = r.body.getReader(), parts = []; let got = 0;
+    for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length; carGot[id] = Math.min(1, got / n); }
+    const out = new Uint8Array(got); let o = 0;
+    for (const p of parts) { out.set(p, o); o += p.length; }
+    carGot[id] = 1; return out.buffer;
+  } catch (e) { carGot[id] = 1; return null; }   // loadCar then fetches it the usual way
+}
+
+// ------------------------------------------------------------------ launch preload
+// Behind the launch screen, everything is made ready so nothing loads or stutters later: every car
+// is downloaded and set up, both scenes are built, and every shader the app can use is compiled
+// (each car in each scene with all its parts, kits, tops and lamps shown, every paint finish, decals,
+// and Photo Mode's effects and particles), drawn once to the screen and once through Photo Mode.
+// Heavy steps wait for the launch's thud, so the rev never stutters. loadPct drives the progress.
+async function preloadAll(gate, gateHeavy) {
+  const others = CARS.map((c) => c.id).filter((id) => id !== car.id);
+  const prog = (a, b, k) => { loadPct = Math.max(loadPct, a + (b - a) * Math.min(1, k)); };
+  // 1. download (0–40%): started at boot; the car on show is already in
+  await new Promise((res) => {
+    const tick = () => {
+      const k = CARS.reduce((t, c) => t + (carGot[c.id] || 0), 0) / CARS.length;
+      prog(0, 0.4, k);
+      if (k >= 1) res(); else setTimeout(tick, 100);
+    };
+    tick();
+  });
+  // 2. set up the other cars (40–55%)
+  for (let i = 0; i < others.length; i++) {
+    await gate();
+    try { await loadCar(others[i]); } catch (e) { console.error(e); }
+    prog(0.4, 0.55, (i + 1) / others.length);
+  }
+  // 3. build the scenes (55–70%)
+  let steps = 0;
+  await gate();
+  await backdrops.buildAll(() => { steps++; prog(0.55, 0.7, 1 - Math.exp(-steps / 20)); });
+  prog(0.55, 0.7, 1);
+  // 4. compile and draw everything (70–100%)
+  await warmAll(gateHeavy, (k) => prog(0.7, 1, k));
+}
+
+async function warmAll(gate, onP) {
+  const cars = CARS.map((c) => carCache[c.id]).filter(Boolean);
+  const scenes = Object.keys(backdrops.cache);
+  const shown = car, sceneId = backdrops.id, popParent = popLight.parent;
+  const all = { ...ph, motion: 1, dof: 0.6, glow: 0.6, bokeh: 0.5 };
+  const WHEEL_FINISHES = ['metallic', 'painted', 'satin', 'matte', 'polished'];
+  let n = 0; const total = scenes.length * cars.length + 1;
+  // compile for the screen and for a render target (Photo Mode and the scene cross-fade draw into one)
+  const compileBoth = () => {
+    renderer.setRenderTarget(null); renderer.compile(scene, camera);
+    renderer.setRenderTarget(photoFX.rtScene); renderer.compile(scene, camera);
+    renderer.setRenderTarget(null);
+  };
+  photoFX.render(scene, camera, all, car, 0, null);   // makes Photo Mode's targets
+  for (const sid of scenes) {
+    backdrops.set(sid);
+    for (const c of cars) {
+      await gate();
+      if (car.root.parent) scene.remove(car.root);
+      scene.add(c.root);
+      if (c.body) c.body.add(popLight);
+      // show everything the car or the scene can ever show, wherever the camera is
+      const hidden = [], culled = [];
+      scene.traverse((o) => {
+        if (!o.visible) { hidden.push(o); o.visible = true; }
+        if (o.frustumCulled) { culled.push(o); o.frustumCulled = false; }
+      });
+      particles.group.visible = false;
+      try {
+        // every paint and wheel finish on the real materials
+        const paint = JSON.parse(JSON.stringify(build.paint)); paint.mode = 'all';
+        for (let k = 0; k < Math.max(FINISHES.length, WHEEL_FINISHES.length); k++) {
+          paint.all.finish = FINISHES[Math.min(k, FINISHES.length - 1)][0];
+          c.applyPaint(paint);
+          c.applyWheels({ ...build.wheels, finish: WHEEL_FINISHES[Math.min(k, WHEEL_FINISHES.length - 1)] });
+          compileBoth();
+        }
+        // a decal
+        c.decals.set({ id: '__warm', kind: 'roundel', text: '7', font: 'Unbounded', color: '#111214', outline: null, panel: 'door_r', p: [0.05, -0.12, 0.7], n: [1, 0, 0], size: 0.3, rot: 0 });
+        compileBoth();
+        // drawn once to the screen (with its shadows) and once through Photo Mode with every pass on,
+        // and the first time, with every kind of particle
+        renderer.shadowMap.needsUpdate = true;
+        renderer.render(scene, camera);
+        // three.js draws a frame's shadows before it updates the light list, so the first frame after
+        // a scene change (or during a cross-fade) draws them with the other scene's lights: those are
+        // separate shaders. Draw that change both ways too.
+        for (const other of scenes) {
+          if (other === sid) continue;
+          backdrops.set(other); renderer.shadowMap.needsUpdate = true; renderer.render(scene, camera);
+          backdrops.set(sid); renderer.shadowMap.needsUpdate = true; renderer.render(scene, camera);
+        }
+        if (n === 0) for (const pt of PARTICLES) if (pt.id !== 'none') { particles.set(pt.id, 0.2, 1); photoFX.render(scene, camera, all, c, 0, particles); }
+        particles.group.visible = false;
+        photoFX.render(scene, camera, all, c, 0, null);
+        // take the stand-in decal off but keep its material: disposing it would let its compiled
+        // shader go, and the first real decal would compile it again
+        const wd = c.decals.items.get('__warm');
+        if (wd) { for (const m of wd.meshes) m.parent && m.parent.remove(m); warmKeep.push(wd.mat); c.decals.items.delete('__warm'); }
+      } catch (e) { console.error(e); }
+      for (const o of hidden) o.visible = false;
+      for (const o of culled) o.frustumCulled = true;
+      scene.remove(c.root);
+      onP(++n / total);
+    }
+  }
+  // back to how it was, then one cross-fade each way (its blend pass has its own shader)
+  scene.add(shown.root);
+  if (popParent) popParent.add(popLight); else if (shown.body) shown.body.add(popLight);
+  particles.group.visible = false;
+  for (const sid of [...scenes.filter((x) => x !== sceneId), sceneId]) {
+    await gate();
+    backdrops.set(sid, 1);
+    try { backdrops.renderFade(camera); } catch (e) { console.error(e); }
+    backdrops.fade = null;
+  }
+  applyBuild(true);
+  renderer.setRenderTarget(null);
+  onP(1);
+  requestRender();
 }
 // the soft shadow under the car is sized to it
 function fitShadow(c = car) { shadow.scale.set((c.width || 1.8) / 1.8 * 1.04, (c.length || 4) / 4, 1); }
@@ -1591,8 +1729,11 @@ async function boot() {
   backdrops.set(build.scene || 'workshop');
   resize();
   loop();
+  // the other cars download while the logo plays
+  for (const c of CARS) if (c.id !== car.id) carBytes[c.id] = fetchCar(c.id);
   try {
-    await car.load(car.spec.url, (p) => { loadPct = p; $('#ldPct').textContent = `${Math.round(p * 100)}%`; });
+    await car.load(car.spec.url, (p) => { carGot[car.id] = p; $('#ldPct').textContent = `${Math.round(p * 100)}%`; });
+    carGot[car.id] = 1;
   } catch (e) {
     console.error(e);
     $('.ld-text').textContent = 'The car could not load. Check your connection and reopen the app.';
@@ -1601,7 +1742,7 @@ async function boot() {
   }
   // heavy set-up (materials, shaders) would stutter the needle: if the sequence is mid-rev, wait
   // for the thud, otherwise do it straight away (usually while the Start button is showing)
-  if (seqRunning) await thudP;
+  if (seqRunning) await loadingP;
   prepareCar(car);
   scene.add(car.root);
   decals = car.decals;
@@ -1613,8 +1754,15 @@ async function boot() {
   frame(overviewKey(), 1, true); stepTween(1);
   camera.position.sub(controls.target).multiplyScalar(1.32).add(controls.target);
   camera.position.y += 0.35; camera.lookAt(controls.target); controls.update();
+  // everything else, behind the launch's loading screen; heavy steps hold while the logo revs
+  // (the compiling waits for the thud whatever happens: one step can take a second on a phone)
+  // once the launch has started, nothing heavy runs until its loading ring is on screen
+  const gate = async () => { if (seqRunning) await loadingP; await new Promise((r) => setTimeout(r, 0)); };
+  const gateHeavy = async () => { if (splash.shown) await loadingP; await new Promise((r) => setTimeout(r, 0)); };
+  try { await preloadAll(gate, gateHeavy); } catch (e) { console.error(e); }
   try { if (renderer.compileAsync) await renderer.compileAsync(scene, camera); else renderer.compile(scene, camera); } catch (e) { /* draw compiles */ }
   renderer.render(scene, camera);
+  loadPct = 1;
   readyResolve();
   if (!splash.shown) revealApp();
 }
@@ -1630,8 +1778,6 @@ function revealApp() {
     window.__charcars = { get car() { return car; }, garage, get build() { return build; }, frame, get decals() { return decals; }, switchCar, get switching() { return switching; }, CARS, audio, sfx, sheet: sheetCtl, renderer, scene, camera, controls, backdrops, capture, openBuild, applyBuild, PRESETS, THREE, requestRender, tour: startTour, photo: { ph, light, renderPhotoPanel, particles, photoFX, enterPhoto, exitPhoto, requestRender } };
     setTimeout(() => { document.body.classList.remove('arrive'); document.documentElement.dataset.ready = '1'; prepareCard(); }, 900);
     if (tourDue()) setTimeout(startTour, 1300);
-    // once settled, get the other backdrop ready so the first switch to it fades smoothly
-    setTimeout(() => backdrops.prewarm(camera), 2500);
   });
 }
 // first-run welcome and tour (js/tour.js)
