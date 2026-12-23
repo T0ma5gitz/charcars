@@ -229,22 +229,30 @@ not ship a GLB from a run with failures.
   `cloudCover` 0.55, a light haze so the town 1.5–2.5 km away stays visible). `s.sunAz` (degrees) turns
   `_fujiLight`'s sun for a scene; Home uses 75 so the late sun lights the drive.
 - Layout: 0.05 m per pixel of the aerial, turned so the car is at the origin facing -z, the garage
-  behind it (+z), the house on +x, the turning head and the lane on -z. `D` is downhill towards the
-  valley and the town (along the aerial's view direction); `sOf`/`tOf` are distances along and across
-  it. `landform()`: a level estate, the valley (`-44 * (1 - exp(-(s - 26) / 130))`), the town's rise.
+  behind it (+z), the turning head and the lane on -z. Compass: -z is east (the garage door), +x
+  south. The house is built in its own frame (front towards -z) by `homeHouse` and turned by `HOUSE`
+  (rotation -90°) to face south: its back (French doors, cream gable) faces the drive across the side
+  garden, its door-wing gable faces the road, and its front faces away. The side garden's wall
+  (1.45 m) runs along the back of the bed, then round to the gate by the back door.
+- `landform()` is radial about `C`: `roadH` (the road falls 5% from the turning head towards the
+  front of the house), a level terrace for the house (`PLOT`, `PLOT_Y`), a brow, then the valley
+  (`-44 * (1 - exp(-(r - 44) / 55))`) and the far side's rise, all the way round. `polar(deg, r)`
+  places things by bearing; `SOUTH` is the bearing of south. There are no neighbouring houses: the
+  villages and towns (`town()`) ring the far side, the biggest to the south with the spire and the
+  warehouses, as seen from the front windows.
 - Ground: one polar mesh. What covers it comes from a splat map: three 1024² canvases over
   64 m x 64 m, one material per channel (block paving, gravel drive, asphalt, bark, sandstone, red
-  pavers, brick border, soil, slate; none = lawn), drawn as plan shapes in `splatMaps()`. The
+  pavers, brick border, soil; none = lawn), drawn as plan shapes in `splatMaps()`. The
   material textures share one `DataArrayTexture` (albedo) and one for normals, so the shader stays
   within the texture units. Block paving is a 45° herringbone of 200 x 100 mm blocks (1.6 m tile).
   Fallen leaves are procedural (`LEAF_GLSL`), also on the lane.
 - Buildings come from small helpers: `wallFrame` (a wall's local frame), `holedWall` (extruded
   with real openings), `windowUnit`, `doorUnit`, `gableRoof`, `hipRoof`, `gableTri`, collected by
-  `Parts` and merged per material. `neighbour()` builds the other houses from a few parameters.
-- Plants: leaf cards on the tree leaf atlas with vertex tints (`bush`, `tufts`); modelled oaks,
-  maples and a pine near; baked impostors for the woods, the hedgerows and the town's trees; the
+  `Parts` and merged per material.
+- Plants: leaf cards on the tree leaf atlas with vertex tints (`bush`, `tufts`); a loose ring of
+  modelled trees round the brow; baked impostors for the woods, the hedgerows and the town's trees; the
   town is two InstancedMeshes (walls and roofs with instance colours).
-- `hero_home` frames the car from the turning head. Ambience `_home()` with `woodPigeon`.
+- `hero_home` frames the car from the turning head with the back of the house over the wall. Ambience `_home()` with `woodPigeon`.
 - Privacy: no house number, street name or number plate in the scene, the repo or the docs.
 
 ## Whilton Mill (v4.11)
