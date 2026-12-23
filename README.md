@@ -1,18 +1,19 @@
-# CharCars v4.12
+# CharCars v4.12.1
 
 Charlie's true-3D car-customisation garage: three bespoke cars, 120 swappable parts each, paint,
 decals, sounds, four scenes and a photo mode. It's a Wardstar Games app.
 
 ## New in v4.12: Home
-- A fourth scene: the family home, laid out from an aerial view and photos. The car stands on the
-  gravel drive in front of the white up-and-over door of the double garage, at the edge of the
-  block-paved turning head with its curved red border. Beside it are the old red-brick garden wall
-  with ivy and Christmas lights, the bark bed with its new timber edging, and the house: red brick,
-  cream render gables with black timbers, the oriel window, the porch canopy, the sleeper beds out
-  front and the French doors under the awning at the back. The neighbours, the lane and its lamps
-  are round about.
-- Beyond the rooftops the land falls into a wooded valley in autumn colour, with the town on the far
-  side: thousands of houses, the church spire on the left and the big pale warehouses on the right.
+- A fourth scene: the family home. The car stands on the gravel drive in front of the double garage,
+  whose white up-and-over door faces east onto the block-paved turning head with its curved red
+  border. The house faces south, so from the base of the drive its back (the cream gable with black
+  timbers, the French doors under the awning) and its east side show over the old red-brick wall
+  of the side garden, with its ivy and Christmas lights, and the bark bed with its timber edging. The
+  road slopes gently down past the side of the house towards its front, with the sleeper beds and
+  steps; the garage plot sits a little higher.
+- No neighbours: the home stands alone on the brow of a hill, and the land falls away all round into
+  wooded valleys in autumn colour, with villages and towns on the far side the whole way round. The
+  biggest, with the church spire and the big pale warehouses, is to the south.
 - An overcast English sky, its own time of day in Photo Mode, and its own ambience: a breeze, distant
   traffic, garden birds, wood pigeons and the odd crow.
 - The house number, the street name and the number plate are left out on purpose.
