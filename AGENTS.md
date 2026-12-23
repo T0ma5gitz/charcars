@@ -292,6 +292,19 @@ not ship a GLB from a run with failures.
   single-cylinder that swells, pans past and fades.
 - Trademarks are left off: the podium board carries plain lettering and the banner has no brand.
 
+
+### Wet track (v4.15)
+- `trackMaterial` paints the wet: `tPud` (standing water) and `tDamp` (sheen) from three scales of
+  `tMacro` plus a crown bias (water to the edges) and a dry line along `vRL`; four hand-placed `blob`
+  puddles sit where `hero_whilton` sees the car in them (world coords, around the origin).
+  Puddles: albedo darkened, roughness .035, normal map flattened, extra `getIBLRadiance` (the sky),
+  and the planar car reflection mixed in at `opaque_fragment`.
+- `puddleReflector()`: `track.onBeforeRender` renders only the car (scene children with
+  `userData.isCar`, set in car.js) and the scene's lights, on layer 4, from the camera mirrored in
+  y = 0.004, into a half-float target of at most 1200 px on its long side (≤0.6 × the buffer).
+  Clear alpha 0, so the puddle mixes by the target's alpha; five taps soften it. Skipped for
+  override-material passes and when the camera is below the water. It costs one extra draw of the
+  car per frame, and only while the track is drawn.
 ## Launch and preload (v4.10)
 - Three stages, kept apart: the logo sequence (splash.js: tap, draw, rev, thud, zoom; it never waits
   and carries no loading indicator), then the loading page (`#loadPage`), only if anything is still
@@ -325,6 +338,21 @@ not ship a GLB from a run with failures.
   `tools/launch-checks.mjs` covers both paths: a quick tap lands on the loading page, and a late tap
   goes straight into the garage with no long frames while the logo plays.
 - Under software rendering the full preload takes about 60 to 90 s (tests wait up to 300 s for ready).
+
+## Garage and showroom (v4.15)
+- `#library` is a list of `.gc` cards (`renderLibrary`): filters (`garView`) show once there are 2+
+  builds; the last item is `.gc-new`, which calls `enterShowroom()`. The modal opens and closes with
+  the `.closed` class (no snapping).
+- Showroom: `body.showroom` slides `#topbar` and `#sheet` away; `#showroom` holds the arrows, the
+  title (`SR_TITLES`: per-car DOM + CSS animations `.t-rocket` / `.t-ronin` / `.t-kitsune`) and
+  Start/Back. `srPump()` serialises everything: each car is a `stockBuild(..., id)` with
+  `preview: true` (`Garage.save` ignores previews) brought in by `switchCar(id, { build, fast, quiet,
+  view: 'showroom' })`. Start drops `preview`, names it `garage.freshName()` and saves it; Back
+  switches to the build it came from.
+- `switchCar(id, opts)`: `opts.build` may be the same car (it drives out and back in).
+- Stock paint is `STOCK_PAINT` (gloss white) for every car; a new install seeds one stock Rocket.
+- Display fonts (OFL, licences in web/fonts): Racing Sans One, Yuji Boku and Mochiy Pop One,
+  subset to just the letters used (`unicode-range`). Add a letter, re-subset (fontTools).
 
 ## Welcome tour (v4.7)
 - `web/js/tour.js`: a welcome card, then spotlight steps (car, `#tabs`, `#buildName`, `#btnPhoto`).

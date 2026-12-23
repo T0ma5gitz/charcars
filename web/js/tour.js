@@ -7,7 +7,7 @@ const KEY = 'charcars.toured';
 const STEPS = [
   { id: 'car', title: 'Spin it', text: 'Drag to spin the car and pinch to zoom. Tap a door, the bonnet or the boot to open it.', live: true },
   { id: 'tabs', sel: '#tabs', title: 'Mod it', text: 'Parts, stance, paint, livery, lights, cabin, sound and scene. Pick a tab, then pick a part.' },
-  { id: 'garage', sel: '#buildName', title: 'Your garage', text: 'Tap here to save builds and switch between your three cars.' },
+  { id: 'garage', sel: '#buildName', title: 'Your garage', text: 'Every build you make lives here, and a new one is a tap away.' },
   { id: 'photo', sel: '#btnPhoto', title: 'Show it off', text: 'Photo Mode: pick a lens, add effects, then share a card with your mates.' },
 ];
 

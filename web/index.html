@@ -139,14 +139,24 @@
 
 <!-- Garage library -->
 <div id="library" class="modal" hidden>
-  <div class="modal-card">
-    <div class="modal-head"><h2>Garage</h2><button class="icon-btn" id="libClose" aria-label="Close garage"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-    <div id="carStrip" class="car-strip" aria-label="Choose a car"></div>
-    <div class="lib-sec" id="libSec">BUILDS</div>
-    <div class="lib-actions"><button class="btn primary" id="libNew">New stock build</button><button class="btn" id="libDup">Duplicate current</button></div>
-    <ul id="libList"></ul>
+  <div class="modal-card gar">
+    <div class="modal-head"><h2>Garage</h2><span class="gar-count" id="garCount"></span><button class="icon-btn" id="libClose" aria-label="Close garage"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div id="garFilters" class="gar-filters hscroll" aria-label="Filter builds"></div>
+    <ul id="libList" class="gar-list"></ul>
     <button class="lib-tour" id="libTour" type="button">Replay the welcome tour</button>
   </div>
+</div>
+
+<!-- Showroom: pick a stock car for a new build -->
+<div id="showroom" hidden>
+  <button class="sr-arrow l" id="srPrev" aria-label="Previous car"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+  <button class="sr-arrow r" id="srNext" aria-label="Next car"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+  <div class="sr-info">
+    <div class="sr-title" id="srTitle" aria-live="polite"></div>
+    <p class="sr-kind" id="srKind"></p>
+    <div class="sr-dots" id="srDots"></div>
+  </div>
+  <div class="sr-actions"><button class="btn ghost" id="srBack">Back</button><button class="btn primary" id="srGo">Start this build</button></div>
 </div>
 
 <div id="loadPage" hidden role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100"><div class="lp-ring"><svg viewBox="0 0 64 64" aria-hidden="true"><circle class="lp-track" cx="32" cy="32" r="28"/><circle class="lp-fill" cx="32" cy="32" r="28"/></svg><i class="lp-spin"></i><b class="lp-pct">0</b></div><div class="lp-label">Loading</div></div>

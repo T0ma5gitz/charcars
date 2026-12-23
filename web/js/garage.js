@@ -9,7 +9,9 @@ const CUR_BY_CAR = 'charcars.v1.currentByCar';
 
 export const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
 
-export function stockBuild(name = "Charlie's build", carId = 'hatch') {
+// every car leaves the factory in gloss white
+export const STOCK_PAINT = { color: '#F2F2EE', finish: 'gloss' };
+export function stockBuild(name = "Charlie's Rocket", carId = 'hatch') {
   const s = carSpec(carId).stock;
   return {
     v: 4, car: carId, id: uid(), name, created: Date.now(), updated: Date.now(),
@@ -17,7 +19,7 @@ export function stockBuild(name = "Charlie's build", carId = 'hatch') {
     parts: { fbumper: 'fb00', splitter: 'fs00', grille: 'gr00', headlight: 'hl00', bonnet: 'bn00', arches: 'ar00', skirts: 'sk00', rbumper: 'rb00', taillight: 'tl00', exhaust: 'ex00', spoiler: 'sp00', roof: 'rf00', alloy: 'al00' },
     paint: {
       mode: 'all',
-      all: { color: s.color, finish: s.finish },
+      all: { ...STOCK_PAINT },
       roof: null,
       panels: {},
       softtop: '#1b1b1d',
@@ -38,46 +40,6 @@ export function stockBuild(name = "Charlie's build", carId = 'hatch') {
 }
 export const stockStance = () => ({ height: 0, rake: 0, camber: 0, size: 18 });
 export const stockGlow = () => ({ on: false, front: true, sides: true, rear: true, color: '#FF842B', power: 0.7 });
-
-export function dadsBuild() {
-  const b = stockBuild("Dad's terrible spec");
-  b.parts = { fbumper: 'fb04', splitter: 'fs08', grille: 'gr05', headlight: 'hl07', bonnet: 'bn05', arches: 'ar06', skirts: 'sk07', rbumper: 'rb05', taillight: 'tl08', exhaust: 'ex07', spoiler: 'sp04', roof: 'rf06', alloy: 'al06' };
-  b.engine = enginePreset('v8');
-  b.paint = {
-    mode: 'panels',
-    all: { color: '#9ACD32', finish: 'gloss' },
-    roof: null,
-    panels: {
-      body: { color: '#9ACD32', finish: 'gloss' },
-      roof: { color: '#E8E6E1', finish: 'matte' },
-      bonnet: { color: '#B5A27A', finish: 'chrome' },
-      door_l: { color: '#6A2C91', finish: 'pearl' },
-      door_r: { color: '#C8102E', finish: 'satin' },
-      boot: { color: '#2F7DE1', finish: 'metallic' },
-      fbumper: { color: '#FFD400', finish: 'gloss' },
-      rbumper: { color: '#FF5FA2', finish: 'candy' },
-      mirrors: { color: '#FFFFFF', finish: 'carbon' },
-      skirts: { color: '#3A2A1E', finish: 'matte' },
-      arches: { color: '#00A3A3', finish: 'gloss' },
-      spoiler: { color: '#FFD400', finish: 'forged' },
-      splitter: { color: '#C8102E', finish: 'gloss' },
-    },
-  };
-  b.wheels = { color: '#D4AF37', finish: 'polished', lip: 'match', caliper: '#2F7DE1' };
-  b.cabin = { tint: 0.95, main: '#FF5FA2', trim: '#3A2A1E', accent: '#9ACD32' };
-  b.plates = { front: 'D4D 5PEC', rear: 'N0 SH4ME' };
-  b.decals = [
-    { id: uid(), kind: 'text', text: 'DAD', font: 'Georgia', color: '#FFD400', outline: '#111111', panel: 'door_r', p: [0.05, -0.12, 0.70], n: [1, 0, 0], size: 0.62, rot: -6, seed: true },
-    { id: uid(), kind: 'flames', color: '#FF842B', panel: 'bonnet', p: [0.0, 0.05, -0.5], n: [0, 1, 0], size: 0.8, rot: 90, seed: true },
-    { id: uid(), kind: 'roundel', text: '0', color: '#111111', panel: 'door_l', p: [-0.05, -0.12, 0.72], n: [-1, 0, 0], size: 0.42, rot: 0, seed: true },
-    { id: uid(), kind: 'text', text: 'TURBO?!', font: 'Snell Roundhand, Brush Script MT, cursive', color: '#FFFFFF', panel: 'boot', p: [0, -0.5, 0.5], n: [0, 0, 1], size: 0.5, rot: 0, seed: true },
-  ];
-  b.fx = { flames: false, turbo: false, pops: false, lights: true };
-  b.stance = { height: 0.4, rake: -0.8, camber: 1, size: 22 };
-  b.glow = { on: true, front: false, sides: true, rear: true, color: '#39FF14', power: 1 };
-  b.scene = 'fuji';
-  return b;
-}
 
 export class Garage {
   constructor() {
@@ -104,8 +66,9 @@ export class Garage {
     }
     try { this.curByCar = JSON.parse(localStorage.getItem(CUR_BY_CAR) || '{}') || {}; } catch (e) { this.curByCar = {}; }
     if (!this.builds.length) {
-      const a = stockBuild(), d = dadsBuild();
-      this.builds = [a, d];
+      // the game starts with one car: a stock Rocket
+      const a = stockBuild();
+      this.builds = [a];
       this.currentId = a.id;
       this.curByCar = { hatch: a.id };
       this.persist();
@@ -146,6 +109,7 @@ export class Garage {
   }
 
   save(build) {
+    if (build.preview) return true;   // a showroom car is never saved until a build is started on it
     build.updated = Date.now();
     const i = this.builds.findIndex((b) => b.id === build.id);
     if (i >= 0) this.builds[i] = build; else this.builds.unshift(build);
@@ -161,6 +125,13 @@ export class Garage {
     for (const d of b.decals) d.id = uid();
     this.builds.unshift(b); this.currentId = b.id; this.persist();
     return b;
+  }
+
+  // a name not yet taken: "Charlie's Ronin", then "Charlie's Ronin 2", ...
+  freshName(carId) {
+    const base = `Charlie's ${carSpec(carId).name}`, taken = new Set(this.builds.map((b) => b.name));
+    if (!taken.has(base)) return base;
+    for (let n = 2; ; n++) if (!taken.has(`${base} ${n}`)) return `${base} ${n}`;
   }
 
   create(name, carId = this.current?.car || 'hatch') {

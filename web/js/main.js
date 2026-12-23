@@ -8,7 +8,7 @@ import { DecalManager, hitToLocal, SHAPES, DECAL_FONTS } from './decals.js';
 import { EngineAudio, ENGINE_PRESETS, CYLS, enginePreset } from './audio.js';
 import { Sound } from './sound.js';
 import { Backdrops, LIGHT_DEFAULT, LIGHT_COLOURS, timeLabel, SCENES } from './scenes.js';
-import { Garage, uid } from './garage.js';
+import { Garage, uid, stockBuild } from './garage.js';
 import { runSplash } from './splash.js';
 import { PhotoFX, Particles, PARTICLES, FILTERS } from './photofx.js';
 import { initSheet } from './sheet.js';
@@ -120,8 +120,9 @@ let tween = null;
 
 // whole-car views keep the whole car in frame (their distance scales with its length); the rest
 // look at one area, found on each car by its landmarks
-const WHOLE = new Set(['kit', 'overview', 'hero_fuji', 'hero_whilton', 'hero_home', 'side', 'roof', 'under', 'rear', 'swap', 'stance', 'glow']);
-PRESETS.swap = [[5.4, 1.35, -3.6], [0, 0.55, -0.3]];   // the car swap: out past the camera's left, in from the right
+const WHOLE = new Set(['showroom', 'kit', 'overview', 'hero_fuji', 'hero_whilton', 'hero_home', 'side', 'roof', 'under', 'rear', 'swap', 'stance', 'glow']);
+PRESETS.swap = [[5.4, 1.35, -3.6], [0, 0.55, -0.3]];
+PRESETS.showroom = [[4.3, 1.25, -4.9], [0, 0.5, 0]];   // the showroom: three-quarter front, the whole car   // the car swap: out past the camera's left, in from the right
 const presetFor = (key) => PRESETS[key] && mapPreset(car.spec, PRESETS[key], WHOLE.has(key));
 function frame(key, forceSide, instant, dur = 0.95) {
   const p = presetFor(key);
@@ -1358,47 +1359,184 @@ function openBuild(id) {
   renderPanel();
 }
 
+// The garage: every build as a card, newest first, with filters by car once there is more than one,
+// and a last card that starts a new build in the showroom
+const garView = { car: 'all', sort: 'recent' };
 function renderLibrary() {
-  // the cars: tap one to drive it into the bay
-  const S = $('#carStrip'); S.replaceChildren();
-  for (const c of CARS) {
-    const n = garage.forCar(c.id).length, on = c.id === car.id;
-    S.append(h('button', { class: 'car-card' + (on ? ' on' : ''), 'aria-pressed': on ? 'true' : 'false', 'data-car': c.id,
-      onclick: () => { if (on) return; sfx.click(); closeLibrary(); switchCar(c.id); } },
-      h('img', { src: c.thumb, alt: '' }),
-      h('div', { class: 'cc-nm' }, c.name),
-      h('div', { class: 'cc-kind' }, c.kind),
-      h('div', { class: 'cc-n' }, on ? 'In the bay' : n ? `${n} build${n > 1 ? 's' : ''}` : 'New')));
-  }
-  $('#libSec').textContent = `${car.spec.name.toUpperCase()} BUILDS`;
+  const all = garage.builds.filter((b) => !b.preview);
+  $('#garCount').textContent = `${all.length} BUILD${all.length === 1 ? '' : 'S'}`;
+  // filters: only once there is something to sort
+  const F = $('#garFilters'); F.replaceChildren(); F.hidden = all.length < 2;
+  const present = CARS.filter((c) => all.some((b) => b.car === c.id));
+  if (garView.car !== 'all' && !present.some((c) => c.id === garView.car)) garView.car = 'all';
+  const chip = (id, label, n) => h('button', { class: 'gar-f' + (garView.car === id ? ' on' : ''), onclick: () => { garView.car = id; sfx.click(); renderLibrary(); } }, label, h('small', {}, String(n)));
+  F.append(chip('all', 'All', all.length), ...present.map((c) => chip(c.id, c.name, all.filter((b) => b.car === c.id).length)),
+    h('button', { class: 'gar-f sort', onclick: () => { garView.sort = garView.sort === 'recent' ? 'name' : 'recent'; sfx.click(); renderLibrary(); } }, garView.sort === 'recent' ? 'Newest' : 'A–Z'));
+  const list = all.filter((b) => garView.car === 'all' || b.car === garView.car)
+    .sort((a, b) => garView.sort === 'name' ? a.name.localeCompare(b.name) : (b.updated || 0) - (a.updated || 0));
   const L = $('#libList'); L.replaceChildren();
-  for (const b of garage.forCar(car.id)) {
-    const nameEl = h('div', { class: 'nm' }, b.name);
-    const li = h('li', { class: 'lib-item' + (b.id === build.id ? ' cur' : '') },
-      b.thumb ? h('img', { src: b.thumb, alt: '' }) : h('div', { class: 'thumb' }),
-      h('div', {}, nameEl, h('div', { class: 'dt' }, (b.id === build.id ? 'Open now · ' : '') + new Date(b.updated).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })),
-        h('div', { class: 'acts' },
-          b.id !== build.id ? h('button', { class: 'btn small primary', onclick: () => { openBuild(b.id); closeLibrary(); toast(`Opened ${b.name}`); } }, 'Open') : null,
-          h('button', { class: 'btn small', onclick: () => { if (b.id === build.id) saveNow(); const c = garage.duplicate(b.id); build = c; applyBuild(true); renderPanel(); renderLibrary(); toast('Duplicated'); } }, 'Duplicate'),
-          h('button', { class: 'btn small', onclick: () => renameInline(b, nameEl) }, 'Rename'),
-          h('button', { class: 'btn small ghost', onclick: () => { if (!confirm(`Delete “${b.name}”?`)) return; const wasCur = b.id === build.id; garage.remove(b.id); if (wasCur) { build = garage.current; applyBuild(true); renderPanel(); } renderLibrary(); } }, 'Delete'))));
+  list.forEach((b, n) => {
+    const spec = carSpec(b.car), cur = b.id === build.id;
+    const nameEl = h('div', { class: 'gc-name' }, b.name);
+    const li = h('li', { class: 'gc' + (cur ? ' cur' : ''), style: `animation-delay:${Math.min(n, 6) * 0.05}s` });
+    const more = h('button', { class: 'gc-more', 'aria-label': `More for ${b.name}`, onclick: (e) => { e.stopPropagation(); li.classList.toggle('open'); sfx.click(); } },
+      (() => { const g = svgEl('svg', { viewBox: '0 0 24 24' }); for (const x of [6, 12, 18]) g.append(svgEl('circle', { cx: x, cy: 12, r: 1.8 })); return g; })());
+    li.append(
+      h('button', { class: 'gc-main', onclick: () => openSaved(b) },
+        h('div', { class: 'gc-pic' }, h('img', { src: b.thumb || spec.thumb, alt: '' }), cur ? h('span', { class: 'gc-badge' }, 'DRIVING') : null, carMark(b.car)),
+        h('div', { class: 'gc-body' }, nameEl,
+          h('div', { class: 'gc-model' }, h('b', {}, spec.name.toUpperCase()), spec.kind),
+          h('div', { class: 'gc-desc' }, spec.blurb))),
+      more,
+      h('div', { class: 'gc-acts' }, h('div', {},
+        h('button', { class: 'btn small', onclick: () => renameInline(b, nameEl) }, 'Rename'),
+        h('button', { class: 'btn small', onclick: () => { if (cur) saveNow(); garage.duplicate(b.id); garage.open(build.id); sfx.click(); renderLibrary(); toast('Duplicated'); } }, 'Duplicate'),
+        all.length > 1 ? h('button', { class: 'btn small danger', onclick: () => deleteBuild(b) }, 'Delete') : null)));
     L.append(li);
+  });
+  L.append(h('li', {}, h('button', { class: 'gc-new', style: `animation-delay:${Math.min(list.length, 6) * 0.05}s`, onclick: () => { sfx.click(); enterShowroom(); } },
+    h('span', { class: 'gc-plus', 'aria-hidden': 'true' }),
+    h('span', {}, h('b', {}, 'Start a new build'), h('span', {}, 'Pick a stock car and make it yours')))));
+}
+function svgEl(tag, attrs) { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); return e; }
+// the car's name in its own lettering, small, on its cards
+function carMark(id) {
+  const t = { hatch: 'ROCKET', saloon: '浪人', coupe: 'キツネ' }[id];
+  return h('span', { class: `gc-mark m-${id}`, 'aria-hidden': 'true' }, t || '');
+}
+// open a saved build: it drives into the bay (the one on show drives out)
+function openSaved(b) {
+  if (switching) return;
+  closeLibrary();
+  if (b.id === build.id) return;
+  setTimeout(() => switchCar(b.car, { build: garage.open(b.id) }), 260);
+}
+function deleteBuild(b) {
+  if (!confirm(`Delete “${b.name}”?`)) return;
+  const wasCur = b.id === build.id;
+  garage.remove(b.id);
+  if (wasCur) {
+    // the next build drives in to replace it
+    const nb = garage.current; closeLibrary();
+    setTimeout(() => switchCar(nb.car, { build: nb }), 260);
+    return;
   }
+  renderLibrary();
 }
 function renameInline(b, el) {
   const inp = h('input', { class: 'text-in', value: b.name, maxlength: 32, 'aria-label': 'Build name' });
   const done = () => {
     const v = inp.value.trim() || b.name;
     b.name = v; if (b.id === build.id) { build.name = v; $('#buildNameText').textContent = v; }
-    garage.save(b); renderLibrary();
+    garage.save(b); garage.open(build.id); renderLibrary();
   };
   inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') inp.blur(); });
   inp.addEventListener('blur', done);
+  inp.addEventListener('click', (e) => e.stopPropagation());
   el.replaceWith(inp); inp.focus(); inp.select();
 }
-function openLibrary() { saveNow(); renderLibrary(); $('#library').hidden = false; }
-function closeLibrary() { $('#library').hidden = true; }
-$('#buildName').addEventListener('click', () => { if (!switching) openLibrary(); });
+// the garage slides up over a fading backdrop, and back down again
+let libTimer = 0;
+function openLibrary() {
+  saveNow(); renderLibrary();
+  const m = $('#library'); clearTimeout(libTimer);
+  m.classList.add('closed'); m.hidden = false; void m.offsetWidth; m.classList.remove('closed');
+  $('#libList').scrollTop = 0;
+}
+function closeLibrary() {
+  const m = $('#library'); if (m.hidden) return;
+  m.classList.add('closed'); clearTimeout(libTimer);
+  libTimer = setTimeout(() => { m.hidden = true; }, 380);
+}
+$('#buildName').addEventListener('click', () => { if (!switching && !inShowroom()) openLibrary(); });
+
+// ------------------------------------------------------------------ showroom
+// A new build starts here: the UI slides away, a stock car (gloss white) rolls in, and the arrows
+// cycle through the models, each name arriving in its own style. "Start this build" keeps the car on
+// show as a new saved build; "Back" brings the last build back.
+const SR_TITLES = {
+  hatch: () => h('div', { class: 't-rocket' }, h('span', { class: 'streaks' }, h('i'), h('i'), h('i')), h('b', {}, 'ROCKET')),
+  saloon: () => h('div', { class: 't-ronin' }, h('i', { class: 'hanko' }), h('b', { class: 'kanji', lang: 'ja' }, h('span', {}, '浪'), h('span', {}, '人')), h('i', { class: 'slash' }), h('em', {}, 'RONIN')),
+  coupe: () => h('div', { class: 't-kitsune' }, h('b', { class: 'kana', lang: 'ja' }, ...[...'キツネ'].map((c, i) => h('span', { style: `--i:${i}` }, c))), h('em', {}, ...[...'KITSUNE'].map((c, i) => h('span', { style: `--i:${i}` }, c)))),
+};
+// the names' lettering is tiny and loaded up front, so a name never arrives in a stand-in font
+if (document.fonts) for (const [f, t] of [['70px "Yuji Boku"', '浪人'], ['60px "Mochiy Pop One"', 'キツネKITSUNE'], ['74px "Racing Sans One"', 'ROCKET']]) document.fonts.load(f, t).catch(() => {});
+let sr = null, srBusy = false;
+const inShowroom = () => !!sr;
+function srTitle(i, dir) {
+  const T = $('#srTitle'), c = CARS[i];
+  for (const old of [...T.children]) {
+    if (old.classList.contains('leaving')) continue;
+    old.classList.remove('in'); old.classList.add('leaving', dir < 0 ? 'out-r' : 'out-l');
+    setTimeout(() => old.remove(), 420);
+  }
+  const t = (SR_TITLES[c.id] || (() => h('div', {}, h('b', {}, c.name.toUpperCase()))))();
+  t.classList.add('in'); T.append(t);
+  T.setAttribute('aria-label', c.name);
+  const K = $('#srKind'); K.replaceChildren(h('b', {}, c.kind), c.blurb);
+  K.classList.remove('swap'); void K.offsetWidth; K.classList.add('swap');
+  $('#srDots').replaceChildren(...CARS.map((_, k) => h('i', { class: k === i ? 'on' : '' })));
+}
+function enterShowroom() {
+  if (switching || inPhoto() || sr) return;
+  closeLibrary(); saveNow();
+  sr = { prevId: build.id, want: 0, shown: -1, action: null };
+  document.body.classList.remove('sr-leave'); document.body.classList.add('showroom');
+  const S = $('#showroom'); S.classList.remove('on', 'busy'); S.hidden = false;
+  $('#srTitle').replaceChildren();
+  setTimeout(() => { if (!sr) return; S.classList.add('on'); srTitle(0, 1); }, 120);
+  sfx.whoosh();
+  srPump();
+}
+function srStep(d) {
+  if (!sr || sr.action) return;
+  sr.want = (sr.want + d + CARS.length) % CARS.length;
+  sfx.click(); srTitle(sr.want, d); srPump();
+}
+// one thing at a time: drive in the car the arrows want, then act on Start or Back
+async function srPump() {
+  if (srBusy) return; srBusy = true;
+  try {
+    while (sr) {
+      if (sr.action === 'go' && sr.shown === sr.want) { srFinishGo(); break; }
+      if (sr.action === 'back') { await srFinishBack(); break; }
+      if (sr.want !== sr.shown) {
+        const i = sr.want, c = CARS[i];
+        $('#showroom').classList.add('busy');
+        const b = stockBuild(garage.freshName(c.id), c.id); b.preview = true;
+        await switchCar(c.id, { build: b, fast: true, quiet: true, view: 'showroom' });
+        if (sr) { sr.shown = i; $('#showroom').classList.remove('busy'); }
+        continue;
+      }
+      break;
+    }
+  } finally { srBusy = false; }
+}
+function srExitUI(then) {
+  const S = $('#showroom'); S.classList.remove('on');
+  setTimeout(() => { S.hidden = true; $('#srTitle').replaceChildren(); }, 600);
+  document.body.classList.add('sr-leave'); document.body.classList.remove('showroom');
+  setTimeout(() => document.body.classList.remove('sr-leave'), 900);
+  sr = null;
+  if (then) then();
+}
+function srFinishGo() {
+  const b = build; delete b.preview;
+  b.name = garage.freshName(b.car); b.created = Date.now();
+  garage.save(b); garage.open(b.id);
+  srExitUI(() => { updatePill(); renderPanel(); frame(overviewKey(), 1, false, 1.1); toast(`${b.name} · new build`); sfx.whoosh(); });
+}
+async function srFinishBack() {
+  const prev = garage.get(sr.prevId) || garage.current;
+  const S = $('#showroom'); S.classList.remove('on');
+  await switchCar(prev.car, { build: garage.open(prev.id), quiet: true });
+  srExitUI(() => { updatePill(); requestRender(); });
+}
+$('#srPrev').addEventListener('click', () => srStep(-1));
+$('#srNext').addEventListener('click', () => srStep(1));
+$('#srGo').addEventListener('click', () => { if (!sr || sr.action) return; sr.action = 'go'; sfx.click(); srPump(); });
+$('#srBack').addEventListener('click', () => { if (!sr || sr.action) return; sr.action = 'back'; sfx.click(); srPump(); });
+addEventListener('keydown', (e) => { if (!sr) return; if (e.key === 'ArrowLeft') srStep(-1); else if (e.key === 'ArrowRight') srStep(1); else if (e.key === 'Escape') $('#srBack').click(); });
 
 // profile picture: tap it and it grows from the top bar to fill the screen; tap outside the circle
 // and it shrinks back into place
@@ -1440,8 +1578,6 @@ $('#buildName').addEventListener('click', () => { if (!switching) openLibrary();
 $('#libClose').addEventListener('click', closeLibrary);
 $('#libTour').addEventListener('click', () => { closeLibrary(); resetTour(); setTimeout(startTour, 250); });
 $('#library').addEventListener('click', (e) => { if (e.target.id === 'library') closeLibrary(); });
-$('#libNew').addEventListener('click', () => { saveNow(); build = garage.create(`${car.spec.name} ${garage.forCar(car.id).length + 1}`, car.id); applyBuild(true); renderPanel(); renderLibrary(); toast('New stock build'); });
-$('#libDup').addEventListener('click', () => { saveNow(); build = garage.duplicate(build.id); applyBuild(true); renderPanel(); renderLibrary(); toast('Duplicated'); });
 window.addEventListener('pagehide', () => { try { garage.save(build); } catch (e) { /* ignore */ } });
 
 // ------------------------------------------------------------------ loop
@@ -1678,8 +1814,12 @@ function animate(dur, fn) {
     requestAnimationFrame(step);
   });
 }
-async function switchCar(id) {
-  if (switching || id === car.id || inPhoto()) return;
+// opts.build: the build to bring in (default: the one last open on that car; it may be the same car,
+// which then drives out and back in); fast: quicker, without the starter (the showroom); quiet: no
+// toast; view: where the camera settles
+async function switchCar(id, opts = {}) {
+  if (switching || inPhoto() || (id === car.id && !opts.build)) return;
+  const fast = !!opts.fast;
   switching = true;
   document.body.classList.add('swapping');
   saveNow();
@@ -1687,16 +1827,16 @@ async function switchCar(id) {
   for (const k of Object.keys(car.hinge)) car.setHinge(k, false);
   const old = car;
   const next = loadCar(id).catch((e) => { console.error(e); return null; });
-  frame('swap', 1, false, 0.7);
-  await sleep(300);
+  frame('swap', 1, false, fast ? 0.55 : 0.7);
+  if (!fast) await sleep(300);
   // fire it up (the starter turns it over first if it was off), then pull away, the sound panning
   // off with it
-  await audio.start();
+  await audio.start(fast ? { crank: false } : undefined);
   audio.hold(0.6); audio.sweep(0.85, 0.05, 1.05);
   sfx.driveOff();
   // pull away: accelerate forwards (-Z) with the nose lifting, wheels rolling
   const D = 14;
-  await animate(1.0, (k) => {
+  await animate(fast ? 0.75 : 1.0, (k) => {
     const z = -D * k * k;
     old.root.position.z = z; old.roll(-z);
     old.setBodyAttitude(0.02 * old.rock * Math.sin(Math.min(1, k * 2.2) * Math.PI), 0, 0);   // squats as it pulls away
@@ -1713,7 +1853,7 @@ async function switchCar(id) {
   // the next car, on its own build
   car = nc; decals = car.decals;
   if (!panelsFor(car).some((p) => p[0] === paintPanel)) paintPanel = 'body';
-  build = garage.openCar(id);
+  build = opts.build || garage.openCar(id);
   build.scene = backdrops.id;   // the next car arrives where we are
   zoomLimit();
   selDecal = null;
@@ -1727,14 +1867,14 @@ async function switchCar(id) {
   delete $('#panel').dataset.tab;
   renderPanel();
   try { if (renderer.compileAsync) await renderer.compileAsync(scene, camera); } catch (e) { /* draw compiles */ }
-  frame('swap', 1, false, 0.5);
+  frame(opts.view === 'showroom' ? 'showroom' : 'swap', 1, false, 0.5);
   // the next car arrives already running, its engine coming in from the left
   await audio.start({ crank: false });
   audio.place(-0.85, 0.05); audio.hold(0.4); audio.sweep(0, 1, 1.1);
   setTimeout(() => audio.hold(0), 650);
   sfx.driveIn();
   // roll in from behind, braking to a stop
-  await animate(1.25, (k) => {
+  await animate(fast ? 1.0 : 1.25, (k) => {
     const e = 1 - (1 - k) ** 3, z = DI * (1 - e);
     car.root.position.z = z; car.roll(-z);
     car.setBodyAttitude(-0.016 * car.rock * Math.sin(Math.max(0, (k - 0.55) / 0.45) * Math.PI), 0, 0);   // nose dips under braking
@@ -1742,12 +1882,12 @@ async function switchCar(id) {
   });
   // settle: a couple of small, damped bobs on the springs
   sfx.settle();
-  await animate(0.7, (k) => car.setBodyAttitude(0.007 * car.rock * Math.sin(k * Math.PI * 2.5) * (1 - k), 0, -0.007 * car.rock * Math.sin(k * Math.PI * 2.5) * (1 - k)));
+  await animate(fast ? 0.5 : 0.7, (k) => car.setBodyAttitude(0.007 * car.rock * Math.sin(k * Math.PI * 2.5) * (1 - k), 0, -0.007 * car.rock * Math.sin(k * Math.PI * 2.5) * (1 - k)));
   car.setBodyAttitude(0, 0, 0); car.root.position.set(0, 0, 0); shadow.position.z = 0;
   // it keeps running if it was running before; otherwise it ticks over a moment, then switches off
   if (!wasRunning) setTimeout(() => { if (!switching && audio.running) { audio.stop(); renderPanelSoundState(); } }, 1400);
-  frame(overviewKey(), 1, false, 1.1);
-  toast(`${car.spec.name} · ${car.spec.kind}`);
+  frame(opts.view === 'showroom' ? 'showroom' : overviewKey(), 1, false, 1.1);
+  if (!opts.quiet) toast(`${build.name} · ${car.spec.name}`);
   endSwitch();
 }
 function endSwitch() {

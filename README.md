@@ -1,7 +1,21 @@
-# CharCars v4.14
+# CharCars v4.15
 
 Charlie's true-3D car-customisation garage: three bespoke cars, 120 swappable parts each, paint,
 decals, sounds, four scenes and a photo mode. It's a Wardstar Games app.
+
+## New in v4.15: the garage, the showroom, a wet track
+- The garage is now a collection: every build is a card (its name first, then the car and what it
+  is), newest first. Once there are a few, filter by car or sort A–Z. Tap a card and that build
+  drives in; the ··· button on a card renames, duplicates or deletes it.
+- The last card starts a new build. The menus slide away, a stock car in gloss white rolls in, and
+  its name appears beneath it in its own lettering: ROCKET in hot racing italics with speed streaks,
+  Ronin as brushed kanji (浪人) on a red sun cut with a blade stroke, Kitsune in bouncing katakana
+  (キツネ). The pulsing arrows either side swap cars (each drives out, the next rolls in); "Start this
+  build" keeps it, "Back" returns to the build you came from.
+- Every stock car is now gloss white, and a new game starts with just the one: a stock Rocket.
+  Builds already saved on a phone are kept as they are.
+- Whilton Mill after the rain: puddles along the edges and in the low spots, a damp sheen drying in
+  the sun, a dry line where the karts have been, and the car mirrored in the standing water.
 
 ## New in v4.14: slider focus
 - Photo Mode: while you drag a slider, everything else (the top bar, the tools, the shutter, the rest
