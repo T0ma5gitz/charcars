@@ -1,7 +1,21 @@
-# CharCars v4.11
+# CharCars v4.12
 
 Charlie's true-3D car-customisation garage: three bespoke cars, 120 swappable parts each, paint,
-decals, sounds, three scenes and a photo mode. It's a Wardstar Games app.
+decals, sounds, four scenes and a photo mode. It's a Wardstar Games app.
+
+## New in v4.12: Home
+- A fourth scene: the family home, laid out from an aerial view and photos. The car stands on the
+  gravel drive in front of the white up-and-over door of the double garage, at the edge of the
+  block-paved turning head with its curved red border. Beside it are the old red-brick garden wall
+  with ivy and Christmas lights, the bark bed with its new timber edging, and the house: red brick,
+  cream render gables with black timbers, the oriel window, the porch canopy, the sleeper beds out
+  front and the French doors under the awning at the back. The neighbours, the lane and its lamps
+  are round about.
+- Beyond the rooftops the land falls into a wooded valley in autumn colour, with the town on the far
+  side: thousands of houses, the church spire on the left and the big pale warehouses on the right.
+- An overcast English sky, its own time of day in Photo Mode, and its own ambience: a breeze, distant
+  traffic, garden birds, wood pigeons and the odd crow.
+- The house number, the street name and the number plate are left out on purpose.
 
 ## New in v4.11: Whilton Mill
 - A third scene: the junior kart circuit at Whilton Mill, laid out from an aerial photo of the real

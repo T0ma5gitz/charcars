@@ -224,6 +224,29 @@ not ship a GLB from a run with failures.
   receive. The soft contact shadow under the car stays as ambient occlusion.
 - Shadow cameras also see layers 1–2. Photo Mode's mask puts the car on them, as well as layer 0.
 
+## Home (v4.12)
+- `scene-home.js`, `buildHomeGen(renderer, sky)`, wrapped by `homeGen` in scenes.js (exposure 1.05,
+  `cloudCover` 0.55, a light haze so the town 1.5–2.5 km away stays visible). `s.sunAz` (degrees) turns
+  `_fujiLight`'s sun for a scene; Home uses 75 so the late sun lights the drive.
+- Layout: 0.05 m per pixel of the aerial, turned so the car is at the origin facing -z, the garage
+  behind it (+z), the house on +x, the turning head and the lane on -z. `D` is downhill towards the
+  valley and the town (along the aerial's view direction); `sOf`/`tOf` are distances along and across
+  it. `landform()`: a level estate, the valley (`-44 * (1 - exp(-(s - 26) / 130))`), the town's rise.
+- Ground: one polar mesh. What covers it comes from a splat map: three 1024² canvases over
+  64 m x 64 m, one material per channel (block paving, gravel drive, asphalt, bark, sandstone, red
+  pavers, brick border, soil, slate; none = lawn), drawn as plan shapes in `splatMaps()`. The
+  material textures share one `DataArrayTexture` (albedo) and one for normals, so the shader stays
+  within the texture units. Block paving is a 45° herringbone of 200 x 100 mm blocks (1.6 m tile).
+  Fallen leaves are procedural (`LEAF_GLSL`), also on the lane.
+- Buildings come from small helpers: `wallFrame` (a wall's local frame), `holedWall` (extruded
+  with real openings), `windowUnit`, `doorUnit`, `gableRoof`, `hipRoof`, `gableTri`, collected by
+  `Parts` and merged per material. `neighbour()` builds the other houses from a few parameters.
+- Plants: leaf cards on the tree leaf atlas with vertex tints (`bush`, `tufts`); modelled oaks,
+  maples and a pine near; baked impostors for the woods, the hedgerows and the town's trees; the
+  town is two InstancedMeshes (walls and roofs with instance colours).
+- `hero_home` frames the car from the turning head. Ambience `_home()` with `woodPigeon`.
+- Privacy: no house number, street name or number plate in the scene, the repo or the docs.
+
 ## Whilton Mill (v4.11)
 - `scene-whilton.js`, `buildWhiltonGen(renderer, sky)`, wrapped by `whiltonGen` in scenes.js (its
   envScene, exposure 1.05, `cloudCover` 0.45, a denser, nearer haze). It shares Fuji's sky shader and
