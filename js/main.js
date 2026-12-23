@@ -87,6 +87,7 @@ const PRESETS = {
   kit: [[4.6, 1.3, -4.6], [0, 0.5, 0]],
   hero_fuji: [[4.5, 0.7, -5.3], [0, 0.95, 0]],
   hero_whilton: [[3.4, 1.25, -7.0], [-1.7, 0.55, 0.9]],
+  hero_home: [[-2.9, 1.4, -7.4], [2.0, 0.95, 1.6]],
   fbumper: [[2.0, 0.75, -4.6], [0, 0.45, -1.7]],
   splitter: [[2.1, 0.85, -4.0], [0, 0.22, -1.85]],
   grille: [[0.9, 0.85, -3.9], [0, 0.6, -1.95]],
@@ -111,20 +112,21 @@ const PRESETS = {
 };
 const PANEL_VIEW = { body: 'side', roof: 'roof', bonnet: 'bonnet', door_l: 'side', door_r: 'side', rdoor_l: 'side', rdoor_r: 'side', boot: 'rear', fbumper: 'fbumper', rbumper: 'rbumper', mirrors: 'side', skirts: 'skirts', arches: 'arches', spoiler: 'spoiler', splitter: 'splitter' };
 const SIDE_LOCKED = { door_l: -1, door_r: 1, rdoor_l: -1, rdoor_r: 1 };
-const overviewKey = () => (build.scene === 'fuji' ? 'hero_fuji' : build.scene === 'whilton' ? 'hero_whilton' : 'overview');
+const HERO = { fuji: 'hero_fuji', whilton: 'hero_whilton', home: 'hero_home' };
+const overviewKey = () => HERO[build.scene] || 'overview';
 // scenes lit by the sky, with a time of day (the workshop has its own lights)
-const OUTDOOR = new Set(['fuji', 'whilton']);
+const OUTDOOR = new Set(['fuji', 'whilton', 'home']);
 let tween = null;
 
 // whole-car views keep the whole car in frame (their distance scales with its length); the rest
 // look at one area, found on each car by its landmarks
-const WHOLE = new Set(['kit', 'overview', 'hero_fuji', 'hero_whilton', 'side', 'roof', 'under', 'rear', 'swap', 'stance', 'glow']);
+const WHOLE = new Set(['kit', 'overview', 'hero_fuji', 'hero_whilton', 'hero_home', 'side', 'roof', 'under', 'rear', 'swap', 'stance', 'glow']);
 PRESETS.swap = [[5.4, 1.35, -3.6], [0, 0.55, -0.3]];   // the car swap: out past the camera's left, in from the right
 const presetFor = (key) => PRESETS[key] && mapPreset(car.spec, PRESETS[key], WHOLE.has(key));
 function frame(key, forceSide, instant, dur = 0.95) {
   const p = presetFor(key);
   if (!p) return;
-  const side = forceSide || (key === 'hero_fuji' || key === 'hero_whilton' ? 1 : camera.position.x < -0.3 ? -1 : 1);
+  const side = forceSide || (key.startsWith('hero_') ? 1 : camera.position.x < -0.3 ? -1 : 1);
   const toP = V3(p[0]); const toT = V3(p[1]);
   toP.x *= side; toT.x *= side;
   const fromT = controls.target.clone();

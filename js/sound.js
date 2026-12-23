@@ -136,7 +136,7 @@ class Ambience {
     if (scene === this.scene) return;
     this.stop();
     this.scene = scene;
-    if (scene === 'fuji') this._fuji(); else if (scene === 'whilton') this._whilton(); else this._workshop();
+    if (scene === 'fuji') this._fuji(); else if (scene === 'whilton') this._whilton(); else if (scene === 'home') this._home(); else this._workshop();
   }
   stop() {
     const t = this.ctx.currentTime;
@@ -204,6 +204,16 @@ class Ambience {
     this._loop(() => this._voice((d, t) => birdSong(this, d, t), rand(-0.9, 0.9), rand(0.035, 0.07), 0.5), 2, 6);
     this._loop(() => this._voice((d, t) => crow(this, d, t), rand(-1, 1), 0.025, 0.9), 10, 24);
     this._loop(() => this._voice((d, t) => kartPass(this, d, t, rand(5, 8)), 0, rand(0.02, 0.04), 0.7), 7, 16);
+  }
+
+  // ---- Home: a breeze through the trees, traffic far off down the valley, garden birds, wood pigeons
+  _home() {
+    this._bed('bandpass', 380, 0.5, 0.045, 0.06, 200);
+    this._bed('lowpass', 160, 0.7, 0.03, 0.03, 40);
+    this._bed('highpass', 3000, 0.3, 0.004, 0.08, 800);
+    this._loop(() => this._voice((d, t) => birdSong(this, d, t), rand(-0.9, 0.9), rand(0.03, 0.06), 0.5), 2.5, 7);
+    this._loop(() => this._voice((d, t) => woodPigeon(this, d, t), rand(-0.8, 0.8), rand(0.03, 0.05), 0.6), 9, 20);
+    this._loop(() => this._voice((d, t) => crow(this, d, t), rand(-1, 1), 0.018, 0.9), 18, 40);
   }
 
   // ---- Fuji: mountain wind, birdsong, insects and the odd crow
@@ -325,6 +335,18 @@ function higurashi(o, dest, t) {
   am.frequency.setValueAtTime(14, t); am.frequency.linearRampToValueAtTime(9, t + dur); amg.gain.value = 0.5; am.connect(amg).connect(g.gain);
   g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.5, t + 0.3); g.gain.linearRampToValueAtTime(0, t + dur);
   w.connect(g).connect(dest); w.start(t); am.start(t); w.stop(t + dur + 0.1); am.stop(t + dur + 0.1);
+}
+// wood pigeon: a soft, hollow "coo-COO-coo, coo-coo"
+function woodPigeon(o, dest, t) {
+  const phrase = [[0, 0.32, 0.55], [0.4, 0.5, 1], [0.98, 0.3, 0.7], [1.42, 0.26, 0.6], [1.78, 0.26, 0.5]];
+  const reps = Math.floor(rand(1, 3)), f0 = rand(330, 370);
+  for (let r = 0; r < reps; r++) for (const [dt, dur, amp] of phrase) {
+    const tt = t + r * 2.6 + dt, c = o.ctx, w = c.createOscillator(), f = c.createBiquadFilter(), g = c.createGain();
+    w.type = 'triangle'; w.frequency.setValueAtTime(f0 * 0.92, tt); w.frequency.linearRampToValueAtTime(f0, tt + dur * 0.4); w.frequency.linearRampToValueAtTime(f0 * 0.9, tt + dur);
+    f.type = 'lowpass'; f.frequency.value = 900; f.Q.value = 0.7;
+    g.gain.setValueAtTime(0, tt); g.gain.linearRampToValueAtTime(amp * 0.5, tt + dur * 0.35); g.gain.linearRampToValueAtTime(0, tt + dur);
+    w.connect(f).connect(g).connect(dest); w.start(tt); w.stop(tt + dur + 0.05);
+  }
 }
 function crow(o, dest, t) {
   const n = Math.floor(rand(2, 4));

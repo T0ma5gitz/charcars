@@ -5,11 +5,13 @@ import { ATMO } from './scenekit.js';
 import { buildFujiGen, drain } from './scene-fuji.js';
 import { buildWorkshopGen } from './scene-workshop.js';
 import { buildWhiltonGen } from './scene-whilton.js';
+import { buildHomeGen } from './scene-home.js';
 
 export const SCENES = [
   { id: 'workshop', name: 'Workshop', note: 'Studio bay, LED ceiling', ready: true },
   { id: 'fuji', name: 'Mount Fuji pass', note: 'Mountain road at golden hour', ready: true },
   { id: 'whilton', name: 'Whilton Mill', note: 'Junior circuit, pit straight', ready: true },
+  { id: 'home', name: 'Home', note: 'On the drive', ready: true },
   { id: 'silverstone', name: 'Silverstone', note: 'Planned for a later version', ready: false },
   { id: 'london', name: 'London', note: 'Planned for a later version', ready: false },
 ];
@@ -111,6 +113,29 @@ function* whiltonGen(renderer) {
     atmo: { fog: new THREE.Color(0xc8d0d8), sun: new THREE.Color(1, 0.85, 0.7), dir: new THREE.Vector3(0, 0.3, 1).normalize(), density: 0.0006, fall: 0.004, glow: 0.4 } };
 }
 
+// Home: the same sky and light again, an autumn haze down the valley, the sun turned to light the drive
+function* homeGen(renderer) {
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(5600, 48, 24), skyMaterial());
+  sky.name = 'Sky'; sky.frustumCulled = false;
+  const s = yield* buildHomeGen(renderer, sky);
+  const envScene = new THREE.Scene();
+  envScene.add(new THREE.Mesh(new THREE.SphereGeometry(50, 32, 16), skyMaterial()));
+  const egM = new THREE.MeshBasicMaterial({ color: 0x3a4030 });
+  const eg = new THREE.Mesh(new THREE.CircleGeometry(48, 32), egM);
+  eg.rotation.x = -Math.PI / 2; eg.position.y = -1; envScene.add(eg);
+  // rooftops and trees all round, lower towards the valley
+  const hillM = new THREE.MeshBasicMaterial({ color: 0x2c3a2c, side: THREE.BackSide });
+  const hp = [];
+  for (let i = 0; i <= 64; i++) { const a = i / 64 * Math.PI * 2; hp.push(Math.cos(a) * 46, -1, Math.sin(a) * 46, Math.cos(a) * 46, 2 + 4 * Math.abs(Math.sin(a * 4.3 + 1)) * (0.6 + 0.4 * Math.cos(a - 0.5)), Math.sin(a) * 46); }
+  const hg = new THREE.BufferGeometry(); hg.setAttribute('position', new THREE.Float32BufferAttribute(hp, 3));
+  const hi = []; for (let i = 0; i < 64; i++) { const k = i * 2; hi.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); } hg.setIndex(hi);
+  envScene.add(new THREE.Mesh(hg, hillM));
+  const brickM = new THREE.MeshBasicMaterial({ color: 0x5a2a20 });
+  for (const [x, z, w, d] of [[20, 4, 8, 9], [0, 12, 7, 6], [-12, 2, 8, 9]]) { const b = new THREE.Mesh(new THREE.BoxGeometry(w, 8, d), brickM); b.position.set(x, 3, z); envScene.add(b); }
+  return { group: s.group, envScene, background: null, fog: null, exposure: 1.05, cloudCover: 0.55, sunAz: 75, rig: { ...s.rig, egM, hillM },
+    atmo: { fog: new THREE.Color(0xc8d0d8), sun: new THREE.Color(1, 0.85, 0.7), dir: new THREE.Vector3(0, 0.3, 1).normalize(), density: 0.00013, fall: 0.003, glow: 0.45 } };
+}
+
 function* fujiGen(renderer) {
   const sky = new THREE.Mesh(new THREE.SphereGeometry(5600, 48, 24), skyMaterial());
   sky.name = 'Sky'; sky.frustumCulled = false;
@@ -175,7 +200,7 @@ export function timeLabel(h) {
 export function sunElevation(h) { return 62 * Math.sin(Math.PI * (h - 6) / 12); }
 // builders are step generators: set() runs one to the end at once, buildAll() (the launch) steps through
 // it with a pause between steps so the loading ring keeps updating
-const BUILDERS = { workshop: buildWorkshopGen, fuji: fujiGen, whilton: whiltonGen };
+const BUILDERS = { workshop: buildWorkshopGen, fuji: fujiGen, whilton: whiltonGen, home: homeGen };
 
 export class Backdrops {
   constructor(renderer, scene) {
@@ -284,7 +309,7 @@ export class Backdrops {
     return true;
   }
 
-  // light: { temp, colour, amount, bright } for the workshop, { time } (hours) outdoors (Fuji, Whilton).
+  // light: { temp, colour, amount, bright } for the workshop, { time } (hours) outdoors (Fuji, Whilton, Home).
   // The environment map is rebuilt too (throttled), so reflections follow the light.
   applyLight(light, now = false) {
     this.light = { ...LIGHT_DEFAULT, ...light };
@@ -312,7 +337,7 @@ export class Backdrops {
   }
   _fujiLight(s) {
     const h = this.light.time, el = sunElevation(h), rad = THREE.MathUtils.degToRad;
-    const az = rad(43 + (h - 12) * 15);
+    const az = rad(43 + (s.sunAz || 0) + (h - 12) * 15);
     const sd = new THREE.Vector3(Math.cos(rad(el)) * Math.cos(az), Math.sin(rad(el)), Math.cos(rad(el)) * Math.sin(az));
     const mel = THREE.MathUtils.clamp(-el * 0.85, -30, 58), maz = az + Math.PI;
     const md = new THREE.Vector3(Math.cos(rad(mel)) * Math.cos(maz), Math.sin(rad(mel)), Math.cos(rad(mel)) * Math.sin(maz));
