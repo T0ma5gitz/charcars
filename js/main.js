@@ -996,10 +996,7 @@ function toggleHinge(k) {
   requestRender();
 }
 
-const muteBtn = $('#btnMute');
-const syncMute = () => { muteBtn.classList.toggle('muted', audio.muted); muteBtn.setAttribute('aria-label', audio.muted ? 'Unmute sound' : 'Mute sound'); };
-muteBtn.addEventListener('click', () => { audio.setMuted(!audio.muted); syncMute(); toast(audio.muted ? 'Sound muted' : 'Sound on'); });
-syncMute();
+// sound is always on: the phone's own silent switch and volume are the controls
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { if (audio.running) { audio.stop(); if (tab === 'sound') renderPanel(); } sfx.suspend(); }
   else sfx.resume();
@@ -1448,8 +1445,9 @@ function renderLibrary() {
   const present = CARS.filter((c) => all.some((b) => b.car === c.id));
   if (garView.car !== 'all' && !present.some((c) => c.id === garView.car)) garView.car = 'all';
   const chip = (id, label, n) => h('button', { class: 'gar-f' + (garView.car === id ? ' on' : ''), onclick: () => { garView.car = id; sfx.click(); renderLibrary(); } }, label, h('small', {}, String(n)));
-  F.append(chip('all', 'All', all.length), ...present.map((c) => chip(c.id, c.name, all.filter((b) => b.car === c.id).length)),
-    h('button', { class: 'gar-f sort', onclick: () => { garView.sort = garView.sort === 'recent' ? 'name' : 'recent'; sfx.click(); renderLibrary(); } }, garView.sort === 'recent' ? 'Newest' : 'A–Z'));
+  F.append(chip('all', 'All', all.length), ...present.map((c) => chip(c.id, c.name, all.filter((b) => b.car === c.id).length)));
+  const S = $('#garSort'); S.hidden = F.hidden; S.textContent = garView.sort === 'recent' ? 'Newest' : 'A–Z';
+  S.onclick = () => { garView.sort = garView.sort === 'recent' ? 'name' : 'recent'; sfx.click(); renderLibrary(); };
   const list = all.filter((b) => garView.car === 'all' || b.car === garView.car)
     .sort((a, b) => garView.sort === 'name' ? a.name.localeCompare(b.name) : (b.updated || 0) - (a.updated || 0));
   const L = $('#libList'); L.replaceChildren();
@@ -1505,7 +1503,7 @@ function renameInline(b, el) {
   const inp = h('input', { class: 'text-in', value: b.name, maxlength: 32, 'aria-label': 'Build name' });
   const done = () => {
     const v = inp.value.trim() || b.name;
-    b.name = v; if (b.id === build.id) { build.name = v; $('#buildNameText').textContent = v; }
+    b.name = v; if (b.id === build.id) build.name = v;
     garage.save(b); garage.open(build.id); renderLibrary();
   };
   inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') inp.blur(); });
@@ -1517,17 +1515,19 @@ function renameInline(b, el) {
 let libTimer = 0;
 function openLibrary() {
   saveNow(); renderLibrary();
-  setTimeout(reshootOld, 600);
   const m = $('#library'); clearTimeout(libTimer);
-  m.classList.add('closed'); m.hidden = false; void m.offsetWidth; m.classList.remove('closed');
-  $('#libList').scrollTop = 0;
+  m.classList.add('closed'); m.hidden = false; $('#libList').scrollTop = 0;
+  // let the cards lay out and paint below the screen first, then slide: a slide started in the
+  // same frame that builds the list can finish before its first frame shows
+  requestAnimationFrame(() => requestAnimationFrame(() => { if (!m.hidden) m.classList.remove('closed'); }));
+  setTimeout(reshootOld, 1100);   // after the slide, so a re-shoot never stalls it
 }
 function closeLibrary() {
   const m = $('#library'); if (m.hidden) return;
   m.classList.add('closed'); clearTimeout(libTimer);
-  libTimer = setTimeout(() => { m.hidden = true; }, 380);
+  libTimer = setTimeout(() => { m.hidden = true; }, 460);
 }
-$('#buildName').addEventListener('click', () => { if (!switching && !inShowroom()) openLibrary(); });
+$('#btnGarage').addEventListener('click', () => { if (!switching && !inShowroom() && !inPhoto()) { sfx.click(); openLibrary(); } });
 
 // ------------------------------------------------------------------ showroom
 // A new build starts here: the UI slides away, a stock car (gloss white) rolls in, and the arrows
@@ -1978,8 +1978,7 @@ function endSwitch() {
   requestRender();
 }
 function updatePill() {
-  $('#buildName .pill-label').textContent = car.spec.name.toUpperCase();
-  $('#buildNameText').textContent = build.name;
+  $('#btnGarage').setAttribute('aria-label', `Garage (${build.name}, ${car.spec.name})`);
 }
 
 // ------------------------------------------------------------------ boot

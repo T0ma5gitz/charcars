@@ -109,7 +109,7 @@ if (typeof AudioNode !== 'undefined' && !AudioNode.prototype.__janitor) {
 export class EngineAudio {
   constructor() {
     this.ctx = null;
-    this.muted = localStorage.getItem('charcars.muted') === '1';
+    this.muted = false; try { localStorage.removeItem('charcars.muted'); } catch { /* ignore */ }   // no mute button any more
     this.running = false;
     this.rpm = 900; this.target = 900;
     this.engine = enginePreset('hatch');

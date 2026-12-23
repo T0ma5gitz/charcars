@@ -67,13 +67,12 @@
 <!-- Top bar -->
 <header id="topbar" class="ui">
   <div class="top-left">
-    <div class="brand"><div class="wordmark small"><span>Char</span><span class="acc">Cars</span></div></div>
-    <button id="buildName" class="pill" aria-label="Open garage library"><span class="pill-label">BUILD</span><span id="buildNameText">Charlie's build</span></button>
+    <div class="brand"><div class="wordmark logo"><span>Char</span><span class="acc">Cars</span></div></div>
   </div>
   <button id="profileBtn" class="profile" aria-label="Show profile picture"><img src="assets/profile-sm.webp" alt="" width="56" height="56" decoding="async"></button>
   <div class="top-actions">
-    <button id="btnMute" class="icon-btn" aria-label="Mute sound"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="snd-on" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="snd-off" d="M17 9l5 6M22 9l-5 6"/></svg></button>
     <button id="btnPhoto" class="icon-btn accent" aria-label="Photo mode"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
+    <button id="btnGarage" class="icon-btn" aria-label="Garage"><svg viewBox="0 0 24 24"><path d="M3 20V9.5L12 4l9 5.5V20"/><path d="M6.5 20v-8.5h11V20"/><path d="M6.5 14.5h11M6.5 17.3h11"/></svg></button>
   </div>
 </header>
 <div id="profileZoom" hidden><img src="assets/profile.webp" alt="Profile picture" width="1200" height="1200" decoding="async"></div>
@@ -141,7 +140,7 @@
 <div id="library" class="modal" hidden>
   <div class="modal-card gar">
     <div class="modal-head"><h2>Garage</h2><span class="gar-count" id="garCount"></span><button class="icon-btn" id="libClose" aria-label="Close garage"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-    <div id="garFilters" class="gar-filters hscroll" aria-label="Filter builds"></div>
+    <div class="gar-bar"><div id="garFilters" class="gar-filters hscroll" aria-label="Filter builds"></div><button id="garSort" class="gar-f sort" type="button" aria-label="Sort builds"></button></div>
     <ul id="libList" class="gar-list"></ul>
     <button class="lib-tour" id="libTour" type="button">Replay the welcome tour</button>
   </div>
