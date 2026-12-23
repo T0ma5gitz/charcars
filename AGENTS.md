@@ -339,6 +339,22 @@ not ship a GLB from a run with failures.
   goes straight into the garage with no long frames while the logo plays.
 - Under software rendering the full preload takes about 60 to 90 s (tests wait up to 300 s for ready).
 
+## Sound clean-up (v4.16)
+- audio.js installs a janitor on AudioNode connect/disconnect and on every source's start(): when a
+  source ends it is disconnected, then each node downstream with no inputs left, stopping at nodes
+  marked long-lived. Long-lived nodes are those made inside `keepNodes(fn)`: `_initNodes()` (buses,
+  reverb, waveshaper) and `Sound.ready()` (music, ambience and effects outputs). Anything made
+  elsewhere is treated as one-shot. A new node that must outlive the sounds feeding it has to be made
+  inside `keepNodes`, or it will be unplugged when its first input ends.
+- Check: count nodes whose recorded outputs are non-empty across many car swaps (it should stay flat).
+
+## Garage portraits (v4.16)
+- `studioShot(root)`: swaps the workshop backdrop in (as `renderFade` does), draws the car from
+  `_tdir` (three-quarter front) into a 2:1 scissored corner of the canvas, framed from the visible
+  meshes' box, copies it to a 640×320 JPEG, restores the scene and draws the view again, all in one
+  task. `thumb()` reshoots only when `thumbDirty` (set by `commit()`) or `thumbV !== THUMB_V`.
+  `reshootOld()` dresses idle cars (`dress()`) to photograph old builds while the garage is open.
+
 ## Garage and showroom (v4.15)
 - `#library` is a list of `.gc` cards (`renderLibrary`): filters (`garView`) show once there are 2+
   builds; the last item is `.gc-new`, which calls `enterShowroom()`. The modal opens and closes with

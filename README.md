@@ -1,7 +1,18 @@
-# CharCars v4.15.1
+# CharCars v4.16
 
 Charlie's true-3D car-customisation garage: three bespoke cars, 120 swappable parts each, paint,
 decals, sounds, four scenes and a photo mode. It's a Wardstar Games app.
+
+## New in v4.16: garage portraits, and a smooth app however long it runs
+- Each build's card now shows a proper studio portrait: the car exactly as built, always in the
+  workshop, from the same three-quarter front angle, framed to fill the card and sharp (640×320).
+  It is retaken only when the build has changed. Builds with an old, blurry picture are re-shot
+  automatically the first time the garage is opened.
+- The slowdown after lots of car swaps is fixed at its root. Every one-off sound (clicks, whooshes,
+  tyres, brakes, the starter, birdsong, clanks in the workshop) left its little chain of filters
+  plugged into the mix after it finished, and Safari keeps processing those. Now each chain unplugs
+  itself when its sound ends. Before the fix, nine car swaps left 846 connected sound nodes; now 85,
+  fewer than at launch.
 
 ## Fixed in v4.15.1
 - Swapping cars quickly (the showroom arrows) no longer slows the whole app down. Every engine start
