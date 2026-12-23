@@ -232,8 +232,11 @@ not ship a GLB from a run with failures.
   behind it (+z), the turning head and the lane on -z. Compass: -z is east (the garage door), +x
   south. The house is built in its own frame (front towards -z) by `homeHouse` and turned by `HOUSE`
   (rotation -90°) to face south: its back (French doors, cream gable) faces the drive across the side
-  garden, its door-wing gable faces the road, and its front faces away. The side garden's wall
-  (1.45 m) runs along the back of the bed, then round to the gate by the back door.
+  garden, its door-wing gable faces the road in line with the garage door, and its front faces
+  away. The side garden's wall (1.45 m) runs from the garage along the back of the bark bed (with a
+  splayed corner) to the side gate at the corner of the house (dark boards, half-moon top, timber
+  frame), then turns towards the road; a sandstone path runs from the front door up the east side
+  to the gate, with stepped sleeper beds (`slT`) and sleeper steps between it and the road.
 - `landform()` is radial about `C`: `roadH` (the road falls 5% from the turning head towards the
   front of the house), a level terrace for the house (`PLOT`, `PLOT_Y`), a brow, then the valley
   (`-44 * (1 - exp(-(r - 44) / 55))`) and the far side's rise, all the way round. `polar(deg, r)`

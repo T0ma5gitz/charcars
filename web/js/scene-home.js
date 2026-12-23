@@ -1,8 +1,8 @@
 // Home: the family house on the edge of the estate. The car is reversed onto the drive in front of
 // the double garage, on the cul-de-sac's block-paved turning head. The house (red brick, cream
-// render gables with black timbers) is to the right of the drive behind the garden wall, with the
-// neighbours round about. Beyond the gardens the land drops into a wooded valley, with the town
-// and its spire on the far side.
+// render gables with black timbers) faces south, its back to the drive across the side garden and
+// its east side in line with the garage door; a path runs up that side to the gate, between the
+// house and stepped sleeper beds. It stands alone on a brow, with villages round about beyond the valley.
 // Layout, from the aerial view: the car at the origin facing -z (out of the drive), the garage behind
 // it (+z), the house on +x, the turning head and the lane on -z; the valley lies along D (south-east).
 import * as THREE from 'three';
@@ -14,8 +14,8 @@ const C = { x: 8, z: 2 };                   // the middle of the plot: the land 
 const DEG = Math.PI / 180, SOUTH = Math.atan2(0.57, 0.82) / DEG;   // bearings below are angles in the x-z plane
 const polar = (deg, r) => [C.x + Math.cos(deg * DEG) * r, C.z + Math.sin(deg * DEG) * r];
 // the house: built in its own frame (front towards -z), then turned to face south and placed here
-const HOUSE = { x: 19.2, z: -12, rot: -Math.PI / 2 };
-const PLOT = { x0: 8.2, x1: 21.6, z0: -2.7, z1: 22 };   // the house's terrace and back garden
+const HOUSE = { x: 19.2, z: -3.9, rot: -Math.PI / 2 };   // its east gable in line with the garage door
+const PLOT = { x0: 6.0, x1: 21.6, z0: 4.3, z1: 22 };   // the house's terrace and back garden
 const PLOT_Y = -0.3;                                     // its level: a little below the garage
 // the road falls gently from the turning head towards the front of the house
 const roadH = (x) => -0.05 * clamp(x - 3, 0, 40);
@@ -227,18 +227,20 @@ function splatMaps() {
   const mouth = [[-3.25, -3.0], ...Array.from({ length: 17 }, (_, i) => { const t = i / 16; return [mix(-3.25, 3.25, t), -3.0 - Math.sin(t * Math.PI) * 1.05]; }), [3.25, -3.0]];
   draw('brk', mouth, 0.21);
   // borders along the bed and along the side of the house
-  draw('brk', [[3.25, -1.2], [8.1, -1.2]], 0.21);
+  draw('brk', [[3.25, -1.2], [8.1, -1.2]], 0.21); draw('brk', [[8.3, -1.4], [14.7, -1.4]], 0.21);
   draw('brk', [[14.8, -2.8], [27.5, -2.8]], 0.21);
   // the bed between the drive and the garden wall: bark, edged with timber
-  draw('bark', [[3.45, 5.5], [8.0, 5.5], [8.0, -0.45], [5.2, -0.45], [3.45, 3.8]]);
+  draw('bark', [[3.45, 5.5], [8.0, 5.5], [9.15, 4.28], [14.85, 4.28], [14.85, -0.45], [5.2, -0.45], [3.45, 3.8]]);
   // the front garden (south): a sandstone landing at the door, a path out, the sleeper beds
-  draw('sand', [[20.3, -2.7], [22.2, -2.7], [22.2, 0.6], [20.3, 0.6]]);
-  draw('sand', [[22.2, -1.7], [25.6, -1.7], [25.6, -0.3], [22.2, -0.3]]);
-  draw('soil', [[21.5, -0.1], [23.9, -0.1], [23.9, 3.4], [21.5, 3.4]]);
-  draw('soil', [[22.4, -2.6], [23.6, -2.6], [23.6, -1.85], [22.4, -1.85]]);
+  draw('sand', [[20.3, 4.3], [22.2, 4.3], [22.2, 8.7], [20.3, 8.7]]);
+  draw('sand', [[22.2, 6.4], [25.6, 6.4], [25.6, 7.8], [22.2, 7.8]]);
+  draw('soil', [[21.5, 8.0], [23.9, 8.0], [23.9, 11.5], [21.5, 11.5]]);
+  // the path up the east side of the house, from the door to the side gate and into the garden
+  draw('sand', [[9.4, 4.3], [20.5, 4.3], [20.5, 5.55], [9.4, 5.55]]);
+  draw('soil', [[15.0, -0.3], [22.4, -0.3], [22.4, 4.25], [15.0, 4.25]]);
   // the back of the house (north, facing the drive): the patio, and the path to the back door
-  draw('sand', [[9.6, 1.2], [12.6, 1.2], [12.6, 8.8], [9.6, 8.8]]);
-  draw('sand', [[8.35, -1.05], [14.8, -1.05], [14.8, 1.4], [8.35, 1.4]]);
+  draw('sand', [[9.6, 9.3], [12.6, 9.3], [12.6, 16.9], [9.6, 16.9]]);
+  draw('sand', [[9.4, 5.5], [14.8, 5.5], [14.8, 9.5], [9.4, 9.5]]);
   draw('bark', [[3.1, 11.6], [4.6, 11.6], [4.6, 21.2], [3.1, 21.2]]);
   const tex = cv.map(({ c }) => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.anisotropy = 4; return t; });
   return tex;
@@ -1051,19 +1053,27 @@ export function* buildHomeGen(renderer, sky) {
   // the side garden's wall: along the back of the bed, then round towards the house (a foot lower
   // than the earlier version), and the wall beyond the garage
   walls(W, L, [
-    [2.85, 5.62, 8.2, 5.62, 1.45], [8.2, 5.62, 8.2, -1.2, 1.45], [8.2, -1.2, 13.4, -1.2, 1.45],
+    [2.85, 5.62, 8.0, 5.62, 1.45], [8.0, 5.62, 9.2, 4.4, 1.45], [9.2, 4.4, 15.0, 4.4, 1.45],
+    [15.0, 4.4, 15.0, -0.45, 1.3],
     [2.85, 11.45, 2.85, 21.9, 1.45],
   ]);
-  pier(W, L, 8.2, 5.62, 1.62); pier(W, L, 8.2, -1.2, 1.62); pier(W, L, 13.4, -1.2, 1.62); pier(W, L, 2.85, 21.9, 1.62);
-  // the side gate to the back door: black railings with an arched top
+  pier(W, L, 15.0, -0.45, 1.42); pier(W, L, 2.85, 21.9, 1.62);
+  // the side gate across the path at the corner of the house: dark-stained boards with a
+  // half-moon cut from the top, hung in a timber frame with a beam across the top
   {
-    const z = -1.2, a = 13.6, b = 14.72, y = L.H((a + b) / 2, z);
-    W.add('iron', boxAt(a, y + 0.85, z, 0.06, 1.7, 0.06)); W.add('iron', boxAt(b, y + 0.85, z, 0.06, 1.7, 0.06));
-    for (let x = a + 0.08; x < b - 0.04; x += 0.1) { const tp = 1.35 + Math.sin((x - a) / (b - a) * Math.PI) * 0.22; W.add('iron', boxAt(x, y + 0.08 + tp / 2, z, 0.022, tp, 0.022)); }
-    W.add('iron', boxAt((a + b) / 2, y + 0.25, z, b - a, 0.04, 0.03)); W.add('iron', boxAt((a + b) / 2, y + 1.15, z, b - a, 0.04, 0.03));
+    const x = 15.0, z0 = 4.5, z1 = 5.45, y = L.H(x, 4.95);
+    W.add('fenceDark', boxAt(x, y + 1.0, z0 - 0.03, 0.11, 2.2, 0.11)); W.add('fenceDark', boxAt(x, y + 1.0, z1 + 0.03, 0.11, 2.2, 0.11));
+    W.add('fenceDark', boxAt(x, y + 2.14, (z0 + z1) / 2, 0.13, 0.12, z1 - z0 + 0.4));
+    const n = 13, w = (z1 - z0 - 0.06) / n;
+    for (let i = 0; i < n; i++) {
+      const t = (i + 0.5) / n, top = 1.9 - 0.5 * Math.sqrt(Math.max(0, 1 - ((t - 0.5) / 0.47) ** 2));
+      W.add('fenceDark', boxAt(x, y + 0.06 + top / 2, z0 + 0.03 + w * (i + 0.5), 0.03, top, w - 0.008));
+    }
+    for (const h of [0.3, 1.15]) W.add('fenceDark', boxAt(x - 0.035, y + h, (z0 + z1) / 2, 0.035, 0.1, z1 - z0 - 0.1));
+    W.add('iron', boxAt(x - 0.07, y + 1.05, z0 + 0.12, 0.03, 0.14, 0.03));
   }
   // fences: lap panels round the back garden, dark boards beside the garage
-  fence(W, L, [[21.3, 8.9], [26.8, 8.9], [26.8, 21.9], [3.0, 21.9]]);
+  fence(W, L, [[21.3, 16.9], [21.3, 21.9], [3.0, 21.9]]);
   fence(W, L, [[-2.85, 6.2], [-5.4, 6.2]], { key: 'fenceDark', post: 'fenceDark', h: 1.9 });
   // sleepers: the stepped beds and steps at the front, the bed at the back, edging by the drive
   {
@@ -1074,16 +1084,33 @@ export function* buildHomeGen(renderer, sky) {
       W.add(top, boxM(x0 + 0.2, x1 - 0.2, y, y + h - 0.06, z0 + 0.2, z1 - 0.2));
       return y + h;
     };
-    sl(21.5, 23.9, -0.1, 3.4, 0.4); sl(21.5, 22.7, 0.6, 3.4, 0.6);
-    sl(22.4, 23.6, -2.6, -1.85, 0.4);
+    sl(21.5, 23.9, 8.0, 11.5, 0.4); sl(21.5, 22.7, 8.7, 11.5, 0.6);
     // steps down from the door to the front lawn
-    const ys = L.H(25.2, -1) - 0.05, top = PLOT_Y + 0.05;
+    const ys = L.H(25.2, 7.1) - 0.05, top = PLOT_Y + 0.05;
     for (let k = 0; k < 3; k++) {
       const x1 = 25.6 - k * 0.95, h = Math.max(0.12, (top - ys) * (k + 1) / 3);
-      W.add('sleeper', boxM(x1 - 0.2, x1, ys, ys + h, -1.7, -0.3, 0, ys)); W.add('sandTop', boxM(x1 - 0.95, x1 - 0.2, ys, ys + h - 0.01, -1.7, -0.3));
+      W.add('sleeper', boxM(x1 - 0.2, x1, ys, ys + h, 6.4, 7.8, 0, ys)); W.add('sandTop', boxM(x1 - 0.95, x1 - 0.2, ys, ys + h - 0.01, 6.4, 7.8));
+    }
+    // the east side, between the path and the road: beds stepped down in sleepers, with sleeper
+    // steps up from the road to the path
+    const slT = (x0, x1, z0, z1, yt, top = 'barkTop') => {
+      const y = Math.min(L.H(x0, z0), L.H(x1, z0), L.H(x0, z1), L.H(x1, z1)) - 0.1, h = yt - y;
+      W.add('sleeper', boxM(x0, x1, y, yt, z0, z0 + 0.2, 0, y)); W.add('sleeper', boxM(x0, x1, y, yt, z1 - 0.2, z1, 0, y));
+      W.add('sleeper', boxM(x0, x0 + 0.2, y, yt, z0 + 0.2, z1 - 0.2, 0, y)); W.add('sleeper', boxM(x1 - 0.2, x1, y, yt, z0 + 0.2, z1 - 0.2, 0, y));
+      W.add(top, boxM(x0 + 0.2, x1 - 0.2, y, yt - 0.07, z0 + 0.2, z1 - 0.2));
+      return h;
+    };
+    slT(15.15, 19.1, 2.75, 4.25, PLOT_Y + 0.2); slT(15.15, 19.1, 1.25, 2.95, PLOT_Y - 0.02); slT(15.15, 19.1, -0.25, 1.45, PLOT_Y - 0.22);
+    slT(20.5, 22.4, 1.9, 4.25, PLOT_Y + 0.15); slT(20.5, 22.4, -0.25, 2.1, PLOT_Y - 0.12);
+    {
+      const y0 = L.H(19.75, -0.6), y1 = PLOT_Y + 0.04, n = 4;
+      for (let k = 0; k < n; k++) {
+        const z = -0.25 + k * 1.1, yt = mix(y0, y1, (k + 1) / n);
+        W.add('sleeper', boxM(19.15, 20.45, y0 - 0.1, yt, z, z + 0.2, 0, y0)); W.add('sandTop', boxM(19.15, 20.45, y0 - 0.1, yt - 0.01, z + 0.2, 4.3));
+      }
     }
     // the new timber edging along the front of the bark bed by the drive
-    const ed = [[3.45, 3.8], [5.2, -0.45], [8.0, -0.45]];
+    const ed = [[3.45, 3.8], [5.2, -0.45], [14.85, -0.45]];
     for (let i = 0; i < ed.length - 1; i++) {
       const [ax, az] = ed[i], [bx, bz] = ed[i + 1], len = Math.hypot(bx - ax, bz - az), ang = Math.atan2(bx - ax, bz - az), y = L.H(ax, az);
       const e = boxM(-0.025, 0.025, y - 0.08, y + 0.1, 0, len); e.rotateY(ang); e.translate(ax, 0, az); W.add('edging', e);
@@ -1107,12 +1134,12 @@ export function* buildHomeGen(renderer, sky) {
   // ivy on the garden wall and the Christmas lights along its top
   {
     const ivy = (x, z, w, h, ry) => { const p = new THREE.PlaneGeometry(w, h); p.rotateY(ry); p.translate(x, L.H(x, z) + h / 2 + 0.05, z); W.add('ivy', p); };
-    ivy(6.9, 5.49, 1.6, 1.38, Math.PI); ivy(4.0, 5.49, 0.9, 1.45, Math.PI); ivy(8.07, 3.6, 1.2, 1.3, -Math.PI / 2); ivy(2.98, 15, 2.2, 1.4, Math.PI / 2);
+    ivy(6.9, 5.49, 1.6, 1.38, Math.PI); ivy(4.0, 5.49, 0.9, 1.45, Math.PI); ivy(11.8, 4.27, 1.3, 1.3, Math.PI); ivy(14.87, 1.6, 1.1, 1.15, -Math.PI / 2); ivy(2.98, 15, 2.2, 1.4, Math.PI / 2);
   }
   g.add(W.group(M, 'Walls'));
   const bulbs = [];
   {
-    const run = [[2.9, 5.49], [8.08, 5.49], [8.07, 5.5], [8.07, -1.05]];
+    const run = [[2.9, 5.49], [7.95, 5.49], [7.95, 5.49], [9.15, 4.27], [9.15, 4.27], [14.85, 4.27]];
     for (let i = 0; i < run.length; i += 2) {
       const [ax, az] = run[i], [bx, bz] = run[i + 1], len = Math.hypot(bx - ax, bz - az);
       for (let d = 0; d < len; d += 0.11) {
@@ -1135,20 +1162,27 @@ export function* buildHomeGen(renderer, sky) {
     leafCards(cards, Math.round(area * dens / (size * size)), size, cell, row, tint, blob(x, yy, z, rx, ry, rz, e), r);
   };
   // the hedges round the front garden, and the big round bay tree behind the side-garden wall
-  bush(27.2, 3.0, 0.55, 0.9, 5.6, { e: 5, size: 0.42, tint: DARK }); bush(27.2, -2.0, 0.55, 0.8, 0.6, { e: 5, size: 0.42, tint: DARK });
-  bush(9.4, 3.2, 0.9, 0.9, 0.9, { y: L.H(9.4, 3.2) + 1.5, size: 0.38, tint: DARK, row: 2 });
+  bush(27.2, 11.1, 0.55, 0.9, 5.6, { e: 5, size: 0.42, tint: DARK }); bush(27.2, 6.1, 0.55, 0.8, 0.6, { e: 5, size: 0.42, tint: DARK });
+  bush(8.4, 7.4, 0.9, 0.9, 0.9, { y: L.H(8.4, 7.4) + 1.5, size: 0.38, tint: DARK, row: 2 });
+  bush(10.6, 2.6, 0.9, 1.0, 0.8, { tint: [1.3, 0.75, 0.6], size: 0.36, row: 3 }); bush(13.6, 1.4, 1.0, 1.1, 1.0, { tint: [1.1, 1.15, 0.7], size: 0.4 }); bush(12.4, 3.6, 0.6, 0.5, 0.5, { tint: DARK, size: 0.3 }); bush(9.0, 0.9, 0.7, 0.6, 0.6, { tint: GREEN, size: 0.32, row: 3 }); bush(11.9, 0.3, 0.5, 0.4, 0.5, { tint: RED, size: 0.28 }); bush(14.2, 3.4, 0.55, 0.9, 0.5, { tint: DARK, size: 0.32 });
   // the bed by the drive: a red-leaved shrub, a little tree, cotoneaster
   bush(4.3, 4.2, 0.9, 1.1, 0.7, { tint: RED, size: 0.38, row: 3 });
   bush(7.2, 1.0, 0.7, 0.35, 0.6, { tint: [1.4, 0.7, 0.5], size: 0.3 });
   bush(6.3, 4.6, 0.6, 0.9, 0.5, { tint: DARK, size: 0.34 });
   // the front beds: lavender, little box balls, grasses
-  for (const [x, z] of [[23.1, 0.9], [23.2, 1.8], [23.0, 2.7], [22.1, 1.5], [22.05, 2.6]]) bush(x, z, 0.38, 0.32, 0.38, { y: L.H(x, z) + 0.5, tint: SILVER, size: 0.24, dens: 2.2 });
-  for (const [x, z] of [[23.0, -2.4], [23.0, -2.05]]) bush(x, z, 0.3, 0.3, 0.3, { y: L.H(x, z) + 0.35, tint: DARK, size: 0.2, dens: 2.4 });
-  for (const [x, z] of [[22.5, 0.3], [23.5, 3.0], [22.0, -2.6]]) tufts(blades, x, L.H(x, z) + 0.45, z, 9, 0.55, [0.72, 0.5, 0.28], r);
+  for (const [x, z] of [[23.1, 9.0], [23.2, 9.9], [23.0, 10.8], [22.1, 9.6], [22.05, 10.7]]) bush(x, z, 0.38, 0.32, 0.38, { y: L.H(x, z) + 0.5, tint: SILVER, size: 0.24, dens: 2.2 });
+  // the stepped beds by the east path: lavender, a pink-flowered sage, dark mounds, a gold shrub
+  { const T0 = PLOT_Y + 0.13, T1 = PLOT_Y - 0.09, T2 = PLOT_Y - 0.29;
+    for (const [x, z, y] of [[16.0, 3.5, T0], [17.4, 3.5, T0], [18.5, 2.0, T1], [21.2, 3.2, T0], [21.6, 0.9, T1]]) bush(x, z, 0.38, 0.32, 0.38, { y: y - 0.12, tint: SILVER, size: 0.24, dens: 2.2 });
+    bush(16.2, 2.0, 0.75, 0.75, 0.6, { y: T1 - 0.2, tint: [1.25, 0.8, 0.8], size: 0.26, row: 3, dens: 2 });
+    for (const [x, z, y] of [[18.2, 3.6, T0], [16.4, 0.5, T2], [17.9, 0.4, T2]]) bush(x, z, 0.5, 0.42, 0.45, { y: y - 0.15, tint: DARK, size: 0.24, dens: 2.4 });
+    bush(15.8, 3.6, 0.45, 0.4, 0.4, { y: T0 - 0.12, tint: GOLD, size: 0.24, dens: 2.2 });
+    tufts(blades, 21.4, T1, -0.0, 9, 0.5, [0.72, 0.5, 0.28], r); tufts(blades, 18.6, T0, 3.4, 9, 0.5, [0.72, 0.5, 0.28], r); }
+  for (const [x, z] of [[22.5, 8.4], [23.5, 11.1]]) tufts(blades, x, L.H(x, z) + 0.45, z, 9, 0.55, [0.72, 0.5, 0.28], r);
   // back garden: an olive tree, shrubs by the walls
-  bush(10.6, 10.0, 0.9, 0.85, 0.9, { y: L.H(10.6, 10.0) + 1.55, tint: SILVER, size: 0.3, row: 3 });
+  bush(10.4, 18.6, 0.9, 0.85, 0.9, { y: L.H(10.4, 18.6) + 1.55, tint: SILVER, size: 0.3, row: 3 });
   bush(4.0, 14.5, 1.4, 1.3, 0.9, { tint: DARK }); bush(4.0, 18.5, 1.1, 1.0, 0.9, { tint: GREEN, row: 3 }); bush(20.8, 18.0, 1.5, 1.2, 1.2, { tint: GREEN });
-  bush(21.9, 10.2, 0.8, 1.4, 0.7, { tint: DARK, size: 0.36 });
+  bush(21.9, 18.3, 0.8, 1.4, 0.7, { tint: DARK, size: 0.36 });
   // rowan by the garage, a conifer beyond it
   bush(-4.2, 7.8, 1.3, 1.5, 1.3, { y: L.H(-4.2, 7.8) + 2.2, tint: GOLD, row: 1, size: 0.45 });
   bush(-8.5, 8.5, 1.8, 3.2, 1.8, { tint: [0.6, 0.75, 0.62], e: 2, size: 0.55, cell: 0, row: 0 });
@@ -1157,7 +1191,7 @@ export function* buildHomeGen(renderer, sky) {
   g.add(shrubs, grasses);
   // trunks for the lollipop bay, the olive and the rowan
   const TB = new Parts();
-  for (const [x, z, h, rad] of [[9.4, 3.2, 1.6, 0.05], [10.6, 10.0, 1.7, 0.07], [-4.2, 7.8, 2.4, 0.08]]) TB.add('trunk', tube([[x, L.H(x, z) - 0.1, z, rad * 1.4], [x + 0.05, L.H(x, z) + h * 0.5, z, rad], [x - 0.03, L.H(x, z) + h, z, rad * 0.7]], 7));
+  for (const [x, z, h, rad] of [[8.4, 7.4, 1.6, 0.05], [10.4, 18.6, 1.7, 0.07], [-4.2, 7.8, 2.4, 0.08]]) TB.add('trunk', tube([[x, L.H(x, z) - 0.1, z, rad * 1.4], [x + 0.05, L.H(x, z) + h * 0.5, z, rad], [x - 0.03, L.H(x, z) + h, z, rad * 0.7]], 7));
   M.trunk = treeMaterials().wood;
   g.add(TB.group(M, 'Shrubs'));
   yield;

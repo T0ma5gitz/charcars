@@ -1,4 +1,4 @@
-# CharCars v4.12.1
+# CharCars v4.12.2
 
 Charlie's true-3D car-customisation garage: three bespoke cars, 120 swappable parts each, paint,
 decals, sounds, four scenes and a photo mode. It's a Wardstar Games app.
@@ -10,7 +10,9 @@ decals, sounds, four scenes and a photo mode. It's a Wardstar Games app.
   timbers, the French doors under the awning) and its east side show over the old red-brick wall
   of the side garden, with its ivy and Christmas lights, and the bark bed with its timber edging. The
   road slopes gently down past the side of the house towards its front, with the sleeper beds and
-  steps; the garage plot sits a little higher.
+  steps; the garage plot sits a little higher. The house's east side lines up with the garage door,
+  with a sandstone path up it to the dark timber side gate, and stepped sleeper beds of lavender and
+  shrubs between the path and the road.
 - No neighbours: the home stands alone on the brow of a hill, and the land falls away all round into
   wooded valleys in autumn colour, with villages and towns on the far side the whole way round. The
   biggest, with the church spire and the big pale warehouses, is to the south.
