@@ -354,6 +354,18 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
 #photoUI.min .ph-panel,#photoUI.min .ph-tools,#photoUI.min #photoShutter,#photoUI.min .ph-thumb{opacity:0;pointer-events:none}
 #photoUI.min .ph-panel,#photoUI.min .ph-tools,#photoUI.min #photoShutter,#photoUI.min .ph-thumb{transition:opacity .25s}
 #photoUI.min .ph-grid{opacity:.6}
+/* solo: while a slider is dragged, everything else fades and the row floats on its own over the picture */
+.ph-top,.ph-tools,.ph-shoot{transition:opacity .3s,transform .35s cubic-bezier(.2,.9,.25,1)}
+.ph-panel{transition:background-color .3s,border-color .3s,box-shadow .3s,-webkit-backdrop-filter .3s,backdrop-filter .3s}
+.ph-panel > *,.ph-stack > *,.ph-layer > *{transition:opacity .25s}
+.ph-row{transition:opacity .25s,background-color .3s,box-shadow .3s;border-radius:14px}
+.ph-row output{transition:color .25s,transform .25s cubic-bezier(.2,.9,.25,1);display:inline-block;transform-origin:right center}
+#photoUI.solo .ph-top{opacity:0;transform:translateY(-14px);pointer-events:none}
+#photoUI.solo .ph-tools,#photoUI.solo .ph-shoot{opacity:0;transform:translateY(16px);pointer-events:none}
+#photoUI.solo .ph-panel{background-color:transparent;border-color:transparent;backdrop-filter:none;-webkit-backdrop-filter:none;-webkit-mask-image:none;mask-image:none;overflow:hidden}
+#photoUI.solo .solo-path > :not(.solo):not(.solo-path){opacity:0;pointer-events:none}
+#photoUI.solo .ph-row.solo{background-color:rgba(16,17,20,.62);box-shadow:0 0 0 9px rgba(16,17,20,.62),0 10px 30px 9px rgba(0,0,0,.35)}
+#photoUI.solo .ph-row.solo output{color:var(--acc);transform:scale(1.25)}
 @media (orientation:landscape) and (max-height:500px){
   .ph-dock{left:auto;width:min(400px,46vw)}
   .ph-panel{max-height:42vh}

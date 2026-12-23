@@ -151,13 +151,14 @@ function bike(add, L, o) {
 }
 
 export function bikes(add, L) {
-  // the big hardtail: dark grey with lime, a cable lock round the top tube, half on the red border
-  bike(add, L, { x: 5.3, z: -1.75, yaw: -0.45, lean: 1.28, steer: -0.55, k: 1, R: 0.37, t: 0.03, wb: 1.14, bar: 0.37, frame: 'bkGrey', decal: 'bkLime', grip: 'bkLime', rimDecal: 'bkLime', lock: true, tailReflector: true, crank: 2.4 });
+  // the big hardtail: dark grey with lime, a cable lock round the top tube, its back wheel just over
+  // the corner of the gravel drive
+  bike(add, L, { x: 2.45, z: -3.15, yaw: -0.5, lean: 1.28, steer: -0.55, k: 1, R: 0.37, t: 0.03, wb: 1.14, bar: 0.37, frame: 'bkGrey', decal: 'bkLime', grip: 'bkLime', rimDecal: 'bkLime', lock: true, tailReflector: true, crank: 2.4 });
   // the neon-lime kids' bike with black rear end and fork
-  bike(add, L, { x: 6.9, z: -3.7, yaw: 2.75, lean: 1.3, steer: 0.6, k: 0.78, R: 0.31, t: 0.029, wb: 0.92, bar: 0.31, frame: 'bkLime', stays: 'bkBlack', shock: true, pedalRefl: 'bkOrange', spokeReflector: true, crank: 0.4 });
-  // two dark grey bikes behind, the last one up on the verge
-  bike(add, L, { x: 8.3, z: -2.6, yaw: -0.2, lean: 1.3, steer: 0.4, k: 0.85, R: 0.33, t: 0.028, wb: 1.0, bar: 0.33, frame: 'bkGrey2', grip: 'bkBlack', crank: 1.6 });
-  bike(add, L, { x: 9.2, z: -0.95, yaw: -0.05, lean: 1.3, steer: -0.5, k: 0.85, R: 0.33, t: 0.028, wb: 1.0, bar: 0.33, frame: 'bkGrey', decal: 'bkLime', crank: 0.2 });
+  bike(add, L, { x: 3.6, z: -4.85, yaw: 2.75, lean: 1.3, steer: 0.6, k: 0.78, R: 0.31, t: 0.029, wb: 0.92, bar: 0.31, frame: 'bkLime', stays: 'bkBlack', shock: true, pedalRefl: 'bkOrange', spokeReflector: true, crank: 0.4 });
+  // two dark grey bikes beside it, the last one up on the verge by the bed
+  bike(add, L, { x: 4.4, z: -2.5, yaw: -0.2, lean: 1.3, steer: 0.4, k: 0.85, R: 0.33, t: 0.028, wb: 1.0, bar: 0.33, frame: 'bkGrey2', grip: 'bkBlack', crank: 1.6 });
+  bike(add, L, { x: 4.05, z: -1.0, yaw: -0.05, lean: 1.3, steer: -0.5, k: 0.85, R: 0.33, t: 0.028, wb: 1.0, bar: 0.33, frame: 'bkGrey', decal: 'bkLime', crank: 0.2 });
 }
 
 // ------------------------------------------------------------------ the barbecue corner
