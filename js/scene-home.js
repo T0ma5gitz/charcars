@@ -8,6 +8,7 @@
 import * as THREE from 'three';
 import { noise, rng, clamp, sstep, mix, canvasTex, dataTex, atmo, makeTree, treeMaterials, treeAtlases, bakeImpostors, impostorQuad, tube, merge, normalTex } from './scenekit.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { PROP_MATS, bikes, barbecue } from './home-props.js';
 
 const C = { x: 8, z: 2 };                   // the middle of the plot: the land falls away all round it
 // Compass (from the aerial view): the garage door faces east (-z), the house faces south (+x).
@@ -239,7 +240,7 @@ function splatMaps() {
   draw('sand', [[9.4, 4.3], [20.5, 4.3], [20.5, 5.55], [9.4, 5.55]]);
   draw('soil', [[15.0, -0.3], [22.4, -0.3], [22.4, 4.25], [15.0, 4.25]]);
   // the back of the house (north, facing the drive): the patio, and the path to the back door
-  draw('sand', [[9.6, 9.3], [12.6, 9.3], [12.6, 16.9], [9.6, 16.9]]);
+  draw('sand', [[9.6, 9.3], [12.6, 9.3], [12.6, 16.9], [14.4, 16.9], [14.4, 21.75], [9.6, 21.75]]);
   draw('sand', [[9.4, 5.5], [14.8, 5.5], [14.8, 9.5], [9.4, 9.5]]);
   draw('bark', [[3.1, 11.6], [4.6, 11.6], [4.6, 21.2], [3.1, 21.2]]);
   const tex = cv.map(({ c }) => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.anisotropy = 4; return t; });
@@ -1137,6 +1138,8 @@ export function* buildHomeGen(renderer, sky) {
     ivy(6.9, 5.49, 1.6, 1.38, Math.PI); ivy(4.0, 5.49, 0.9, 1.45, Math.PI); ivy(11.8, 4.27, 1.3, 1.3, Math.PI); ivy(14.87, 1.6, 1.1, 1.15, -Math.PI / 2); ivy(2.98, 15, 2.2, 1.4, Math.PI / 2);
   }
   g.add(W.group(M, 'Walls'));
+  // the bikes left on the turning head, and the barbecue corner on the back patio
+  { const PR = new Parts(); for (const [k, o] of Object.entries(PROP_MATS)) M[k] = M[k] || mk(o, k); bikes((k, gg) => PR.add(k, gg), L); barbecue((k, gg) => PR.add(k, gg), L); g.add(PR.group(M, 'Props')); }
   const bulbs = [];
   {
     const run = [[2.9, 5.49], [7.95, 5.49], [7.95, 5.49], [9.15, 4.27], [9.15, 4.27], [14.85, 4.27]];
@@ -1171,6 +1174,8 @@ export function* buildHomeGen(renderer, sky) {
   bush(6.3, 4.6, 0.6, 0.9, 0.5, { tint: DARK, size: 0.34 });
   // the front beds: lavender, little box balls, grasses
   for (const [x, z] of [[23.1, 9.0], [23.2, 9.9], [23.0, 10.8], [22.1, 9.6], [22.05, 10.7]]) bush(x, z, 0.38, 0.32, 0.38, { y: L.H(x, z) + 0.5, tint: SILVER, size: 0.24, dens: 2.2 });
+  // the half barrel on the back patio: violas round a little conifer
+  { const y = L.H(11.95, 21.5) + 0.34; bush(11.95, 21.5, 0.26, 0.1, 0.26, { y, tint: [1.25, 0.6, 1.5], size: 0.1, dens: 3, row: 3 }); bush(12.0, 21.55, 0.09, 0.2, 0.09, { y: y + 0.08, tint: DARK, size: 0.08, dens: 4 }); }
   // the stepped beds by the east path: lavender, a pink-flowered sage, dark mounds, a gold shrub
   { const T0 = PLOT_Y + 0.13, T1 = PLOT_Y - 0.09, T2 = PLOT_Y - 0.29;
     for (const [x, z, y] of [[16.0, 3.5, T0], [17.4, 3.5, T0], [18.5, 2.0, T1], [21.2, 3.2, T0], [21.6, 0.9, T1]]) bush(x, z, 0.38, 0.32, 0.38, { y: y - 0.12, tint: SILVER, size: 0.24, dens: 2.2 });
@@ -1284,7 +1289,7 @@ export function* buildHomeGen(renderer, sky) {
   sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.04;
   for (const o of [ground, road]) o.receiveShadow = true;
   for (const o of [house, gar, kerbs]) o.traverse((x) => { if (x.isMesh) { x.castShadow = true; x.receiveShadow = true; } });
-  g.traverse((o) => { if ((o.name === 'Walls' || o.name === 'Neighbours' || o.name === 'Shrubs') && o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  g.traverse((o) => { if ((o.name === 'Walls' || o.name === 'Props' || o.name === 'Neighbours' || o.name === 'Shrubs') && o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
   treeG.traverse((o) => { if (o.isInstancedMesh) { o.castShadow = true; o.receiveShadow = true; } });
   const seen = new Set();
   g.traverse((o) => { const m = o.isMesh && o.material; if (m && m.isMeshStandardMaterial && !seen.has(m)) { seen.add(m); if (m !== M.glass) m.envMapIntensity = Math.min(m.envMapIntensity ?? 1, 0.45); } });
