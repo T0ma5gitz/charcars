@@ -281,15 +281,18 @@ function trackRibbon(Lay) {
   const nrm = g.attributes.normal; if (nrm.getY(C * 3 + 3) < 0) { for (let k = 0; k < idx.length; k += 3) { const t = idx[k + 1]; idx[k + 1] = idx[k + 2]; idx[k + 2] = t; } g.setIndex(idx); g.computeVertexNormals(); }
   return g;
 }
-function trackMaterial(T, startS) {
+function trackMaterial(T, startS, R) {
   const m = new THREE.MeshStandardMaterial({ map: T.concrete.map, normalMap: T.concrete.normal, normalScale: new THREE.Vector2(0.6, 0.6), roughness: 0.85, metalness: 0, envMapIntensity: 0.5 });
   m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -4;
   m.userData.key = 'whilton-track';
   return atmo(m, (sh) => {
     sh.uniforms.tMacro = { value: T.macro };
+    Object.assign(sh.uniforms, R.uni);
     sh.vertexShader = 'attribute vec2 ruv, kerb; attribute float rl; varying vec2 vR, vK; varying float vRL;\n' + sh.vertexShader
       .replace('#include <uv_vertex>', '#include <uv_vertex>\n vR = ruv; vK = kerb; vRL = rl;');
-    sh.fragmentShader = `uniform sampler2D tMacro; varying vec2 vR, vK; varying float vRL; float tRough = .85;
+    sh.fragmentShader = `uniform sampler2D tMacro, tRefl; uniform mat4 uReflMat; uniform float uReflOn; uniform vec2 uReflPx; varying vec2 vR, vK; varying float vRL; float tRough = .85, tPud = 0., tDamp = 0.;
+      // a few puddles placed where the hero shot sees the car in them
+      float blob(vec2 p, vec2 c, vec2 r, float a) { p -= c; p = mat2(cos(a), sin(a), -sin(a), cos(a)) * p; return 1. - length(p / r); }
       float hs(float n) { return fract(sin(n * 91.345) * 43758.5453); }
       ` + sh.fragmentShader.replace('#include <map_fragment>', `
         float u = vR.x, v = vR.y, aw = fwidth(v) + .004;
@@ -318,12 +321,92 @@ function trackMaterial(T, startS) {
         // the start line: a chequered band
         float sd = abs(v - ${startS.toFixed(2)});
         if (sd < .3) { float ch = mod(floor(u / .3) + floor(v / .3), 2.); col = mix(col, mix(vec3(.08), vec3(.85), ch), (1. - smoothstep(.29, .3, sd)) * .9); tRough = .6; }
-        // damp patches after the rain: darker, and they shine
-        float wet = smoothstep(.6, .72, mac.g + (mac2.b - .5) * .3) * (1. - kb);
-        col *= 1. - wet * .32; tRough = mix(tRough, .12, wet);
+        // after the rain, drying in the sun. The water runs off the crown to the edges and lies in the
+        // low spots; the karts have already dried a line through the middle
+        vec2 wp = vAtmoWP.xz;
+        float pf = texture2D(tMacro, wp / 11.).g * .62 + texture2D(tMacro, wp / 3.7 + .3).r * .28 + texture2D(tMacro, wp / 1.2 + .7).b * .1;
+        float dryLine = exp(-pow((u - vRL) / 1.15, 2.));
+        float inside = 1. - smoothstep(${(HW - 0.35).toFixed(2)}, ${(HW - 0.05).toFixed(2)}, abs(u));
+        pf += smoothstep(${(HW - 1.8).toFixed(2)}, ${(HW - 0.3).toFixed(2)}, abs(u)) * .16 - dryLine * .2;
+        float wob = (texture2D(tMacro, wp / 1.6).a - .5) * .5;
+        float hand = max(max(blob(wp, vec2(1.75, -3.1), vec2(1.15, 2.1), .25), blob(wp, vec2(-.6, -5.6), vec2(1.3, .75), -.3)), max(blob(wp, vec2(2.9, 2.6), vec2(.8, 1.4), .5), blob(wp, vec2(-1.9, 3.4), vec2(.65, 1.1), .1))) + wob;
+        float aa = fwidth(pf) * 1.5 + .006;
+        tPud = max(smoothstep(.705 - aa, .705 + aa, pf), smoothstep(-aa * 4., aa * 4. + .02, hand)) * inside;
+        // a dark, damp rim where a puddle is shrinking, and a sheen over everything off the dry line
+        float rim = max(smoothstep(.6, .7, pf), smoothstep(-.35, 0., hand));
+        tDamp = max(max(tPud, rim * .9), (.5 + .3 * mac.g) * (1. - dryLine * .85)) * (1. - kb * .35);
+        col *= 1. - tDamp * .34;
+        col = mix(col, col * vec3(.5, .52, .55), tPud);
+        tRough = mix(tRough, mix(.3, .16, rim), tDamp);
+        tRough = mix(tRough, .035, tPud);
         diffuseColor.rgb *= col;`)
+      .replace('#include <normal_fragment_maps>', 'vec3 nFlat = normal;\n#include <normal_fragment_maps>\n normal = normalize(mix(normal, nFlat, max(tPud, tDamp * .5)));')
+      .replace('#include <opaque_fragment>', `
+        if (tPud > .001) {
+          // the water's own reflection of the sky (full strength) and the car's, rippled a touch
+          vec3 vd = normalize(cameraPosition - vAtmoWP);
+          float fr = .02 + .98 * pow(1. - clamp(vd.y, 0., 1.), 5.);
+          vec4 rc = uReflMat * vec4(vAtmoWP, 1.);
+          vec2 rp = rc.xy / rc.w + (texture2D(tMacro, vAtmoWP.xz / .9).rg - .5) * .01;
+          // a soft five-tap read: still water, but not a perfect mirror
+          vec4 rcol = (texture2D(tRefl, rp) * 2. + texture2D(tRefl, rp + uReflPx * vec2(1.2, .6)) + texture2D(tRefl, rp - uReflPx * vec2(1.2, .6)) + texture2D(tRefl, rp + uReflPx * vec2(-.6, 1.2)) + texture2D(tRefl, rp - uReflPx * vec2(-.6, 1.2))) / 6. * uReflOn;
+          #ifdef USE_ENVMAP
+          outgoingLight += getIBLRadiance(geometryViewDir, normal, .03) * fr * 1.2 * tPud;
+          #endif
+          outgoingLight = mix(outgoingLight, rcol.rgb * mix(.4, .9, fr), rcol.a * tPud * .9);
+        }
+        #include <opaque_fragment>`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = tRough;');
   });
+}
+
+// ------------------------------------------------------------------ puddles: the car reflected
+// Standing water mirrors the car. Only the car (and its lights) is drawn again, from beneath the
+// track, into a small render target, just before the track itself is drawn; the puddles then sample it
+// where they lie. The sky and the trees come from the environment map, which costs nothing extra.
+const REFL_LAYER = 4;
+function puddleReflector() {
+  const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType });
+  rt.texture.generateMipmaps = false;
+  const cam = new THREE.PerspectiveCamera(); cam.layers.set(REFL_LAYER);
+  const uni = { tRefl: { value: rt.texture }, uReflMat: { value: new THREE.Matrix4() }, uReflOn: { value: 0 }, uReflPx: { value: new THREE.Vector2(1 / 4, 1 / 4) } };
+  const bias = new THREE.Matrix4().set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1);
+  const cp = new THREE.Vector3(), tgt = new THREE.Vector3(), up = new THREE.Vector3(), size = new THREE.Vector2(), clear = new THREE.Color();
+  let busy = false, lights = null;
+  const Y = 0.004;   // the water's surface
+  function before(renderer, scene, camera) {
+    if (busy || scene.overrideMaterial || !camera.isPerspectiveCamera) return;
+    cp.setFromMatrixPosition(camera.matrixWorld);
+    const cars = scene.children.filter((o) => o.userData.isCar && o.visible);
+    if (cp.y <= Y + 0.05 || !cars.length) { uni.uReflOn.value = 0; return; }
+    busy = true;
+    // the car and the scene's lights join the reflection's layer (new parts and lights included)
+    for (const c of cars) c.traverse((o) => { if (o.isMesh || o.isLight) o.layers.enable(REFL_LAYER); });
+    if (!lights) { lights = []; this.parent?.traverse((o) => { if (o.isLight) { o.layers.enable(REFL_LAYER); lights.push(o); } }); }
+    // the camera mirrored in the water's plane (as three's Reflector does it: no flip in handedness)
+    tgt.set(0, 0, -1).transformDirection(camera.matrixWorld).add(cp);
+    up.set(0, 1, 0).transformDirection(camera.matrixWorld);
+    cam.position.set(cp.x, 2 * Y - cp.y, cp.z);
+    cam.up.set(up.x, -up.y, up.z);
+    cam.lookAt(tgt.x, 2 * Y - tgt.y, tgt.z);
+    cam.projectionMatrix.copy(camera.projectionMatrix); cam.projectionMatrixInverse.copy(camera.projectionMatrixInverse);
+    cam.updateMatrixWorld();
+    uni.uReflMat.value.copy(bias).multiply(cam.projectionMatrix).multiply(cam.matrixWorldInverse);
+    // a fraction of the screen's resolution: water softens it anyway
+    renderer.getDrawingBufferSize(size);
+    const k = Math.min(0.6, 1200 / Math.max(size.x, size.y)), w = Math.max(64, Math.round(size.x * k)), h = Math.max(64, Math.round(size.y * k));
+    if (rt.width !== w || rt.height !== h) { rt.setSize(w, h); uni.uReflPx.value.set(1 / w, 1 / h); }
+    const prevRT = renderer.getRenderTarget(), prevAuto = renderer.shadowMap.autoUpdate, prevBg = scene.background, prevA = renderer.getClearAlpha();
+    renderer.getClearColor(clear);
+    renderer.shadowMap.autoUpdate = false; scene.background = null;
+    renderer.setRenderTarget(rt); renderer.setClearColor(0x000000, 0); renderer.clear();
+    renderer.render(scene, cam);
+    renderer.setRenderTarget(prevRT); renderer.setClearColor(clear, prevA);
+    renderer.shadowMap.autoUpdate = prevAuto; scene.background = prevBg;
+    uni.uReflOn.value = 1;
+    busy = false;
+  }
+  return { uni, before, dispose: () => rt.dispose() };
 }
 
 // ------------------------------------------------------------------ geometry helpers
@@ -830,7 +913,9 @@ export function* buildWhiltonGen(renderer, sky) {
   const ground = new THREE.Mesh(groundMesh(L, DF), groundMaterial(T, DF)); ground.name = 'Ground';
   // the start line, a few metres behind the car
   const startS = (Lay.F[Lay.carIndex].s + 9 * (Lay.F[(Lay.carIndex + 1) % Lay.F.length].p.z > Lay.F[Lay.carIndex].p.z ? 1 : -1) + Lay.len) % Lay.len;
-  const track = new THREE.Mesh(trackRibbon(Lay), trackMaterial(T, startS)); track.name = 'Ground';
+  const R = puddleReflector();
+  const track = new THREE.Mesh(trackRibbon(Lay), trackMaterial(T, startS, R)); track.name = 'Ground';
+  track.onBeforeRender = R.before; track.userData.dispose = R.dispose;
   g.add(ground, track); yield;
 
   const conc = atmo(new THREE.MeshStandardMaterial({ map: T.concrete.map, normalMap: T.concrete.normal, normalScale: new THREE.Vector2(0.5, 0.5), color: 0xe4e2dc, roughness: 0.88, metalness: 0 }));

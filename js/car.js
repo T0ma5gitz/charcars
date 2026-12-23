@@ -54,6 +54,7 @@ export class Car {
     }, rej));
     const root = gltf.scene.getObjectByName('CharCar') || gltf.scene;
     this.root = root;
+    root.userData.isCar = true;   // puddles find the car by this
     this._setupMaterials(root);
     this._setupSlots(root);
     this._setupWheels(root);

@@ -1,5 +1,11 @@
 @font-face{font-family:"Unbounded";src:url(../fonts/unbounded-latin-800-normal.woff2) format("woff2");font-weight:800;font-display:swap}
 @font-face{font-family:"Unbounded";src:url(../fonts/unbounded-latin-600-normal.woff2) format("woff2");font-weight:600;font-display:swap}
+@font-face{font-family:"Yuji Boku";src:url(../fonts/yuji-boku-0.woff2) format("woff2");unicode-range:U+4EBA,U+4E;font-display:block}
+@font-face{font-family:"Yuji Boku";src:url(../fonts/yuji-boku-2.woff2) format("woff2");unicode-range:U+6D6A;font-display:block}
+@font-face{font-family:"Mochiy Pop One";src:url(../fonts/mochiy-pop-one-0.woff2) format("woff2");unicode-range:U+4E;font-display:block}
+@font-face{font-family:"Mochiy Pop One";src:url(../fonts/mochiy-pop-one-1.woff2) format("woff2");unicode-range:U+45,U+49,U+4B,U+53,U+54,U+55;font-display:block}
+@font-face{font-family:"Mochiy Pop One";src:url(../fonts/mochiy-pop-one-2.woff2) format("woff2");unicode-range:U+30AD,U+30C4,U+30CD;font-display:block}
+@font-face{font-family:"Racing Sans One";src:url(../fonts/racing-sans-one-0.woff2) format("woff2");unicode-range:U+43,U+45,U+4B,U+4F,U+52,U+54;font-display:block}
 @font-face{font-family:"Manrope";src:url(../fonts/manrope-latin-500-normal.woff2) format("woff2");font-weight:500;font-display:swap}
 @font-face{font-family:"Manrope";src:url(../fonts/manrope-latin-700-normal.woff2) format("woff2");font-weight:700;font-display:swap}
 @font-face{font-family:"Manrope";src:url(../fonts/manrope-latin-800-normal.woff2) format("woff2");font-weight:800;font-display:swap}
@@ -385,26 +391,7 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
 .modal-card{width:min(620px,100%);max-height:86vh;background:var(--bg2);border:1px solid var(--line);border-radius:24px 24px 0 0;padding:14px 14px calc(var(--sab) + 14px);display:flex;flex-direction:column;gap:12px}
 .modal-head{display:flex;align-items:center;justify-content:space-between}
 .modal-head h2{font-family:Unbounded;font-weight:800;font-size:20px;margin:0 4px;letter-spacing:-.02em}
-.lib-actions{display:flex;gap:8px}
-.lib-actions .btn{flex:1}
-#libList{list-style:none;margin:0;padding:0;overflow-y:auto;display:flex;flex-direction:column;gap:8px}
-.lib-item{display:grid;grid-template-columns:96px 1fr;gap:12px;align-items:center;background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:8px}
-.lib-item.cur{border-color:var(--acc)}
-.lib-item img,.lib-item .thumb{width:96px;height:60px;border-radius:10px;object-fit:cover;background:var(--bg3)}
-.lib-item .nm{font-weight:800;font-size:15px}
-.lib-item .dt{font-size:11px;color:var(--mut);margin:2px 0 6px}
-.lib-item .acts{display:flex;gap:6px;flex-wrap:wrap}
 /* the car picker: one card per car at the top of the Garage */
-.car-strip{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.car-card{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:6px 6px 8px;border-radius:16px;background:var(--bg);border:1px solid var(--line);color:var(--tx);text-align:left;font:inherit;cursor:pointer;transition:transform .15s,border-color .2s,box-shadow .2s;-webkit-tap-highlight-color:transparent}
-.car-card:active{transform:scale(.97)}
-.car-card img{width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:11px;background:var(--bg3);margin-bottom:5px}
-.car-card .cc-nm{font-family:Unbounded,system-ui;font-weight:800;font-size:13px;letter-spacing:-.01em;padding:0 2px}
-.car-card .cc-kind{font-size:10.5px;color:var(--mut);padding:0 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
-.car-card .cc-n{font-size:9px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--mut);padding:3px 2px 0}
-.car-card.on{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc),0 6px 22px rgba(255,132,43,.18)}
-.car-card.on .cc-n{color:var(--acc)}
-.lib-sec{font-size:10px;font-weight:800;letter-spacing:.2em;color:var(--mut);margin:2px 4px -4px}
 /* while one car drives out and the next rolls in, the controls rest */
 body.swapping #sheet,body.swapping #topbar{pointer-events:none}
 body.swapping #sheet{opacity:.55;transition:opacity .3s}
@@ -538,3 +525,156 @@ body.touring #toast{z-index:80}
 .lp-pct::after{content:"%";font-size:11px;color:var(--mut);margin:2px 0 0 1px}
 .lp-label{font-family:Manrope,sans-serif;font-weight:800;font-size:11px;letter-spacing:.28em;text-transform:uppercase;color:var(--mut);padding-left:.28em}
 @media (prefers-reduced-motion: reduce){.lp-spin{animation-duration:1.6s}#loadPage .lp-ring,#loadPage .lp-label{transform:none}}
+
+/* ---------------------------------------------------------------- garage: a collection of build cards */
+.modal{transition:background-color .32s ease}
+.modal .modal-card{transition:transform .42s cubic-bezier(.2,.9,.25,1),opacity .3s ease}
+.modal.closed{background-color:rgba(8,8,10,0)}
+.modal.closed .modal-card{transform:translateY(40px);opacity:0}
+.gar{max-height:88vh;gap:10px}
+.gar .modal-head{gap:10px}
+.gar .modal-head h2{flex:1}
+.gar-count{font-size:10px;font-weight:800;letter-spacing:.18em;color:var(--mut)}
+.gar-filters{padding-top:0;padding-bottom:2px}
+.gar-filters[hidden]{display:none}
+.gar-f{flex:0 0 auto;height:32px;padding:0 13px;border-radius:999px;background:var(--bg3);border:1px solid var(--line2);font:inherit;font-size:12.5px;font-weight:800;color:var(--tx);display:flex;align-items:center;gap:6px;transition:background .2s,border-color .2s,color .2s}
+.gar-f small{font-size:10px;color:var(--mut);font-weight:800}
+.gar-f.on{background:var(--acc-t);border-color:var(--acc);color:var(--acc)}
+.gar-f.sort{margin-left:auto}
+.gar-list{list-style:none;margin:0 -4px;padding:2px 4px 6px;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:12px;-webkit-overflow-scrolling:touch}
+.gc{position:relative;border-radius:20px;background:var(--bg);border:1px solid var(--line);overflow:hidden;animation:gcIn .45s cubic-bezier(.2,.9,.25,1) backwards;transition:border-color .25s,box-shadow .25s,transform .15s;-webkit-tap-highlight-color:transparent}
+.gc:active{transform:scale(.985)}
+.gc.cur{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc),0 10px 30px rgba(255,132,43,.16)}
+@keyframes gcIn{from{opacity:0;transform:translateY(14px)}}
+.gc-main{display:block;width:100%;padding:0;margin:0;background:none;border:0;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.gc-pic{position:relative;aspect-ratio:16/8;background:radial-gradient(120% 90% at 50% 100%,#2a2c32,#15161a);overflow:hidden}
+.gc-pic img{width:100%;height:100%;object-fit:cover;display:block}
+.gc-pic::after{content:"";position:absolute;inset:0;background:linear-gradient(to top,rgba(18,19,22,.85),rgba(18,19,22,0) 55%)}
+.gc-badge{position:absolute;z-index:1;top:10px;left:10px;height:22px;padding:0 9px;border-radius:999px;background:var(--acc);color:#1a0f06;font-size:9.5px;font-weight:800;letter-spacing:.16em;display:flex;align-items:center}
+.gc-mark{position:absolute;z-index:1;left:14px;bottom:8px;font-size:22px;line-height:1;pointer-events:none}
+.gc-body{padding:10px 52px 13px 14px}
+.gc-name{font-family:Unbounded;font-weight:800;font-size:19px;letter-spacing:-.02em;line-height:1.15;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gc-model{margin-top:3px;font-size:12px;font-weight:700;color:var(--tx);opacity:.85}
+.gc-model b{color:var(--acc);font-weight:800;letter-spacing:.1em;font-size:10.5px;margin-right:6px}
+.gc-desc{margin-top:2px;font-size:12px;color:var(--mut)}
+.gc-more{position:absolute;right:8px;bottom:12px;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--bg3);border:1px solid var(--line2);transition:transform .25s,background .2s}
+.gc-more svg{width:18px;height:18px;fill:var(--tx)}
+.gc.open .gc-more{transform:rotate(90deg);background:var(--acc-t)}
+.gc-acts{display:grid;grid-template-rows:0fr;transition:grid-template-rows .35s cubic-bezier(.2,.9,.25,1)}
+.gc.open .gc-acts{grid-template-rows:1fr}
+.gc-acts > div{overflow:hidden;display:flex;gap:8px;padding:0 14px}
+.gc.open .gc-acts > div{padding-bottom:13px}
+.gc-acts .btn{flex:1}
+.gc-acts .btn.danger{color:#ff6b5a;border-color:rgba(255,107,90,.35)}
+.gc .text-in{font-family:Unbounded;font-weight:800;font-size:17px;width:100%}
+/* the last card: start something new */
+.gc-new{border:1.5px dashed var(--line2);background:transparent;display:flex;align-items:center;gap:14px;padding:18px 16px;cursor:pointer;text-align:left;width:100%;color:var(--tx);font:inherit;border-radius:20px;animation:gcIn .45s cubic-bezier(.2,.9,.25,1) backwards;transition:border-color .25s,background .25s,transform .15s}
+.gc-new:active{transform:scale(.985);border-color:var(--acc);background:var(--acc-t)}
+.gc-plus{flex:none;width:54px;height:54px;border-radius:50%;display:grid;place-items:center;background:var(--acc-t);border:1.5px solid var(--acc);position:relative}
+.gc-plus::before,.gc-plus::after{content:"";position:absolute;width:20px;height:2.5px;border-radius:2px;background:var(--acc)}
+.gc-plus::after{transform:rotate(90deg)}
+.gc-new b{display:block;font-family:Unbounded;font-weight:800;font-size:16px;letter-spacing:-.01em}
+.gc-new > span:not(.gc-plus) span{display:block;font-size:12.5px;color:var(--mut);margin-top:3px}
+.gar-list > li{flex:none}
+.gar-empty{padding:14px 6px;color:var(--mut);font-size:13px;text-align:center}
+
+/* ---------------------------------------------------------------- showroom */
+body.showroom #topbar{opacity:0;transform:translateY(-30px);pointer-events:none;transition:opacity .4s ease,transform .5s cubic-bezier(.4,0,.2,1)}
+body.showroom #sheet{transform:translateY(calc(100% + 30px));pointer-events:none;transition:transform .55s cubic-bezier(.4,0,.2,1)}
+body.sr-leave #topbar{transition:opacity .5s ease .15s,transform .6s cubic-bezier(.2,.9,.25,1) .15s}
+body.sr-leave #sheet{transition:transform .65s cubic-bezier(.2,.9,.25,1)}
+#showroom{position:fixed;inset:0;z-index:12;pointer-events:none}
+#showroom[hidden]{display:none}
+#showroom > *{pointer-events:auto}
+#showroom .sr-info{pointer-events:none}
+.sr-arrow{position:absolute;top:34%;width:56px;height:56px;margin-top:-28px;border-radius:50%;display:grid;place-items:center;background:rgba(16,17,20,.55);border:1.5px solid rgba(255,132,43,.65);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);transition:opacity .45s ease,transform .5s cubic-bezier(.2,.9,.25,1),background .2s;-webkit-tap-highlight-color:transparent}
+.sr-arrow svg{width:26px;height:26px;fill:none;stroke:var(--acc);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.sr-arrow.l{left:calc(var(--sal) + 12px)}
+.sr-arrow.r{right:calc(var(--sar) + 12px)}
+.sr-arrow::after{content:"";position:absolute;inset:-1.5px;border-radius:50%;border:1.5px solid var(--acc);animation:srPulse 2.2s ease-out infinite;pointer-events:none}
+.sr-arrow.r::after{animation-delay:1.1s}
+.sr-arrow:active{transform:scale(.9);background:var(--acc-t)}
+.sr-arrow.l:active svg{transform:translateX(-2px)}.sr-arrow.r:active svg{transform:translateX(2px)}
+@keyframes srPulse{0%{opacity:.75;transform:scale(1)}70%,100%{opacity:0;transform:scale(1.45)}}
+.sr-arrow.l svg{animation:srNudgeL 2.2s ease-in-out infinite}.sr-arrow.r svg{animation:srNudgeR 2.2s 1.1s ease-in-out infinite}
+@keyframes srNudgeL{0%,60%,100%{transform:none}30%{transform:translateX(-3px)}}
+@keyframes srNudgeR{0%,60%,100%{transform:none}30%{transform:translateX(3px)}}
+.sr-info{position:absolute;left:0;right:0;top:58%;display:flex;flex-direction:column;align-items:center;text-align:center;transition:opacity .45s ease,transform .5s cubic-bezier(.2,.9,.25,1)}
+.sr-title{position:relative;height:112px;width:100%;display:grid;place-items:center}
+.sr-title > div{grid-area:1/1;position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.sr-kind{margin:6px 24px 0;font-size:13.5px;font-weight:700;color:rgba(244,241,236,.85);text-shadow:0 1px 12px rgba(0,0,0,.6);min-height:1.3em}
+.sr-kind b{color:var(--acc);font-weight:800;letter-spacing:.14em;font-size:11px;margin-right:8px;text-transform:uppercase}
+.sr-kind.swap{animation:srKind .5s cubic-bezier(.2,.9,.25,1)}
+@keyframes srKind{0%{opacity:0;transform:translateY(8px)}}
+.sr-dots{display:flex;gap:7px;margin-top:12px}
+.sr-dots i{width:7px;height:7px;border-radius:4px;background:rgba(244,241,236,.3);transition:width .35s cubic-bezier(.2,.9,.25,1),background .3s}
+.sr-dots i.on{width:22px;background:var(--acc)}
+.sr-actions{position:absolute;left:0;right:0;bottom:0;display:flex;gap:10px;justify-content:center;padding:0 calc(var(--sar) + 18px) calc(var(--sab) + 22px) calc(var(--sal) + 18px);transition:opacity .45s ease,transform .55s cubic-bezier(.2,.9,.25,1)}
+.sr-actions .btn{height:52px;font-size:15px;padding:0 22px}
+.sr-actions .btn.ghost{background:rgba(16,17,20,.55);border-color:rgba(255,255,255,.18);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);min-width:104px}
+.sr-actions .btn.primary{flex:1;max-width:260px;box-shadow:0 10px 30px rgba(255,132,43,.35)}
+/* entering and leaving: each part slides in from its own edge, staggered */
+#showroom:not(.on) .sr-arrow.l{opacity:0;transform:translateX(-30px)}
+#showroom:not(.on) .sr-arrow.r{opacity:0;transform:translateX(30px)}
+#showroom:not(.on) .sr-info{opacity:0;transform:translateY(16px)}
+#showroom:not(.on) .sr-actions{opacity:0;transform:translateY(40px)}
+#showroom.on .sr-arrow{transition-delay:.35s}
+#showroom.on .sr-info{transition-delay:.25s}
+#showroom.on .sr-actions{transition-delay:.45s}
+#showroom.busy .sr-actions .btn.primary{opacity:.55}
+
+/* car names, each in its own voice --------------------------------------------- */
+/* Rocket: a racing italic, orange-hot, arriving fast with speed streaks */
+.t-rocket b{position:relative;font-family:"Racing Sans One",Unbounded,sans-serif;font-weight:400;font-size:74px;line-height:1;letter-spacing:.02em;padding:0 .12em;background:linear-gradient(180deg,#fff3c4 0%,#ffb347 38%,#ff842b 62%,#d9401a 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 0 #5a1d06) drop-shadow(0 10px 22px rgba(0,0,0,.55))}
+.t-rocket .streaks{position:absolute;left:50%;top:50%;width:0;height:0}
+.t-rocket .streaks i{position:absolute;right:120px;height:3px;border-radius:2px;background:linear-gradient(to left,#ff842b,rgba(255,132,43,0));opacity:0}
+.t-rocket .streaks i:nth-child(1){top:-22px;width:90px}.t-rocket .streaks i:nth-child(2){top:-2px;width:140px}.t-rocket .streaks i:nth-child(3){top:18px;width:70px}
+.t-rocket.in b{animation:rkIn .7s cubic-bezier(.15,.95,.3,1.25) backwards}
+.t-rocket.in .streaks i{animation:rkStreak .9s ease-out backwards}
+.t-rocket.in .streaks i:nth-child(2){animation-delay:.05s}.t-rocket.in .streaks i:nth-child(3){animation-delay:.1s}
+@keyframes rkIn{0%{opacity:0;transform:translateX(160px) skewX(-25deg) scaleX(1.5);filter:blur(6px)}60%{filter:none}}
+@keyframes rkStreak{0%{opacity:0;transform:translateX(140px) scaleX(2)}30%{opacity:1}100%{opacity:0;transform:translateX(-30px) scaleX(.6)}}
+.t-rocket.out-l b,.t-rocket.out-r b{animation:rkOut .38s cubic-bezier(.6,0,.9,.4) forwards}
+@keyframes rkOut{to{opacity:0;transform:translateX(-200px) skewX(-25deg) scaleX(1.4);filter:blur(5px)}}
+/* Ronin: brush-drawn kanji on a red sun, the name cut beneath with a blade stroke */
+.t-ronin .hanko{position:absolute;left:50%;top:50%;width:104px;height:104px;margin:-60px 0 0 -52px;border-radius:50%;background:radial-gradient(circle at 40% 38%,#e8382b,#b3170f 70%);box-shadow:0 0 30px rgba(200,30,20,.45)}
+.t-ronin .kanji{position:relative;display:flex;gap:2px;font-family:"Yuji Boku",serif;font-weight:400;font-size:70px;line-height:1;color:#f7f3ea;text-shadow:0 2px 0 #1a1a1a,0 0 2px #000,0 8px 24px rgba(0,0,0,.6);margin-top:-14px}
+.t-ronin .kanji span{display:inline-block}
+.t-ronin em{position:relative;margin-top:6px;font-family:Unbounded,sans-serif;font-weight:800;font-style:normal;font-size:17px;letter-spacing:.62em;padding-left:.62em;color:#f7f3ea;text-shadow:0 1px 8px rgba(0,0,0,.7)}
+.t-ronin .slash{position:absolute;left:50%;top:76%;width:190px;height:2px;margin-left:-95px;background:linear-gradient(90deg,transparent,#fff 20%,#fff 70%,transparent);transform-origin:left center;transform:rotate(-8deg) scaleX(0);opacity:0}
+.t-ronin.in .hanko{animation:rnSun .9s cubic-bezier(.2,.9,.25,1) backwards}
+.t-ronin.in .kanji span{animation:rnInk .75s cubic-bezier(.3,.6,.2,1) backwards}
+.t-ronin.in .kanji span:nth-child(1){animation-delay:.18s}.t-ronin.in .kanji span:nth-child(2){animation-delay:.42s}
+.t-ronin.in .slash{animation:rnSlash .55s .75s cubic-bezier(.7,0,.2,1) backwards}
+.t-ronin.in em{animation:rnName .8s .85s cubic-bezier(.2,.9,.25,1) backwards}
+@keyframes rnSun{0%{opacity:0;transform:scale(.3)}}
+@keyframes rnInk{0%{clip-path:inset(0 0 100% 0);opacity:.2;transform:translateY(-6px)}100%{clip-path:inset(0 0 -10% 0)}}
+@keyframes rnSlash{0%{opacity:1;transform:rotate(-8deg) scaleX(0)}60%{opacity:1;transform:rotate(-8deg) scaleX(1)}100%{opacity:0;transform:rotate(-8deg) scaleX(1) translateX(30px)}}
+@keyframes rnName{0%{opacity:0;letter-spacing:1.4em}}
+.t-ronin.out-l,.t-ronin.out-r{animation:rnOut .38s ease-in forwards}
+@keyframes rnOut{to{opacity:0;clip-path:polygon(0 0,100% 0,100% 30%,0 70%);transform:translateY(8px)}}
+/* Kitsune: round, cheeky katakana that bounce in one by one */
+.t-kitsune .kana{display:flex;gap:2px;font-family:"Mochiy Pop One",Unbounded,sans-serif;font-weight:400;font-size:60px;line-height:1;color:#ff4d5e;-webkit-text-stroke:2px #fff3e6;paint-order:stroke fill;text-shadow:0 5px 0 #8e1622,0 12px 26px rgba(0,0,0,.5)}
+.t-kitsune .kana span{display:inline-block}
+.t-kitsune em{margin-top:8px;font-family:"Mochiy Pop One",Unbounded,sans-serif;font-style:normal;font-size:17px;letter-spacing:.32em;padding-left:.32em;color:#fff3e6;text-shadow:0 2px 10px rgba(0,0,0,.6)}
+.t-kitsune em span{display:inline-block}
+.t-kitsune.in .kana span{animation:ktPop .7s cubic-bezier(.3,1.6,.5,1) backwards}
+.t-kitsune.in .kana span:nth-child(2){animation-delay:.12s}.t-kitsune.in .kana span:nth-child(3){animation-delay:.24s}
+.t-kitsune.in em span{animation:ktHop .55s cubic-bezier(.3,1.7,.5,1) backwards;animation-delay:calc(.4s + var(--i) * .05s)}
+.t-kitsune .kana span{animation:ktSway 3.2s ease-in-out infinite;animation-delay:calc(var(--i) * .25s)}
+.t-kitsune.in .kana span{animation:ktPop .7s cubic-bezier(.3,1.6,.5,1) backwards,ktSway 3.2s 1s ease-in-out infinite;animation-delay:calc(var(--i) * .12s),calc(1s + var(--i) * .25s)}
+@keyframes ktPop{0%{opacity:0;transform:translateY(30px) scale(.3) rotate(-14deg)}}
+@keyframes ktHop{0%{opacity:0;transform:translateY(12px)}}
+@keyframes ktSway{0%,100%{transform:none}50%{transform:translateY(-3px) rotate(2deg)}}
+.t-kitsune.out-l,.t-kitsune.out-r{animation:ktOut .35s ease-in forwards}
+@keyframes ktOut{to{opacity:0;transform:scale(.6) translateY(10px)}}
+/* the direction a name leaves in follows the arrow */
+.sr-title .out-l{transform-origin:left center}.sr-title .out-r{transform-origin:right center}
+.t-rocket.out-r b{animation-name:rkOutR}
+@keyframes rkOutR{to{opacity:0;transform:translateX(200px) skewX(-25deg) scaleX(1.4);filter:blur(5px)}}
+/* small marks on the garage cards */
+.gc-mark.m-hatch{font-family:"Racing Sans One",sans-serif;font-size:24px;background:linear-gradient(180deg,#ffd08a,#ff842b);-webkit-background-clip:text;background-clip:text;color:transparent}
+.gc-mark.m-saloon{font-family:"Yuji Boku",serif;color:#f7f3ea;font-size:24px}
+.gc-mark.m-saloon::before{content:"";display:inline-block;width:14px;height:14px;border-radius:50%;background:#d1241a;margin-right:7px;vertical-align:2px}
+.gc-mark.m-coupe{font-family:"Mochiy Pop One",sans-serif;color:#ff4d5e;-webkit-text-stroke:1px #fff3e6;paint-order:stroke fill;font-size:22px}
+@media (prefers-reduced-motion:reduce){.sr-arrow::after,.sr-arrow svg,.t-kitsune .kana span{animation:none!important}}
