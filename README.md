@@ -1,7 +1,13 @@
-# CharCars v4.13
+# CharCars v4.14
 
 Charlie's true-3D car-customisation garage: three bespoke cars, 120 swappable parts each, paint,
 decals, sounds, four scenes and a photo mode. It's a Wardstar Games app.
+
+## New in v4.14: slider focus
+- Photo Mode: while you drag a slider, everything else (the top bar, the tools, the shutter, the rest
+  of the panel) fades away and the slider floats on its own over the picture, its value lit in orange,
+  so you can watch the effect change. Let go and it all comes back.
+- Home: the bikes now lie right by the corner of the drive, still clear of the cars' path.
 
 ## New in v4.13: bikes, barbecue, room to zoom out
 - Home: the family's four bikes lie on the turning head beside the drive, out of the cars' way: the

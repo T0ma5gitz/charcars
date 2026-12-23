@@ -258,9 +258,12 @@ not ship a GLB from a run with failures.
 - `hero_home` frames the car from the turning head with the back of the house over the wall. Ambience `_home()` with `woodPigeon`.
 - Props (`home-props.js`): `bikes()` builds each bike upright from a few numbers (wheel radius,
   wheelbase, size `k`, colours, extras such as the cable lock), turns the bars about the head tube,
-  lays it on its non-drive side and drops it onto the ground; keep them clear of x = 0, the cars'
-  drive line. `barbecue()` places the smoker, pizza oven, chiminea, planter and gas bottle on the
+  lays it on its non-drive side and drops it onto the ground; keep them at |x| > 1.7, clear of the
+  cars' drive line at x = 0. `barbecue()` places the smoker, pizza oven, chiminea, planter and gas bottle on the
   back patio. Materials are in `PROP_MATS`.
+- Photo Mode slider focus: `phSlider` rows enter solo on their first `input` during a press
+  (`soloStart`), which marks the row `.solo` and its ancestors `.solo-path`; `#photoUI.solo` CSS fades
+  every non-path sibling, the top bar, tools and shutter. Any pointerup/cancel or blur ends it.
 - Zoom: `zoomLimit()` in main.js lets the camera pull back to 30 (42 in Photo Mode) in outdoor
   scenes, 9 (16) in the workshop; call it whenever the scene changes.
 - Privacy: no house number, street name or number plate in the scene, the repo or the docs.

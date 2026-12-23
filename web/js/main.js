@@ -1040,7 +1040,7 @@ function enterPhoto() {
 }
 function exitPhoto() {
   document.body.classList.remove('photo');
-  photoUI.hidden = true;
+  soloEnd(); photoUI.hidden = true;
   particles.group.visible = false;
   controls.minDistance = 1.2; controls.maxPolarAngle = Math.PI * 0.64;
   renderer.setPixelRatio(DPR);
@@ -1065,10 +1065,30 @@ function updatePhotoStatus() {
 function phSlider(label, min, max, step, value, fmt, onInput) {
   const out = h('output', {}, fmt(value));
   const fill = (v) => inp.style.setProperty('--p', `${((v - min) / (max - min)) * 100}%`);
-  const inp = h('input', { type: 'range', min, max, step, value, 'aria-label': label, oninput: (e) => { const v = +e.target.value; out.textContent = fmt(v); fill(v); onInput(v); requestRender(); } });
+  const inp = h('input', { type: 'range', min, max, step, value, 'aria-label': label, oninput: (e) => { const v = +e.target.value; out.textContent = fmt(v); fill(v); onInput(v); if (soloPress) soloStart(row); requestRender(); } });
+  inp.addEventListener('pointerdown', () => { soloPress = true; });
   fill(value);
-  return h('div', { class: 'ph-row' }, h('div', { class: 'ph-row-h' }, h('label', {}, label), out), inp);
+  const row = h('div', { class: 'ph-row' }, h('div', { class: 'ph-row-h' }, h('label', {}, label), out), inp);
+  return row;
 }
+// while a slider is being dragged, everything else in Photo Mode fades away so the picture shows
+let soloPress = false, soloRow = null;
+function soloStart(row) {
+  if (soloRow === row) return;
+  soloEnd();
+  soloRow = row; row.classList.add('solo');
+  for (let e = row.parentElement; e && e !== photoUI; e = e.parentElement) e.classList.add('solo-path');
+  photoUI.classList.add('solo');
+}
+function soloEnd() {
+  soloPress = false;
+  if (!soloRow) return;
+  photoUI.classList.remove('solo');
+  const r = soloRow; soloRow = null;
+  r.classList.remove('solo');
+  photoUI.querySelectorAll('.solo-path').forEach((e) => e.classList.remove('solo-path'));
+}
+for (const ev of ['pointerup', 'pointercancel', 'blur']) window.addEventListener(ev, soloEnd);
 const phChips = (items, cur, onPick, cls = '') => h('div', { class: 'ph-chips hscroll ' + cls },
   items.map((it) => h('button', { class: 'ph-chip' + (it.id === cur ? ' on' : ''), 'data-id': it.id, onclick: () => { onPick(it.id); sfx.click(); renderPhotoPanel(); requestRender(); } }, it.swatch || null, it.name)));
 
