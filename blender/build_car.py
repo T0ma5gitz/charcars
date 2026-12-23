@@ -159,7 +159,9 @@ def build_details(root, parts):
         D.door_handle(sx, bvh).to_obj('Handle_' + S, parent=hd)
         D.door_card(sx).to_obj('DoorCard_' + S, parent=hd)
     build_lamps(root, parts, stock=False)
-    D.wipers().to_obj('Wipers', parent=root)
+    # the arms lie on the windscreen, parked along its base, within its width
+    import cc_kit as KT
+    KT.wipers(D.bvh_of([parts['glass']]), [(0.34, 0.815, -0.2, 0.72), (-0.1, 0.815, -0.6, 0.745)]).to_obj('Wipers', parent=root)
     D.interior().to_obj('Interior', parent=root)
     D.engine_bay().to_obj('EngineBay', parent=root)
     D.underside().to_obj('Underside', parent=root)

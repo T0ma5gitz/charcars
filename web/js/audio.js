@@ -217,6 +217,7 @@ export class EngineAudio {
     this.out.connect(this.vol).connect(this.pan).connect(this.bus.engine);
     this.wh.connect(this.whG).connect(this.vol);
     this._osc = [this.oA, this.oB, this.oSub, this.oHi, this.oCr, this.lfo, this.cam, this.nz, this.wh];
+    this._chain = [this.gCr, this.gA, this.gB, this.gSub, this.gHi, this.pre, this.lp, this.body, this.honk, this.hs, this.comb, this.combFb, this.combLp, this.combWet, this.out, this.vol, this.pan, this.lfoG, this.camG, this.nzF, this.nzG, this.whG];
     for (const o of this._osc) o.start();
     const caughtAt = crank ? this._starter() : 0;
     this.cranking = !!crank;
@@ -293,8 +294,16 @@ export class EngineAudio {
     this.cranking = false;
     const ctx = this.ctx, t = ctx.currentTime;
     this.out.gain.setTargetAtTime(0, t, 0.12); this.whG.gain.setTargetAtTime(0, t, 0.1);
-    const nodes = this._osc;
-    setTimeout(() => nodes.forEach((o) => { try { o.stop(); } catch { /* already stopped */ } }), 700);
+    // once it has faded, stop the voice and unplug every node this start made. The waveshaper is
+    // shared by every start, so without this each start's filter chain (and its feedback comb) stayed
+    // wired to it and kept being processed, silently, for good: a few quick car swaps stacked up
+    // enough of them to drag the whole phone down
+    const nodes = this._osc, chain = this._chain, lp = this.lp;
+    setTimeout(() => {
+      nodes.forEach((o) => { try { o.stop(); } catch { /* already stopped */ } });
+      try { this.shaper.disconnect(lp); } catch { /* not connected */ }
+      for (const n of [...nodes, ...chain]) { try { n.disconnect(); } catch { /* already */ } }
+    }, 700);
     this.running = false; this.target = 0;
     cancelAnimationFrame(this._raf);
     this.onRpm(0);

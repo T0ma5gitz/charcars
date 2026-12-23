@@ -1,7 +1,14 @@
-# CharCars v4.15
+# CharCars v4.15.1
 
 Charlie's true-3D car-customisation garage: three bespoke cars, 120 swappable parts each, paint,
 decals, sounds, four scenes and a photo mode. It's a Wardstar Games app.
+
+## Fixed in v4.15.1
+- Swapping cars quickly (the showroom arrows) no longer slows the whole app down. Every engine start
+  used to leave its sound chain plugged in and running silently; now each is unplugged when the
+  engine stops.
+- Rocket: the ducktail's spiky corners are gone (it now tapers into the tailgate), the window louvres
+  lost the two side bars that stood off the glass, and the wipers lie on the windscreen.
 
 ## New in v4.15: the garage, the showroom, a wet track
 - The garage is now a collection: every build is a card (its name first, then the car and what it

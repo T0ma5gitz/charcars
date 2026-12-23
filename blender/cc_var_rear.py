@@ -402,8 +402,13 @@ def make_spoiler(ctx, code):
     bvh = ctx['boot_bvh']
 
     def zt(x, y):
-        z = top_z(bvh, x, y)
-        return z if z is not None else 1.38
+        # at the tailgate's outer corners a probe can miss the panel: step in until it lands (a fixed
+        # fallback height there pulled the ducktail's end corners up into spikes)
+        for k in range(60):
+            z = top_z(bvh, x - math.copysign(0.004 * k, x), y)
+            if z is not None:
+                return z
+        return 1.38
 
     o = MB()
     P = 'paint_spoiler'
@@ -449,13 +454,21 @@ def make_spoiler(ctx, code):
         duck = MB()
         n = 20
         rows = []
+        y0 = -1.83
+        # as wide as the tailgate's top is at every point of the profile (its corners round off)
+        hw = 0.62
+        while hw > 0.4 and any(top_z(bvh, hw, yy) is None for yy in (y0 + 0.03, y0, y0 - 0.06, y0 - 0.085)):
+            hw -= 0.005
+        hw = min(hw - 0.01, 0.56)   # and clear of the shut line, where the flank meets the tailgate
+        n = 28
         for i in range(n + 1):
-            x = lerp(-0.62, 0.62, i / n)
-            e = smooth((0.62 - abs(x)) / 0.08)
-            y0 = -1.83
+            x = lerp(-hw, hw, i / n)
+            # towards each end the lip both lowers and draws back, melting into the tailgate's corner
+            e = smooth((hw - abs(x)) / 0.14)
+            r = 0.15 + 0.85 * smooth((hw - abs(x)) / 0.18)
             z0 = zt(x, y0)
-            prof = [(y0 + 0.03, zt(x, y0 + 0.03) - 0.002), (y0, z0 + 0.012 * e), (y0 - 0.07, z0 + 0.05 * e + 0.003),
-                    (y0 - 0.085, z0 + 0.046 * e), (y0 - 0.06, zt(x, y0 - 0.06) - 0.002)]
+            prof = [(y0 + 0.03, zt(x, y0 + 0.03) - 0.002), (y0, z0 + 0.012 * e), (y0 - 0.07 * r, z0 + 0.05 * e + 0.003 * r),
+                    (y0 - 0.085 * r, z0 + 0.046 * e), (y0 - 0.06 * r, zt(x, y0 - 0.06 * r) - 0.002)]
             rows.append([duck.add_v((x, yy, zz)) for (yy, zz) in prof])
         for i in range(n):
             for j in range(5):
@@ -543,8 +556,6 @@ def make_spoiler(ctx, code):
             z = zt(0, y) + 0.035
             o.extend(mb_box((0, y, z), (1.14, 0.045, 0.006), 'trim_black').transformed(
                 Matrix.Translation((0, y, z)) @ Matrix.Rotation(math.radians(-30), 4, 'X') @ Matrix.Translation((0, -y, -z))))
-        for sx in (1, -1):
-            o.extend(mb_box((0.57 * sx, -1.67, zt(0.5, -1.67) + 0.02), (0.012, 0.26, 0.03), 'trim_black'))
     return o, label
 
 
