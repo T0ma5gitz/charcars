@@ -1,3 +1,4 @@
+import { keepNodes } from './audio.js';
 // Background music, scene ambience and workshop sound effects, all synthesised live with
 // Web Audio on the context and buses that EngineAudio owns. Nothing is downloaded.
 
@@ -142,12 +143,15 @@ class Ambience {
     const t = this.ctx.currentTime;
     for (const b of this.beds) { b.g.gain.setTargetAtTime(0, t, 0.6); setTimeout(() => b.nodes.forEach((n) => { try { n.stop(); } catch { /* done */ } }), 3000); }
     this.beds = [];
-    this.timers.forEach(clearTimeout); this.timers = [];
+    this.timers.forEach((x) => clearTimeout(x.id)); this.timers = [];
     this.scene = null;
   }
   _loop(fn, min, max) {
-    const go = () => { fn(); this.timers.push(setTimeout(go, rand(min, max) * 1000)); };
-    this.timers.push(setTimeout(go, rand(min * 0.3, max * 0.5) * 1000));
+    // one timer per loop, re-armed each time (the list no longer grows while a scene is on)
+    const slot = { id: 0 };
+    const go = () => { fn(); slot.id = setTimeout(go, rand(min, max) * 1000); };
+    slot.id = setTimeout(go, rand(min * 0.3, max * 0.5) * 1000);
+    this.timers.push(slot);
   }
   _bed(type, freq, q, level, lfoRate = 0, lfoDepth = 0) {
     const c = this.ctx, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
@@ -372,10 +376,12 @@ export class Sound {
   // called once audio is unlocked by the first touch
   ready() {
     if (this.music) return;
-    this.music = new Music(this.a);
-    this.amb = new Ambience(this.a);
-    this.fxOut = this.ctx.createGain(); this.fxOut.connect(this.a.bus.sfx);
-    const w = this.ctx.createGain(); w.gain.value = 0.25; this.fxOut.connect(w).connect(this.a.verb);
+    keepNodes(() => {
+      this.music = new Music(this.a);
+      this.amb = new Ambience(this.a);
+      this.fxOut = this.ctx.createGain(); this.fxOut.connect(this.a.bus.sfx);
+      const w = this.ctx.createGain(); w.gain.value = 0.25; this.fxOut.connect(w).connect(this.a.verb);
+    });
     // during the launch sequence the music and ambience wait (releaseBg starts them)
     if (this.holdBg) return;
     this.setScene(this.scene);

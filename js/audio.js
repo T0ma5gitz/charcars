@@ -54,6 +54,58 @@ export function voiceOf(E) {
 const MIX_KEY = 'charcars.mix';
 export const MIX_DEFAULT = { music: 0.45, amb: 0.6, sfx: 0.8, engine: 1 };
 
+// ------------------------------------------------------------------ the janitor
+// Every one-shot sound (a click, a whoosh, a bird, the starter, the engine itself) plays through a
+// small chain of gains and filters plugged into the mix. When its sources end, the chain must be
+// unplugged too: Safari keeps processing anything still connected, even silence, so left alone they
+// pile up (a few hundred per car swap, a few every second from the ambience) until the phone chokes.
+// So connections are recorded, and when a source ends it is unplugged, then every node downstream of
+// it that has no other input left, as far as the long-lived nodes (the buses, the reverb, the music
+// and ambience outputs), which are made inside keepNodes() and never swept.
+const KEEP = { depth: 0 };
+export function keepNodes(fn) { KEEP.depth++; try { return fn(); } finally { KEEP.depth--; } }
+if (typeof AudioNode !== 'undefined' && !AudioNode.prototype.__janitor) {
+  const P = AudioNode.prototype, conn = P.connect, disc = P.disconnect;
+  P.__janitor = true;
+  P.connect = function (dst, ...a) {
+    const r = conn.call(this, dst, ...a);
+    if (dst instanceof AudioNode) { (this.__out || (this.__out = new Set())).add(dst); (dst.__in || (dst.__in = new Set())).add(this); }
+    return r;
+  };
+  P.disconnect = function (...a) {
+    const r = disc.apply(this, a);
+    if (this.__out) {
+      if (a[0] instanceof AudioNode) { this.__out.delete(a[0]); if (a[0].__in) a[0].__in.delete(this); }
+      else if (!a.length) { for (const d of this.__out) if (d.__in) d.__in.delete(this); this.__out.clear(); }
+    }
+    return r;
+  };
+  const sweep = (n) => {
+    const outs = n.__out ? [...n.__out] : [];
+    try { n.disconnect(); } catch { /* already */ }
+    for (const d of outs) {
+      if (d.__keep || (d.__in && d.__in.size) || d instanceof AudioDestinationNode) continue;
+      if (typeof AudioScheduledSourceNode !== 'undefined' && d instanceof AudioScheduledSourceNode) continue;
+      sweep(d);
+    }
+  };
+  // buffer sources have a start() of their own, so both are hooked
+  const protos = new Set([typeof AudioScheduledSourceNode !== 'undefined' && AudioScheduledSourceNode.prototype,
+    typeof AudioBufferSourceNode !== 'undefined' && AudioBufferSourceNode.prototype,
+    typeof OscillatorNode !== 'undefined' && OscillatorNode.prototype].filter(Boolean));
+  for (const S of protos) {
+    if (!Object.prototype.hasOwnProperty.call(S, 'start')) continue;
+    const start = S.start;
+    S.start = function (...a) { if (!this.__swept) { this.__swept = true; this.addEventListener('ended', () => sweep(this)); } return start.apply(this, a); };
+  }
+  // nodes made while keepNodes() runs are long-lived
+  const BA = (typeof BaseAudioContext !== 'undefined' ? BaseAudioContext : (window.AudioContext || window.webkitAudioContext)).prototype;
+  for (const k of ['createGain', 'createBiquadFilter', 'createDelay', 'createWaveShaper', 'createStereoPanner', 'createConvolver', 'createDynamicsCompressor', 'createPanner', 'createChannelMerger', 'createChannelSplitter']) {
+    const f = BA[k]; if (!f) continue;
+    BA[k] = function (...a) { const n = f.apply(this, a); if (KEEP.depth) n.__keep = true; return n; };
+  }
+}
+
 export class EngineAudio {
   constructor() {
     this.ctx = null;
@@ -74,6 +126,9 @@ export class EngineAudio {
 
   _init() {
     if (this.ctx) return;
+    keepNodes(() => this._initNodes());
+  }
+  _initNodes() {
     const AC = window.AudioContext || window.webkitAudioContext;
     const ctx = this.ctx = new AC();
     this.master = ctx.createGain(); this.master.gain.value = this.muted ? 0 : 0.9;

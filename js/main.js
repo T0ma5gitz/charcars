@@ -415,6 +415,7 @@ let saveTimer = 0;
 function commit(applyAll = true) {
   if (applyAll) applyBuild(false);
   clearTimeout(saveTimer);
+  thumbDirty = true;
   saveTimer = setTimeout(() => garage.save(build), 350);
   requestRender();
 }
@@ -1337,16 +1338,93 @@ $('#photoResult').addEventListener('click', (e) => { if (e.target.id === 'photoR
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#photoResult').hidden) closeResult(); });
 
 // ------------------------------------------------------------------ garage library
+// ------------------------------------------------------------------ garage portraits
+// Each build's card shows a studio shot: the car as built, always in the workshop, from the same
+// three-quarter front angle, framed to the car. The workshop is swapped in behind the car for one
+// draw into the canvas, copied off, and the view drawn again, all before the screen shows a frame.
+const THUMB_V = 2, TW = 640, TH = 320;
+const thumbCam = new THREE.PerspectiveCamera(28, 2, 0.1, 200);
+const _tb = new THREE.Box3(), _tbo = new THREE.Box3(), _tv = new THREE.Vector3(), _tdir = new THREE.Vector3(0.95, 0.24, -1.12).normalize();
+let thumbDirty = true;
+function visibleBox(root) {
+  _tb.makeEmpty(); root.updateMatrixWorld(true);
+  root.traverseVisible((o) => {
+    if (!o.isMesh || !o.geometry) return;
+    if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+    _tbo.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld); _tb.union(_tbo);
+  });
+  return _tb;
+}
+function studioShot(root = car.root) {
+  const W = backdrops.cache.workshop, cur = backdrops.current, r = renderer, S = scene;
+  const box = visibleBox(root), ctr = box.getCenter(new THREE.Vector3());
+  const size = r.getSize(new THREE.Vector2()), vw = size.x, vh = Math.min(size.y, Math.round(vw / 2));
+  thumbCam.aspect = vw / vh; thumbCam.updateProjectionMatrix();
+  // frame it: move in or out until the car's corners fill the frame with a little air round them
+  let dist = 7;
+  for (let it = 0; it < 5; it++) {
+    thumbCam.position.copy(ctr).addScaledVector(_tdir, dist); thumbCam.lookAt(ctr.x, ctr.y - 0.1, ctr.z); thumbCam.updateMatrixWorld();
+    let m = 0;
+    for (let k = 0; k < 8; k++) {
+      _tv.set(k & 1 ? box.max.x : box.min.x, k & 2 ? box.max.y : box.min.y, k & 4 ? box.max.z : box.min.z).project(thumbCam);
+      m = Math.max(m, Math.abs(_tv.x) / 1.02, Math.abs(_tv.y) / 0.86);   // the box's corners stand outside the car
+    }
+    dist *= 0.35 + 0.65 * m;
+  }
+  const keep = { env: S.environment, bg: S.background, fog: S.fog, exp: r.toneMappingExposure };
+  const swap = W && cur && W !== cur;
+  if (swap) { S.remove(cur.group); S.add(W.group); S.environment = W.env; S.background = W.background; S.fog = W.fog; backdrops._useAtmo(W); r.toneMappingExposure = W.exposure; }
+  r.shadowMap.needsUpdate = true;
+  r.setScissorTest(true); r.setViewport(0, 0, vw, vh); r.setScissor(0, 0, vw, vh);
+  r.render(S, thumbCam);
+  const src = r.domElement, pr = src.width / vw;
+  const c = document.createElement('canvas'); c.width = TW; c.height = TH;
+  c.getContext('2d').drawImage(src, 0, src.height - vh * pr, vw * pr, vh * pr, 0, 0, TW, TH);
+  r.setScissorTest(false); r.setViewport(0, 0, vw, size.y);
+  if (swap) { S.remove(W.group); S.add(cur.group); S.environment = keep.env; S.background = keep.bg; S.fog = keep.fog; backdrops._useAtmo(cur); r.toneMappingExposure = keep.exp; }
+  r.shadowMap.needsUpdate = true;
+  if (inPhoto()) renderPhoto(clock.elapsedTime); else r.render(S, camera);
+  requestRender();
+  return c.toDataURL('image/jpeg', 0.84);
+}
 function thumb() {
-  renderer.render(scene, camera);
-  const src = renderer.domElement;
-  const c = document.createElement('canvas'); c.width = 192; c.height = 120;
-  const g = c.getContext('2d');
-  const sa = src.width / src.height, ta = 192 / 120;
-  let sw = src.width, sh = src.height, sx = 0, sy = 0;
-  if (sa > ta) { sw = sh * ta; sx = (src.width - sw) / 2; } else { sh = sw / ta; sy = (src.height - sh) * 0.3; }
-  g.drawImage(src, sx, sy, sw, sh, 0, 0, 192, 120);
-  return c.toDataURL('image/jpeg', 0.72);
+  if (!thumbDirty && build.thumbV === THUMB_V && build.thumb) return build.thumb;
+  try { const t = studioShot(); build.thumbV = THUMB_V; thumbDirty = false; return t; } catch (e) { console.error(e); return build.thumb; }
+}
+// the car-only half of applyBuild: dress a car as a build (used to photograph builds not on show)
+function dress(c, b) {
+  c.topDown = !!b.topDown;
+  for (const [slot, code] of Object.entries(b.parts)) c.select(slot, code);
+  c.setKit(b.kit || null); c.setStance(b.stance); c.applyPaint(b.paint); c.applyWheels(b.wheels); c.applyCabin(b.cabin);
+  c.setPlate('front', b.plates.front); c.setPlate('rear', b.plates.rear);
+  c.setLights(!!b.fx.lights, b.fx.tail ?? !!b.fx.lights); c.setSignature(b.fx.sig !== false); c.glow.set(b.glow);
+  c.decals.clear(); for (const d of b.decals) if (!d.seed) c.decals.set(d);
+}
+// builds saved with an old picture are photographed again, one at a time, while the garage is open
+let reshooting = false;
+async function reshootOld() {
+  if (reshooting) return; reshooting = true;
+  try {
+    for (;;) {
+      const m = $('#library'); if (m.hidden || switching || inShowroom()) break;
+      const b = garage.builds.find((x) => !x.preview && x.id !== build.id && x.thumbV !== THUMB_V && carCache[x.car]);
+      if (!b) break;
+      await new Promise((res) => setTimeout(res, 120));
+      if ($('#library').hidden || switching) break;
+      const c = carCache[b.car];
+      try {
+        if (c === car) { dress(car, b); b.thumb = studioShot(); applyBuild(true); }
+        else {
+          scene.remove(car.root); c.root.position.set(0, 0, 0); scene.add(c.root);
+          try { dress(c, b); b.thumb = studioShot(c.root); } finally { scene.remove(c.root); scene.add(car.root); requestRender(); }
+        }
+      } catch (e) { console.error(e); }
+      b.thumbV = THUMB_V;
+      const u = b.updated; garage.save(b); b.updated = u; garage.persist(); garage.open(build.id);
+      const img = document.querySelector(`#libList img[data-bid="${b.id}"]`);
+      if (img) { img.style.opacity = '0'; setTimeout(() => { img.src = b.thumb; img.style.opacity = ''; }, 180); }
+    }
+  } finally { reshooting = false; }
 }
 
 function saveNow() { clearTimeout(saveTimer); build.thumb = thumb(); garage.save(build); }
@@ -1383,7 +1461,7 @@ function renderLibrary() {
       (() => { const g = svgEl('svg', { viewBox: '0 0 24 24' }); for (const x of [6, 12, 18]) g.append(svgEl('circle', { cx: x, cy: 12, r: 1.8 })); return g; })());
     li.append(
       h('button', { class: 'gc-main', onclick: () => openSaved(b) },
-        h('div', { class: 'gc-pic' }, h('img', { src: b.thumb || spec.thumb, alt: '' }), cur ? h('span', { class: 'gc-badge' }, 'DRIVING') : null, carMark(b.car)),
+        h('div', { class: 'gc-pic' }, h('img', { src: b.thumb || spec.thumb, alt: '', 'data-bid': b.id }), cur ? h('span', { class: 'gc-badge' }, 'DRIVING') : null, carMark(b.car)),
         h('div', { class: 'gc-body' }, nameEl,
           h('div', { class: 'gc-model' }, h('b', {}, spec.name.toUpperCase()), spec.kind),
           h('div', { class: 'gc-desc' }, spec.blurb))),
@@ -1439,6 +1517,7 @@ function renameInline(b, el) {
 let libTimer = 0;
 function openLibrary() {
   saveNow(); renderLibrary();
+  setTimeout(reshootOld, 600);
   const m = $('#library'); clearTimeout(libTimer);
   m.classList.add('closed'); m.hidden = false; void m.offsetWidth; m.classList.remove('closed');
   $('#libList').scrollTop = 0;
@@ -1523,6 +1602,7 @@ function srExitUI(then) {
 function srFinishGo() {
   const b = build; delete b.preview;
   b.name = garage.freshName(b.car); b.created = Date.now();
+  thumbDirty = true; b.thumb = thumb();
   garage.save(b); garage.open(b.id);
   srExitUI(() => { updatePill(); renderPanel(); frame(overviewKey(), 1, false, 1.1); toast(`${b.name} · new build`); sfx.whoosh(); });
 }
