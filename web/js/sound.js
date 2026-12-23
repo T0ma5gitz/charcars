@@ -654,6 +654,50 @@ export class Sound {
     // a low swell underneath that rises with it
     tone(this, this.fxOut, t, { freq: 55, to: 150, amp: 0.16, dur, attack: dur * 0.6 });
   }
+  // ---- the Body kit glass (js/kitlock.js): a knock and a crack that gets worse each tap (n = 1..4)
+  glassCrack(n) {
+    if (!this.fxOut || this.ctx.state !== 'running') return;
+    const t = this._t(), d = this.fxOut, k = n / 4;
+    // the knuckle on the glass
+    tone(this, d, t, { freq: 1500 - n * 120, to: 900, amp: 0.12, dur: 0.06 });
+    noiseHit(this, d, t, { type: 'bandpass', freq: 2200, q: 1.5, amp: 0.18, dur: 0.03 });
+    // the crack itself: a sharp snap, then a crackle running out along the cracks
+    noiseHit(this, d, t + 0.006, { type: 'highpass', freq: 3800, amp: 0.25 + k * 0.3, dur: 0.035 + k * 0.03 });
+    const runs = 2 + n * 3;
+    for (let i = 0; i < runs; i++) {
+      const tt = t + 0.012 + i * rand(0.006, 0.018) * (1 + k);
+      noiseHit(this, d, tt, { type: 'bandpass', freq: rand(3000, 7500), q: 6, amp: rand(0.05, 0.12) * (0.6 + k), dur: rand(0.008, 0.02) });
+    }
+    // the pane rings for a moment (inharmonic, like a sheet of glass)
+    for (const r of [1, 2.32, 4.25]) tone(this, d, t + 0.01, { freq: 2400 * r * rand(0.97, 1.03), amp: 0.025 * (1 + k), dur: 0.25 + k * 0.2 });
+    // a low groan from the last taps
+    if (n >= 3) tone(this, d, t, { type: 'triangle', freq: 180, to: 120, amp: 0.05 * n, dur: 0.18 });
+  }
+  glassShatter() {
+    if (!this.fxOut || this.ctx.state !== 'running') return;
+    const t = this._t(), d = this.fxOut;
+    tone(this, d, t, { freq: 90, to: 40, amp: 0.35, dur: 0.35 });                                    // the blow
+    noiseHit(this, d, t, { type: 'highpass', freq: 1800, amp: 0.55, dur: 0.18 });                     // the break
+    noiseHit(this, d, t + 0.01, { type: 'bandpass', freq: 5200, q: 0.8, amp: 0.35, dur: 0.6, attack: 0.01 });
+    // shards: bright inharmonic tinkles scattered over a second, thinning out as they fall
+    for (let i = 0; i < 34; i++) {
+      const tt = t + 0.03 + Math.pow(Math.random(), 1.7) * 1.15, f = rand(2600, 9000);
+      tone(this, d, tt, { freq: f, amp: rand(0.02, 0.06), dur: rand(0.05, 0.2) });
+      tone(this, d, tt, { freq: f * 2.7, amp: rand(0.01, 0.025), dur: rand(0.03, 0.1) });
+      noiseHit(this, d, tt, { type: 'bandpass', freq: rand(4000, 9000), q: 5, amp: rand(0.04, 0.1), dur: 0.015 });
+    }
+  }
+  kitUnlock() {
+    if (!this.fxOut || this.ctx.state !== 'running') return;
+    const t = this._t(), d = this.fxOut;
+    noiseHit(this, d, t, { type: 'bandpass', freq: 250, q: 0.7, amp: 0.25, dur: 0.5, attack: 0.3, sweepTo: 3200 });   // the rush in
+    tone(this, d, t + 0.32, { freq: 60, to: 38, amp: 0.5, dur: 0.7 });                                              // the slam
+    noiseHit(this, d, t + 0.32, { type: 'lowpass', freq: 700, amp: 0.3, dur: 0.25 });
+    // a bright power chord that rings out
+    [[146.8, 0.1], [220, 0.08], [293.7, 0.07], [440, 0.05], [587.3, 0.035]].forEach(([f, a], i) =>
+      tone(this, d, t + 0.32 + i * 0.012, { type: 'sawtooth', freq: f, amp: a * 0.55, dur: 1.6, attack: 0.01 }));
+    [880, 1318.5, 1760].forEach((f, i) => tone(this, d, t + 0.5 + i * 0.09, { freq: f, amp: 0.05, dur: 0.9 }));
+  }
   shutter() {
     if (!this._ok('shutter', 100)) return;
     const t = this._t();

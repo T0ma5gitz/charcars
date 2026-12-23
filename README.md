@@ -1,7 +1,26 @@
-# CharCars v4.17
+# CharCars v4.18
 
 Charlie's true-3D car-customisation garage: three bespoke cars, 120 swappable parts each, paint,
 decals, sounds, four scenes and a photo mode. It's a Wardstar Games app.
+
+## New in v4.18: body kits behind glass, and tidier aero and wheels
+- **Body kits are now unlocked by breaking the glass.** The Body kit button starts behind frosted
+  glass. Each tap cracks it a little more, with a crack of glass and a wobble, and the tab doesn't
+  change. The fifth tap shatters it and the shards fly off the screen. Then a splash screen explains
+  kits: three per car, a whole new body in one tap, and a kit overrides the body parts you've picked
+  (paint, wheels, stance and livery stay; take the kit off and your parts come back). It only
+  happens once, and a build that already wears a kit starts unlocked.
+- **Splitter endplates fixed (all three cars).** On Endplate wings, the Time attack plate and the
+  Flat blade, the endplates used to hang off the thin tip of the plate. Now the plate keeps its full
+  depth to the ends, and a proper endplate caps each end, rising only where it clears every bumper.
+- **Dive planes fixed.** Blade with dive planes now carries its planes on the endplates, ahead of
+  every bumper, so they no longer float in front of it. The Super Silhouette and Time Attack
+  Widebody kits no longer stack a second and third set of dive planes on their bumper's own. The
+  Drift Missile's planes now sit into the bumper along their whole root.
+- **Alloys.** On six designs the spokes stopped short of the rim, leaving a visible gap at an angle.
+  They now run under the rim lip.
+- **Home.** Views of the back of the car stay at least 0.7 m in front of the garage wall, and
+  orbiting can't push the camera into the garage.
 
 ## New in v4.17: a cleaner top bar, and the garage slides up
 - The build pill and the sound button are gone. The logo is bigger in the top-left corner. On the

@@ -15,6 +15,7 @@ import { initSheet } from './sheet.js';
 import { Underglow } from './underglow.js';
 import { makeCard, prepareCard } from './sharecard.js';
 import { runTour, tourDue, resetTour } from './tour.js';
+import { kitsUnlocked, unlockKits, glassChip, kitSplash } from './kitlock.js';
 
 const $ = (s) => document.querySelector(s);
 const V3 = (a) => new THREE.Vector3().fromArray(a);
@@ -134,11 +135,28 @@ function frame(key, forceSide, instant, dur = 0.95) {
   const sFrom = new THREE.Spherical().setFromVector3(camera.position.clone().sub(fromT));
   const sTo = new THREE.Spherical().setFromVector3(toP.clone().sub(toT));
   sTo.radius *= fitScale();
+  homeFit(toT, sTo);
   let dθ = sTo.theta - sFrom.theta;
   while (dθ > Math.PI) dθ -= Math.PI * 2;
   while (dθ < -Math.PI) dθ += Math.PI * 2;
   tween = { t: instant ? 0.999 : 0, dur, fromT, toT, sFrom, sTo, dθ };
   requestRender();
+}
+
+// Home: the garage stands right behind the car (its front wall at z = 5.4), so views of the back
+// of the car are drawn in towards the car rather than into the brickwork
+const HOME_Z = 4.7, HOME_ZMAX = 4.95;
+const _hd = new THREE.Vector3();
+function homeFit(T, sph) {
+  if (build.scene !== 'home') return;
+  _hd.setFromSpherical(new THREE.Spherical(1, sph.phi, sph.theta));
+  if (_hd.z > 0.05) sph.radius = Math.min(sph.radius, Math.max(1.2, (HOME_Z - T.z) / _hd.z));
+}
+function homeKeepOut() {
+  if (build.scene !== 'home' || camera.position.z <= HOME_ZMAX) return;
+  const T = controls.target, d = _hd.copy(camera.position).sub(T);
+  if (d.z <= 0.05) return;
+  camera.position.copy(T).addScaledVector(d, Math.max(0.2, (HOME_ZMAX - T.z) / d.z));
 }
 
 function stepTween(dt) {
@@ -256,7 +274,7 @@ controls.maxPolarAngle = Math.PI * 0.64;
 controls.enablePan = true; controls.panSpeed = 0.6; controls.rotateSpeed = 0.75;
 controls.screenSpacePanning = true;
 controls.addEventListener('start', () => { tween = null; });
-controls.addEventListener('change', () => { dirty = true; });   // the camera alone never changes the shadows
+controls.addEventListener('change', () => { homeKeepOut(); dirty = true; });   // the camera alone never changes the shadows
 
 // ------------------------------------------------------------------ layout
 let visW = 1, fullH = 1;
@@ -513,9 +531,18 @@ function panelParts(P) {
   const chips = h('div', { class: 'hscroll', 'data-key': 'slots', 'data-reveal': '' });
   const list = car.kits.length ? [...SLOTS, ['kit', 'Body kit']] : SLOTS;
   if (activeSlot === 'kit' && !car.kits.length) activeSlot = SLOTS[0][0];
+  if (build.kit) unlockKits();   // a build that already wears a kit has nothing left to unlock
   for (const [slot, name] of list) {
     const locked = car.hidden.has(slot);
-    chips.append(h('button', { class: 'chip' + (slot === activeSlot ? ' on' : '') + (slot === 'kit' ? ' kit' : '') + (locked ? ' locked' : ''), onclick: () => { if (activeSlot === slot) return; activeSlot = slot; sfx.click(); frame(slot === 'kit' ? overviewKey() : slot); renderPanel(); } }, locked ? LOCK + ' ' + name : name));
+    const go = () => { if (activeSlot === slot) return; activeSlot = slot; sfx.click(); frame(slot === 'kit' ? overviewKey() : slot); renderPanel(); };
+    if (slot === 'kit' && !kitsUnlocked()) {
+      // behind frosted glass until it has been tapped open (js/kitlock.js)
+      const c = h('button', { class: 'chip kit', type: 'button' }, h('span', { class: 'chip-label' }, name));
+      glassChip(c, { sfx, onOpen: go, onUnlock: () => kitSplash({ kits: car.kits, carName: car.spec.name, sfx, onGo: go }) });
+      chips.append(c);
+      continue;
+    }
+    chips.append(h('button', { class: 'chip' + (slot === activeSlot ? ' on' : '') + (slot === 'kit' ? ' kit' : '') + (locked ? ' locked' : ''), onclick: go }, locked ? LOCK + ' ' + name : name));
   }
   P.append(chips);
   if (activeSlot === 'kit') return panelKit(P);

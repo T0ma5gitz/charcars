@@ -49,7 +49,7 @@ def _kit(base, **kw):
 
 KITS = {
     'hatch': [
-        dict(code='k1', label='Super Silhouette', track=0.06, addons=['canards', 'diffuser'],
+        dict(code='k1', label='Super Silhouette', track=0.06, addons=['diffuser'],   # its bumper carries the dive planes
              parts=dict(fbumper='fb09', rbumper='rb06', bonnet='bn09', grille='gr07', headlight='hl03', taillight='tl09',
                         spoiler='sp08', splitter='fs07', skirts='sk08', arches='ar00', exhaust='ex07'),
              warp=_kit(WIDE)),
@@ -81,9 +81,9 @@ KITS = {
              warp=_kit(RALLY)),
     ],
     'coupe': [
-        dict(code='k1', label='Time Attack Widebody', track=0.06, addons=['canards', 'diffuser'],
+        dict(code='k1', label='Time Attack Widebody', track=0.06, addons=['diffuser'],   # its bumper carries the dive planes
              parts=dict(fbumper='fb09', rbumper='rb09', bonnet='bn09', grille='gr08', headlight='hl05', taillight='tl09',
-                        spoiler='sp08', splitter='fs09', skirts='sk08', arches='ar00', exhaust='ex02'),
+                        spoiler='sp08', splitter='fs07', skirts='sk08', arches='ar00', exhaust='ex02'),
              warp=_kit(WIDE, tail=dict(dy=0.06, dif=0.02, duck=0.03))),
         dict(code='k2', label='Fox Longtail', track=0.03, addons=['strakes'],
              parts=dict(fbumper='fb04', rbumper='rb07', bonnet='bn07', grille='gr06', headlight='hl03', taillight='tl06',
@@ -277,8 +277,14 @@ def canards(bvh, W):
             x = skin_x(bvh, s, y, z)
             if x is None:
                 continue
-            root, tipx = x - s * 0.012, x + s * 0.075 - s * 0.01 * k
-            pts = [(root, y + 0.07, z + 0.012), (tipx, y + 0.045, z + 0.022), (tipx, y - 0.06, z - 0.01), (root, y - 0.08, z - 0.022)]
+            # each root corner is set into the skin where the skin actually is (the corner curves
+            # away towards the nose, so one sample left the front of the plane floating)
+            def root(yy, zz):
+                xx = skin_x(bvh, s, yy, zz)
+                return (x if xx is None else xx) - s * 0.014
+            tipx = x + s * 0.075 - s * 0.01 * k
+            rf, rb = root(y + 0.07, z + 0.012), root(y - 0.08, z - 0.022)
+            pts = [(rf, y + 0.07, z + 0.012), (tipx, y + 0.045, z + 0.022), (tipx, y - 0.06, z - 0.01), (rb, y - 0.08, z - 0.022)]
             ids = [o.add_v(p) for p in pts] + [o.add_v((p[0], p[1], p[2] - 0.006)) for p in pts]
             for f in ((0, 1, 2, 3), (7, 6, 5, 4), (0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0)):
                 q = tuple(ids[i] for i in f)

@@ -419,6 +419,55 @@ def make_splitter(ctx, code):
     P = 'paint_splitter'
     o = MB()
     label = ''
+    xe = max(p[0] for p in out)          # the plate's outer end (right side)
+
+    def plate_top(x, y):
+        # across the endplate's whole thickness
+        zs = [under(xx, y) for xx in (x - 0.003, x, x + 0.004)]
+        zs = [q for q in zs if q is not None]
+        return min([z] + [q - GAP for q in zs])
+
+    def clear_top(x, y, zmax, margin=0.007):
+        # highest point above the plate at (x, y) that stays in front of every front bumper
+        zz = plate_top(x, y)
+        step = 0.002
+        while zz + step <= zmax and y > fy(x, zz + step) + margin and y > fy(x + 0.004, zz + step) + margin:
+            zz += step
+        return zz
+
+    def endplate_end(e, back, h, thick=0.01, y_front=None, sweep=True):
+        # a vertical endplate capping the plate's right end: as deep as the plate, sitting on it, its
+        # top sweeping up towards the front only where it is clear of every bumper
+        x = xe
+        y0 = oy(out, x)
+        yb = y0 + (back(x) if callable(back) else back) + 0.012
+        yf = max(y0 + e, y_front or -9) + 0.006
+        n = 30
+        bot, top, clr = [], [], []
+        for k in range(n + 1):
+            y = lerp(yb, yf, k / n)
+            zp = plate_top(x, y)
+            u = k / n
+            want = zp + h * ((0.3 + 0.7 * smooth(u * 1.15)) if sweep else 1.0)
+            clr.append((zp, min(want, clear_top(x, y, want))))
+            bot.append((y, zp - thick - 0.012))
+        # the edge between two samples must clear the bumper at both, so each takes the lower
+        for k in range(n + 1):
+            zp, c = clr[k]
+            if k:
+                c = min(c, clr[k - 1][1])
+            if k < n:
+                c = min(c, clr[k + 1][1])
+            top.append((lerp(yb, yf, k / n), max(zp, c)))
+        # round the top front corner a little
+        y_, z_ = top[-1]
+        top[-1] = (y_, max(bot[-1][1] + 0.02, min(z_, top[-2][1]) - h * 0.2))
+        poly = bot + list(reversed(top))
+        return mb_extrude_poly(poly, -0.003, 0.004, P, plane='yz', at=x), (yb, yf, top)
+
+    def endplates(e, back, h, **kw):
+        side, info = endplate_end(e, back, h, **kw)
+        return side, info
 
     def taper(x, e, edge=0.66):
         return e * (1 - 0.6 * smooth((abs(x) - edge * KX) / 0.08))
@@ -427,9 +476,9 @@ def make_splitter(ctx, code):
         o.extend(plate(z, lambda x: taper(x, 0.025), 0.012, 'rubber', back=-0.04))
     elif code == 'fs01':
         label = 'Flat blade'
-        o.extend(plate(z, lambda x: taper(x, 0.06), 0.01, P))
-        for sx in (1, -1):
-            o.extend(fin(0.72 * KX * sx, 0.05, 0.02, P))
+        o.extend(plate(z, lambda x: taper(x, 0.06, 0.74), 0.01, P))
+        ep, _ = endplates(taper(xe, 0.06, 0.74), -0.1, 0.022)
+        o.extend(ep); o.extend(ep.mirrored_x())
     elif code == 'fs02':
         label = 'Three piece'
         o.extend(plate(z, lambda x: 0.05, 0.01, P, u0=-0.3 * KX, u1=0.3 * KX))
@@ -443,9 +492,9 @@ def make_splitter(ctx, code):
                 o.extend(strut(x * KX * sx, 0.1))
     elif code == 'fs04':
         label = 'Endplate wings'
-        o.extend(plate(z, lambda x: taper(x, 0.07), 0.01, P))
-        for sx in (1, -1):
-            o.extend(fin(0.735 * KX * sx, 0.07, 0.05, P))
+        o.extend(plate(z, lambda x: 0.07, 0.01, P))
+        ep, _ = endplates(0.07, -0.1, 0.06)
+        o.extend(ep); o.extend(ep.mirrored_x())
     elif code == 'fs05':
         label = 'Smile lip'
         o.extend(plate(z, lambda x: 0.075 - 0.05 * (x / (0.8 * KX)) ** 2, 0.012, P))
@@ -465,9 +514,11 @@ def make_splitter(ctx, code):
     elif code == 'fs07':
         label = 'Time attack plate'
         # deep undertray, cut back at the corners to clear the front tyres on the widest track
-        o.extend(plate(z, lambda x: 0.15, 0.014, P, back=lambda x: -0.35 + max(0.0, abs(x) - 0.5 * KX) * 1.1))
+        bk = lambda x: -0.35 + max(0.0, abs(x) - 0.5 * KX) * 1.1
+        o.extend(plate(z, lambda x: 0.15, 0.014, P, back=bk))
+        ep, _ = endplates(0.15, bk, 0.10, thick=0.014)
+        o.extend(ep); o.extend(ep.mirrored_x())
         for sx in (1, -1):
-            o.extend(fin(0.735 * KX * sx, 0.15, 0.09, P))
             for xx in (0.3, 0.6):
                 o.extend(strut(xx * KX * sx, 0.15))
     elif code == 'fs08':
@@ -481,15 +532,27 @@ def make_splitter(ctx, code):
             o.extend(mb_box((0.55 * KX * sx, y + 0.01, z - 0.03), (0.03, 0.02, 0.01), 'metal'))
     elif code == 'fs09':
         label = 'Blade with dive planes'
-        o.extend(plate(z, lambda x: taper(x, 0.08, 0.6) + 0.02, 0.01, P))
-        side = MB()
-        for (zz, L_) in ((0.36 + DZ, 0.09), (0.42 + DZ, 0.07)):
-            # dive planes mounted on the outer corner, clear of every bumper's corner surface
-            x = 0.70 * KX
-            y = max(fy(xx * KX, z_) for xx in (0.69, 0.72, 0.75, 0.78, 0.81) for z_ in (zz - 0.035, zz, zz + 0.05, 0.34 + DZ)) + 0.035
-            pl = mb_extrude_poly([(0, 0.0), (L_, 0.02), (L_, 0.03), (0, 0.045)], -0.003, 0.003, P, plane='xy', at=zz)
-            side.extend(pl.transformed(Matrix.Translation((x, y - 0.03, 0))))
-            side.extend(mb_box((x + 0.01, y - 0.01, zz - 0.03), (0.006, 0.02, 0.06), 'trim_black'))
+        # two dive planes on each corner, carried by an endplate on the end of the blade: they stand
+        # ahead of every bumper's corner, so they are always visibly mounted
+        planes = ((0.032, 0.075, 0.068, 9), (0.066, 0.058, 0.056, 6))     # (height above plate, span, chord, dive deg)
+        y0 = oy(out, xe)
+        yq = []
+        for (dz, L_, ch, _) in planes:
+            zz = z + dz
+            yq.append(max(fy(xe + L_ * t, zz + d) for t in (0.0, 0.25, 0.5, 0.75, 1.0) for d in (-0.012, 0.0, 0.012)) + 0.012)
+        yfront = max(q + p[2] for q, p in zip(yq, planes))
+        e_end = max(0.1, yfront - y0)
+        ext = lambda x: 0.1 + (e_end - 0.1) * smooth((abs(x) - 0.5 * KX) / (0.2 * KX))
+        o.extend(plate(z, ext, 0.01, P))
+        side, _ = endplates(e_end, -0.1, planes[-1][0] + 0.03, y_front=yfront, sweep=False)
+        for (dz, L_, ch, ang), yb in zip(planes, yq):
+            zz = z + dz
+            x0 = xe + 0.003
+            pl = mb_extrude_poly([(x0, yb), (x0 + L_, yb + ch * 0.45), (x0 + L_, yb + ch * 0.9), (x0, yb + ch)],
+                                 -0.0028, 0.0028, P, plane='xy', at=zz)
+            yc = yb + ch * 0.5
+            side.extend(pl.transformed(Matrix.Translation((0, yc, zz)) @ Matrix.Rotation(math.radians(-ang), 4, 'X')
+                                       @ Matrix.Translation((0, -yc, -zz))))
         o.extend(side)
         o.extend(side.mirrored_x())
     return o, label

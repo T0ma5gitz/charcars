@@ -121,6 +121,14 @@ def spoke(ang, r0, r1, w0, w1, th, x0, x1, mat='rim', n=8, curve=0.0, bevel=0.00
     return m
 
 
+def rooted(sp, ang, r1, w1, x1, mat='rim', r_to=0.2315):
+    """A spoke that ends at the rim, plus a short root carrying it out under the lip into the barrel
+    wall, so no gap opens between its tip and the rim at any viewing angle."""
+    m = sp
+    m.extend(spoke(ang, r1 - 0.004, r_to, w1, w1 * 1.12, 0.0, x1, x1 + 0.003, mat=mat, n=2, xback=0.084))
+    return m
+
+
 def rivets(r, x, count, size=0.0045, mat='metal'):
     m = MB()
     for k in range(count):
@@ -136,7 +144,7 @@ def al_oem_twin5():
     for k in range(5):
         a = 2 * math.pi * k / 5 + math.pi / 2
         for d in (-0.075, 0.075):
-            m.extend(spoke(a + d, 0.06, 0.213, 0.026, 0.02, 0.03, 0.07, 0.098, curve=-d * 0.08))
+            m.extend(rooted(spoke(a + d, 0.06, 0.213, 0.026, 0.02, 0.03, 0.07, 0.098, curve=-d * 0.08), a + d, 0.213, 0.02, 0.098))
     return m.extend(hub(0.07))
 
 
@@ -144,7 +152,7 @@ def al_classic5():
     m = barrel()
     for k in range(5):
         a = 2 * math.pi * k / 5 + math.pi / 2
-        m.extend(spoke(a, 0.06, 0.213, 0.075, 0.048, 0.034, 0.055, 0.098))
+        m.extend(rooted(spoke(a, 0.06, 0.213, 0.075, 0.048, 0.034, 0.055, 0.098), a, 0.213, 0.048, 0.098))
     return m.extend(hub(0.058))
 
 
@@ -152,7 +160,7 @@ def al_ten():
     m = barrel()
     for k in range(10):
         a = 2 * math.pi * k / 10 + math.pi / 2
-        m.extend(spoke(a, 0.065, 0.213, 0.03, 0.022, 0.028, 0.07, 0.097))
+        m.extend(rooted(spoke(a, 0.065, 0.213, 0.03, 0.022, 0.028, 0.07, 0.097), a, 0.213, 0.022, 0.097))
     return m.extend(hub(0.07))
 
 
@@ -185,7 +193,7 @@ def al_y6():
         a = 2 * math.pi * k / 6 + math.pi / 2
         m.extend(spoke(a, 0.065, 0.135, 0.04, 0.03, 0.03, 0.062, 0.08))
         for d in (-0.13, 0.13):
-            m.extend(spoke(a + d * 0.55, 0.13, 0.213, 0.026, 0.022, 0.028, 0.08, 0.098, curve=0.0))
+            m.extend(rooted(spoke(a + d * 0.55, 0.13, 0.213, 0.026, 0.022, 0.028, 0.08, 0.098, curve=0.0), a + d * 0.55, 0.213, 0.022, 0.098))
     return m.extend(hub(0.062))
 
 
@@ -211,7 +219,7 @@ def al_fifteen():
     m = barrel()
     for k in range(15):
         a = 2 * math.pi * k / 15 + math.pi / 2
-        m.extend(spoke(a, 0.068, 0.213, 0.016, 0.014, 0.024, 0.072, 0.099, bevel=0.003))
+        m.extend(rooted(spoke(a, 0.068, 0.213, 0.016, 0.014, 0.024, 0.072, 0.099, bevel=0.003), a, 0.213, 0.014, 0.099))
     return m.extend(hub(0.072))
 
 
@@ -219,7 +227,7 @@ def al_split7():
     m = barrel()
     for k in range(7):
         a = 2 * math.pi * k / 7 + math.pi / 2
-        m.extend(spoke(a, 0.06, 0.213, 0.05, 0.03, 0.03, 0.064, 0.098, curve=0.045))
+        m.extend(rooted(spoke(a, 0.06, 0.213, 0.05, 0.03, 0.03, 0.064, 0.098, curve=0.045), a, 0.213, 0.03, 0.098))
         m.extend(spoke(a + 0.02, 0.09, 0.2, 0.006, 0.004, 0.012, 0.079, 0.1, curve=0.045, mat='mesh_dark'))
     return m.extend(hub(0.064))
 

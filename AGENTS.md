@@ -339,6 +339,21 @@ not ship a GLB from a run with failures.
   goes straight into the garage with no long frames while the logo plays.
 - Under software rendering the full preload takes about 60 to 90 s (tests wait up to 300 s for ready).
 
+## Body kit glass (v4.18)
+- `web/js/kitlock.js`: `glassChip()` dresses the Body kit chip in frosted glass. Taps 1 to 4 crack it
+  (seeded cracks from the first tap point; each segment shows from tap n) and never change the
+  tab; tap 5 shatters it into clip-path shards that fly off with gravity, then `kitSplash()`
+  explains kits. Unlock is in localStorage `charcars.kitsUnlocked`. A fitted kit unlocks it, and test
+  browsers (`navigator.webdriver`) skip it unless the URL has `?kitlock`. The sounds are
+  `sfx.glassCrack(n)`, `glassShatter()` and `kitUnlock()`.
+- Splitter endplates (`cc_var_front.make_splitter`, `endplate_end`): a yz-plane plate at the plate's
+  outer end (`xe`), its top sampled 31 times and kept in front of every front bumper (`fy`, 2 mm
+  steps, the lower of each neighbouring pair), and never above the plate top under a bumper. fs09
+  hangs its dive planes on the endplate's outer face, ahead of every bumper's corner.
+- Alloys: `rooted()` carries a rim-reaching spoke out under the lip (r 0.2315), so no gap shows.
+- Home: `homeFit()` and `homeKeepOut()` keep the camera at z <= 4.7 (4.95 when orbiting); the
+  garage's front wall is at z = 5.4.
+
 ## Sound clean-up (v4.16)
 - audio.js installs a janitor on AudioNode connect/disconnect and on every source's start(): when a
   source ends it is disconnected, then each node downstream with no inputs left, stopping at nodes
