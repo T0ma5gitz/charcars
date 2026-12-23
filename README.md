@@ -1,7 +1,16 @@
-# CharCars v4.16
+# CharCars v4.17
 
 Charlie's true-3D car-customisation garage: three bespoke cars, 120 swappable parts each, paint,
 decals, sounds, four scenes and a photo mode. It's a Wardstar Games app.
+
+## New in v4.17: a cleaner top bar, and the garage slides up
+- The build pill and the sound button are gone. The logo is bigger in the top-left corner. On the
+  right: the orange Photo Mode camera, then a new garage button in the top-right corner.
+- Sound is always on; the phone's silent switch and volume control it.
+- The Garage now slides up from the bottom, full screen, and slides back down when closed. The close
+  button is bigger, the filters never sit under the cards, and the sort button no longer gets cut
+  off.
+- The welcome tour points at the new buttons: Photo Mode first, then the garage.
 
 ## New in v4.16: garage portraits, and a smooth app however long it runs
 - Each build's card now shows a proper studio portrait: the car exactly as built, always in the
@@ -89,7 +98,7 @@ decals, sounds, four scenes and a photo mode. It's a Wardstar Games app.
 ## New in v4.7: welcome tour
 - The first time Charlie opens the app, a welcome card with the profile picture says hello while the car
   turns slowly behind it. "Show me around" plays four quick spotlights on the real controls: spin
-  the car (dragging it moves the tour on by itself), the tabs, the Garage pill and Photo Mode.
+  the car (dragging it moves the tour on by itself), the tabs, Photo Mode and the Garage.
 - It plays once, can be skipped at any point, and **Replay the welcome tour** at the bottom of the
   Garage shows it again.
 

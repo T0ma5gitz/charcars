@@ -1,14 +1,14 @@
 // First-run welcome and a short tour. A welcome card greets Charlie over the live garage (the car
 // turns slowly behind it), then four quick spotlights on the real controls: spin the car, the
-// tabs, the garage pill and Photo Mode. It plays once (localStorage), can be skipped at any point,
+// tabs, Photo Mode and the garage (top right). It plays once (localStorage), can be skipped at any point,
 // and can be replayed from the Garage. Automated test browsers skip it unless the URL has ?tour.
 const KEY = 'charcars.toured';
 
 const STEPS = [
   { id: 'car', title: 'Spin it', text: 'Drag to spin the car and pinch to zoom. Tap a door, the bonnet or the boot to open it.', live: true },
   { id: 'tabs', sel: '#tabs', title: 'Mod it', text: 'Parts, stance, paint, livery, lights, cabin, sound and scene. Pick a tab, then pick a part.' },
-  { id: 'garage', sel: '#buildName', title: 'Your garage', text: 'Every build you make lives here, and a new one is a tap away.' },
   { id: 'photo', sel: '#btnPhoto', title: 'Show it off', text: 'Photo Mode: pick a lens, add effects, then share a card with your mates.' },
+  { id: 'garage', sel: '#btnGarage', title: 'Your garage', text: 'Every build you make gets a card in here. Tap + at the end to start a new one on any of the three cars.' },
 ];
 
 export function tourDue() {

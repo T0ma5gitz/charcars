@@ -52,7 +52,7 @@ export default async function (p, out) {
   g = await geo();
   ok(g.step === 'tabs', 'turning the car moves the tour on', g.step);
 
-  const want = { tabs: '#tabs', garage: '#buildName', photo: '#btnPhoto' };
+  const want = { tabs: '#tabs', garage: '#btnGarage', photo: '#btnPhoto' };
   for (const id of ['tabs', 'garage', 'photo']) {
     g = await geo();
     await p.screenshot({ path: `${out}/t-${id}.png` });
@@ -70,7 +70,7 @@ export default async function (p, out) {
   ok(again === true, '?tour still forces it (for testing)');
 
   // replay from the garage, then skip from the welcome card
-  await p.tap('#buildName'); await p.waitForTimeout(500);
+  await p.tap('#btnGarage'); await p.waitForTimeout(500);
   await p.tap('#libTour'); await p.waitForSelector('#tour.in', { timeout: 5000 }).catch(() => {});
   ok(!!(await p.$('#tour.in')) && (await p.evaluate(() => document.getElementById('library').hidden)), 'Replay in the Garage shows it again');
   await p.waitForTimeout(1200);
