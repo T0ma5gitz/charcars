@@ -1,7 +1,16 @@
-# CharCars v4.12.2
+# CharCars v4.13
 
 Charlie's true-3D car-customisation garage: three bespoke cars, 120 swappable parts each, paint,
 decals, sounds, four scenes and a photo mode. It's a Wardstar Games app.
+
+## New in v4.13: bikes, barbecue, room to zoom out
+- Home: the family's four bikes lie on the turning head beside the drive, out of the cars' way: the
+  big dark grey hardtail with lime touches and a cable lock coiled round its top tube, the neon-lime
+  kids' bike, and two dark grey bikes, one up on the verge. Knobbly tyres, spokes, discs, chains and
+  turned bars, all modelled.
+- The back patio has the barbecue corner: the offset smoker, the dome pizza oven on its trolley with
+  slatted shelves, a chiminea, a half-barrel planter and a patio gas bottle.
+- Outdoor scenes let the camera pull much further back (about three times as far as before).
 
 ## New in v4.12: Home
 - A fourth scene: the family home. The car stands on the gravel drive in front of the double garage,

@@ -287,8 +287,14 @@ function layout() {
     visW = w; fullH = h + 2 * off;
   }
   camera.updateProjectionMatrix();
-  controls.maxDistance = (photo ? 16 : 9) * fitScale();
+  zoomLimit();
   requestRender();
+}
+// how far out the camera may pull: further outdoors, where there is a view to take in
+function zoomLimit() {
+  let out = false; try { out = OUTDOOR.has(build.scene); } catch { /* not set up yet */ }
+  const photo = document.body.classList.contains('photo');
+  controls.maxDistance = (out ? (photo ? 42 : 30) : (photo ? 16 : 9)) * fitScale();
 }
 // Presets are composed for a landscape-ish frame; push the camera back on narrow screens
 function fitScale() {
@@ -956,7 +962,7 @@ function panelScene(P) {
   P.append(secLabel('BACKDROP'));
   const g = h('div', { class: 'grid2 prime', 'data-key': 'scenes' });
   for (const s of SCENES.filter((x) => x.ready)) {
-    g.append(h('button', { class: 'scene-card' + (build.scene === s.id ? ' on' : ''), onclick: () => { build.scene = s.id; backdrops.set(s.id, SCENE_FADE); sfx.setScene(s.id); sfx.whoosh(); frame(overviewKey(), undefined, false, SCENE_FADE); commit(false); renderPanel(); requestRender(); } }, h('b', {}, s.name)));
+    g.append(h('button', { class: 'scene-card' + (build.scene === s.id ? ' on' : ''), onclick: () => { build.scene = s.id; backdrops.set(s.id, SCENE_FADE); zoomLimit(); sfx.setScene(s.id); sfx.whoosh(); frame(overviewKey(), undefined, false, SCENE_FADE); commit(false); renderPanel(); requestRender(); } }, h('b', {}, s.name)));
   }
   P.append(g);
 }
@@ -1120,7 +1126,7 @@ function renderPhotoPanel() {
   } else if (t === 'light') {
     const lightUI = (sceneId, colour) => (L) => {
       L.append(phChips(SCENES.filter((x) => x.ready).map((x) => ({ id: x.id, name: x.name })), sceneId, (v) => {
-        build.scene = v; photoSceneFade(); backdrops.set(v); sfx.setScene(v); sfx.whoosh(); frame(overviewKey(), undefined, false, SCENE_FADE); commit(false);
+        build.scene = v; photoSceneFade(); backdrops.set(v); zoomLimit(); sfx.setScene(v); sfx.whoosh(); frame(overviewKey(), undefined, false, SCENE_FADE); commit(false);
       }));
       const isOn = (key) => key === 'tail' ? (build.fx.tail ?? build.fx.lights) : key === 'sig' ? build.fx.sig !== false : key === 'glow' ? build.glow.on : build.fx.lights;
       const lamp = (key, label) => h('button', { class: 'ph-toggle' + (isOn(key) ? ' on' : ''), 'data-lamp': key, onclick: () => {
@@ -1689,6 +1695,7 @@ async function switchCar(id) {
   if (!panelsFor(car).some((p) => p[0] === paintPanel)) paintPanel = 'body';
   build = garage.openCar(id);
   build.scene = backdrops.id;   // the next car arrives where we are
+  zoomLimit();
   selDecal = null;
   const DI = 12;   // (clear of the workshop's tool chests)
   car.root.position.z = DI; car.setBodyAttitude(0, 0, 0);
