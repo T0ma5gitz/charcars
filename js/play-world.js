@@ -426,7 +426,7 @@ export class PlayWorld {
     else if (ride.ground >= 2 && S.t > 0.5) { const d = Math.hypot(P.x - K.target[0], P.z - K.target[1]); S.st = 0; if (S.t < 9) this.on('target', d); } else if (S.t > 9) S.st = 0;
   }
   reset(p) { const [a, q] = p.home; p.body.setEnabled(true); p.body.setTranslation(a, true); p.body.setRotation(q, true); p.body.setLinvel({ x: 0, y: 0, z: 0 }, true); p.body.setAngvel({ x: 0, y: 0, z: 0 }, true); p.moved = false; p.gone = false; p.fuse = false; p.body.sleep(); this.dirtyKind(p); }
-  tidy() { this.props.forEach((p) => this.reset(p)); this.panes.forEach((g) => { if (!g.up) { g.up = true; this.on('pane', g); } }); }
+  tidy() { this.pinN = 0; this.pinT = this.t; this.props.forEach((p) => this.reset(p)); this.panes.forEach((g) => { if (!g.up) { g.up = true; this.on('pane', g); } }); }
   dirtyKind(p) { (this.dirty || (this.dirty = new Set())).add(p); }
   free() { this.w.free(); this.ev.free(); }
 

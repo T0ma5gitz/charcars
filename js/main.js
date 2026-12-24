@@ -498,7 +498,7 @@ function meter(level) {
 // Rebuilding the panel must never move what the player is looking at: remember the vertical
 // scroll and every horizontal row's position per tab, and put them back after the rebuild.
 const scrollMem = {};
-const ROWS = '.hscroll,.swatches,.grid2';
+const ROWS = '.hscroll,.swatches,.grid2', selMem = {};
 function rowKey(r, i) { return r.dataset.key || `#${i}`; }
 function renderPanel() {
   const P = $('#panel');
@@ -515,14 +515,17 @@ function renderPanel() {
   P.querySelectorAll(ROWS).forEach((r, i) => {
     const k = rowKey(r, i);
     if (m && k in m.rows) r.scrollLeft = m.rows[k];
-    else if (r.dataset.reveal != null) {
-      // first time this row is shown: start it at the selected item if that would be off-screen
+    const pick = [...r.children].findIndex((c) => c.classList.contains('on'));
+    if (r.dataset.reveal != null && (pick !== selMem[k] || !m || !(k in m.rows))) {
+      // never leave the selected item off-screen (a part picked by tapping the car, say)
       const on = r.querySelector('.on');
       if (on) {
         const x = on.getBoundingClientRect().left - r.getBoundingClientRect().left + r.scrollLeft;
-        if (x + on.offsetWidth > r.clientWidth) r.scrollLeft = Math.max(0, x - 14);
+        const L = r.scrollLeft, half = on.offsetWidth / 2;
+        if (x + half < L || x + half > L + r.clientWidth) r.scrollLeft = Math.max(0, x - (r.clientWidth - on.offsetWidth) / 2);
       }
     }
+    selMem[k] = pick;
   });
   P.scrollTop = m ? m.top : 0;
 }
@@ -945,7 +948,7 @@ function panelSound(P) {
     h('input', { type: 'range', min: 0, max: 1, step: 0.01, value: audio.mix[k], 'aria-label': `${label} volume`, oninput: (e) => audio.setMix(k, +e.target.value) }));
   P.append(mixRow('Music', sfx.musicOn, (v) => sfx.setMusic(v), 'music'));
   P.append(mixRow('Ambience', sfx.ambOn, (v) => sfx.setAmbience(v), 'amb'));
-  P.append(h('div', { class: 'row' }, h('label', {}, 'Effects'), h('input', { type: 'range', min: 0, max: 1, step: 0.01, value: audio.mix.sfx, 'aria-label': 'Workshop effects volume', oninput: (e) => audio.setMix('sfx', +e.target.value) })));
+  P.append(h('div', { class: 'row' }, h('label', { class: 'mix-tog' }, 'Effects'), h('input', { type: 'range', min: 0, max: 1, step: 0.01, value: audio.mix.sfx, 'aria-label': 'Workshop effects volume', oninput: (e) => audio.setMix('sfx', +e.target.value) })));
 }
 // update the engine button in place (a full rebuild would drop the rev button mid-press)
 // The Sound deck's faders. Readouts are kept to a few characters, like a mixer's LEDs.
@@ -1022,7 +1025,7 @@ function panelScene(P) {
   P.append(secLabel('BACKDROP'));
   const g = h('div', { class: 'grid2 prime', 'data-key': 'scenes' });
   for (const s of SCENES.filter((x) => x.ready)) {
-    g.append(h('button', { class: 'scene-card' + (build.scene === s.id ? ' on' : ''), onclick: () => { build.scene = s.id; backdrops.set(s.id, SCENE_FADE); zoomLimit(); sfx.setScene(s.id, SCENE_FADE); sfx.whoosh(); frame(overviewKey(), undefined, false, SCENE_FADE); commit(false); renderPanel(); requestRender(); } }, h('b', {}, s.name)));
+    g.append(h('button', { class: 'scene-card' + (build.scene === s.id ? ' on' : ''), style: `--pic:url(${new URL(`../assets/scenery/${s.id}.webp`, import.meta.url).href})`, onclick: () => { build.scene = s.id; backdrops.set(s.id, SCENE_FADE); zoomLimit(); sfx.setScene(s.id, SCENE_FADE); sfx.whoosh(); frame(overviewKey(), undefined, false, SCENE_FADE); commit(false); renderPanel(); requestRender(); } }, h('b', {}, s.name)));
   }
   P.append(g);
 }
@@ -1096,26 +1099,35 @@ const fNumber = () => (ph.dof < 0.01 ? null : (16 / (1 + ph.dof * 12)));
 const fmtF = () => { const f = fNumber(); return f ? `f/${f < 2 ? f.toFixed(1) : f < 10 ? f.toFixed(1).replace('.0', '') : Math.round(f)}` : 'Deep focus'; };
 const lensFov = (mm) => THREE.MathUtils.radToDeg(2 * Math.atan(24 / (2 * mm)));
 
+// the photo lens is longer than the garage's: step back (or in) so the car stays the size it was
+const zoomNow = () => fullH / Math.tan(camera.fov * Math.PI / 360);
+function keepSize(was) {
+  const k = zoomNow() / was;
+  if (Math.abs(k - 1) > 0.01) { camera.position.sub(controls.target).multiplyScalar(k).add(controls.target); controls.update(); }
+}
 function enterPhoto() {
+  const was = zoomNow();
   document.body.classList.add('photo');
   photoUI.hidden = false; photoUI.classList.remove('min');
   ph.tool = null;
   controls.minDistance = 0.8; controls.maxPolarAngle = Math.PI * 0.66;
   renderer.setPixelRatio(Math.min(DPR, 1.5));   // effects are heavy: preview a little lighter
   resize();
-  camera.fov = lensFov(ph.lens); camera.updateProjectionMatrix();
+  tween = null;      // a camera move still running would undo the framing below
+  camera.fov = lensFov(ph.lens); camera.updateProjectionMatrix(); keepSize(was);
   particles.set(ph.particles, ph.pAmount, ph.pSize);
   renderPhotoPanel(); updatePhotoStatus();
   requestRender();
 }
 function exitPhoto() {
+  const was = zoomNow();
   car.setPop(null);
   document.body.classList.remove('photo');
   soloEnd(); photoUI.hidden = true;
   particles.group.visible = false;
   controls.minDistance = 1.2; controls.maxPolarAngle = Math.PI * 0.64;
   renderer.setPixelRatio(DPR);
-  resize();
+  resize(); keepSize(was);
   photoFX.dispose(); backdrops.trim();     // its buffers are big: made again next time
 }
 $('#btnPhoto').addEventListener('click', () => { closeMenu(); if (!switching && !inShowroom()) enterPhoto(); });
@@ -1418,7 +1430,7 @@ addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#photoResult'
 // Each build's card shows a studio shot: the car as built, always in the workshop, from the same
 // three-quarter front angle, framed to the car. The workshop is swapped in behind the car for one
 // draw into the canvas, copied off, and the view drawn again, all before the screen shows a frame.
-const THUMB_V = 8, TW = 640, TH = 320;
+const THUMB_V = 9, TW = 640, TH = 320;
 const thumbCam = new THREE.PerspectiveCamera(28, 2, 0.1, 200);
 const _tb = new THREE.Box3(), _tbo = new THREE.Box3(), _tv = new THREE.Vector3(), _tdir = new THREE.Vector3(0.95, 0.24, -1.12).normalize();
 let thumbDirty = true;

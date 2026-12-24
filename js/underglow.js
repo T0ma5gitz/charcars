@@ -57,7 +57,7 @@ export class Underglow {
     const sl = bar(hl * 2 - 0.85, 'z'); sl.position.set(-hw, y, zc + 0.025);
     const sr = bar(hl * 2 - 0.85, 'z'); sr.position.set(hw, y, zc + 0.025);
     this.strips = { front: [f], sides: [sl, sr], rear: [r] };
-    this.group = new THREE.Group(); this.group.name = 'Underglow';
+    this.group = new THREE.Group(); this.group.name = 'UnderglowStrips';
     this.group.add(f, r, sl, sr);
     car.body.add(this.group);
     // the pool of light on the floor

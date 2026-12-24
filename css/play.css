@@ -48,7 +48,7 @@
 /* driving */
 .dv{position:absolute;inset:0;touch-action:none;overflow:hidden}.dv-touch{position:absolute;inset:0}
 .dv-tl{position:absolute;left:calc(var(--sal) + 14px);top:calc(var(--sat) + 10px);display:grid;gap:8px;justify-items:start}
-.dv-speed{font-weight:800;font-size:12px;letter-spacing:.08em;text-shadow:0 1px 5px rgba(0,0,0,.6);line-height:1}.dv-speed b,.dv-score{-webkit-text-stroke:5px #121316;paint-order:stroke fill}.dv-speed b{display:block;font:800 40px/1 Unbounded;letter-spacing:-.05em;font-variant-numeric:tabular-nums}
+.dv-speed{font-weight:800;font-size:12px;letter-spacing:.08em;line-height:1;-webkit-text-stroke:3px #121316;paint-order:stroke fill}.dv-speed b,.dv-score{-webkit-text-stroke:5px #121316;paint-order:stroke fill}.dv-speed b{display:block;font:800 40px/1 Unbounded;letter-spacing:-.05em;font-variant-numeric:tabular-nums}
 .dv-tr{position:absolute;right:calc(var(--sar) + 12px);top:calc(var(--sat) + 10px);display:grid;gap:8px;justify-items:end}
 .dv-map{width:92px;height:92px;border-radius:50%;border:3px solid rgba(18,19,22,.75);overflow:hidden;background:#2a96b0}.dv-map canvas{width:100%;height:100%;display:block}
 .dv-stars{display:flex;align-items:center;gap:4px;color:#ffd23a;font-weight:800;font-size:14px;background:rgba(18,19,22,.72);border-radius:99px;padding:3px 10px 3px 6px}#play .dv-stars svg{width:17px;height:17px;stroke:none}.dv-stars b{color:var(--tx)}

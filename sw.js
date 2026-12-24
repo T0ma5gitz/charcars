@@ -4,7 +4,7 @@
 // page fills it (keepCar in main.js), and each car's address carries its content hash, so a car is fetched
 // again only when it has changed.
 // Install fetches with cache:'reload' so a new version never copies stale files from the HTTP cache.
-const CACHE = 'charcars-v5.0.0';
+const CACHE = 'charcars-v5.1.0';
 const CARS = 'charcars-cars';
 const CORE = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
@@ -17,6 +17,7 @@ const CORE = [
   'fonts/unbounded-latin-800-normal.woff2', 'fonts/unbounded-latin-600-normal.woff2',
   'fonts/manrope-latin-500-normal.woff2', 'fonts/manrope-latin-700-normal.woff2', 'fonts/manrope-latin-800-normal.woff2',
   'fonts/yuji-boku-0.woff2', 'fonts/yuji-boku-2.woff2', 'fonts/mochiy-pop-one-0.woff2', 'fonts/mochiy-pop-one-1.woff2', 'fonts/mochiy-pop-one-2.woff2', 'fonts/racing-sans-one-0.woff2', 'fonts/yellowtail-latin-400-normal.woff2', 'fonts/monoton-latin-400-normal.woff2', 'fonts/black-ops-one-latin-400-normal.woff2',
+  'assets/scenery/workshop.webp', 'assets/scenery/fuji.webp', 'assets/scenery/whilton.webp', 'assets/scenery/home.webp',
   'icons/apple-touch-icon.png', 'icons/icon-192.png', 'icons/icon-512.png',
   'assets/profile.webp', 'assets/profile-sm.webp',
 ];

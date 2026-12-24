@@ -7,7 +7,7 @@ import { Surface } from './surface.js';
 import { pic, loadPic } from './pics.js';
 
 export const SHAPES = [
-  ['text', 'Text'], ['stripes', 'Twin stripes'], ['flames', 'Flames'], ['roundel', 'Number roundel'], ['star', 'Star'],
+  ['text', 'Text'], ['stripes', 'Twin stripes'], ['flames', 'Flames'], ['roundel', 'Roundel'], ['star', 'Star'],
   ['bolt', 'Lightning'], ['chequer', 'Chequers'], ['swoosh', 'Swoosh'], ['heart', 'Heart'], ['sun', 'Rising sun'],
 ];
 export const CUTS = [['full', 'Full'], ['soft', 'Rounded'], ['round', 'Circle']];   // how a picture is trimmed

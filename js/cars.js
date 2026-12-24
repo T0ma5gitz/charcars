@@ -4,7 +4,7 @@
 export const CARS = [
   {
     id: 'hatch', name: 'Rocket', kind: 'Hot hatch', blurb: 'Three-door pocket rocket',
-    url: 'assets/cars/hatch.glb?v=0c342274b6',
+    url: 'assets/cars/hatch.glb?v=4826f60c2a',
     open: { door_l: -62, door_r: 62, bonnet: 52, boot: -75 },
     // landmarks for camera framing: nose, front axle, rear axle, tail (z) and roof height
     geo: { nose: -2.045, fAxle: -1.29, rAxle: 1.26, tail: 1.935, roof: 1.434 },
@@ -13,7 +13,7 @@ export const CARS = [
   },
   {
     id: 'saloon', name: 'Ronin', kind: 'Sports saloon', blurb: 'Nineties four-door street samurai',
-    url: 'assets/cars/saloon.glb?v=45a5faf47d',
+    url: 'assets/cars/saloon.glb?v=54c819d158',
     open: { door_l: -62, door_r: 62, rdoor_l: -64, rdoor_r: 64, bonnet: 50, boot: -58 },
     geo: { nose: -2.43, fAxle: -1.42, rAxle: 1.30, tail: 2.345, roof: 1.402 },
     stock: { color: '#ECEAE4', finish: 'gloss', plate: 'R0 NIN', engine: 'i6' },
@@ -25,7 +25,7 @@ export const CARS = [
   },
   {
     id: 'coupe', name: 'Kitsune', kind: 'Roadster coupe', blurb: 'Two-seat hardtop, all smiles',
-    url: 'assets/cars/coupe.glb?v=0a215b9cb1',
+    url: 'assets/cars/coupe.glb?v=b00dba4aa7',
     open: { door_l: -60, door_r: 60, bonnet: 52, boot: -62 },
     geo: { nose: -2.02, fAxle: -1.20, rAxle: 1.10, tail: 1.98, roof: 1.236 },
     stock: { color: '#C8102E', finish: 'gloss', plate: 'K1T 5UN', engine: 'roadster' },
@@ -37,7 +37,7 @@ export const CARS = [
   },
   {
     id: 'muscle', name: 'Outlaw', kind: 'Muscle fastback', blurb: 'Big V8, bigger attitude',
-    url: 'assets/cars/muscle.glb?v=05ae851691',
+    url: 'assets/cars/muscle.glb?v=6af61950e5',
     open: { door_l: -60, door_r: 60, bonnet: 50, boot: -56 },
     geo: { nose: -2.40, fAxle: -1.44, rAxle: 1.34, tail: 2.44, roof: 1.30 },
     stock: { color: '#1E4D2B', finish: 'metallic', plate: '0UT L4W', engine: 'v8' },
@@ -48,7 +48,7 @@ export const CARS = [
   },
   {
     id: 'razor', name: 'Razor', kind: 'Mid-engined wedge', blurb: 'Eighties poster car, V12 out back',
-    url: 'assets/cars/razor.glb?v=3d06decdca',
+    url: 'assets/cars/razor.glb?v=b1661c89c0',
     doorAxis: 'x',              // scissor doors: they turn up about their front corners
     open: { door_l: -62, door_r: -62, bonnet: 48, boot: -46 },
     geo: { nose: -2.20, fAxle: -1.32, rAxle: 1.20, tail: 2.06, roof: 1.08 },
@@ -61,7 +61,7 @@ export const CARS = [
   },
   {
     id: 'badger', name: 'Badger', kind: 'Off-roader', blurb: 'Boxy two-door that goes up, not down',
-    url: 'assets/cars/badger.glb?v=fde9939e2a',
+    url: 'assets/cars/badger.glb?v=dba18c82ea',
     bootAxis: 'y',              // the tailgate swings sideways, spare wheel and all
     lift: 0.16,                 // Stance raises the body by up to this (metres) instead of dropping it
     open: { door_l: -62, door_r: 62, bonnet: 52, boot: -84 },
