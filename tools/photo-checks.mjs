@@ -5,14 +5,32 @@ export default async function (p, out) {
   const shot = (n) => p.screenshot({ path: `${out}/p-${n}.png` });
   const set = (o) => p.evaluate((o2) => { const P = window.__charcars.photo; Object.assign(P.ph, o2); P.renderPhotoPanel(); P.requestRender(); }, o);
   const tool = async (t) => { await p.tap(`#phTools button[data-tool="${t}"]`); await p.waitForTimeout(250); };
+  await p.waitForTimeout(5000);      // the opening camera move ends first
+  const camWas = await p.evaluate(() => window.__charcars.camera.position.toArray());
   await p.evaluate(() => document.querySelector('#btnPhoto').click()); await p.waitForTimeout(900);
   ok(await p.evaluate(() => document.body.classList.contains('photo') && !document.getElementById('photoUI').hidden), 'photo mode opens');
   await shot('01-open');
+  ok(await p.evaluate((q) => Math.hypot(...window.__charcars.camera.position.toArray().map((v, i) => v - q[i])) < 0.05, camWas), 'the camera stays where it was');
   for (const t of ['lens', 'focus', 'motion', 'filter', 'fx', 'light']) {
     await tool(t);
     const n = await p.evaluate(() => document.querySelectorAll('#phPanel .ph-row, #phPanel .ph-chips, #phPanel .ph-swatches').length);
     ok(n > 0, `${t} tool has controls (${n})`);
   }
+  // fisheye: the slider bends the picture, a tap still finds what is under the finger, and Off is untouched
+  await tool('lens');
+  ok(await p.evaluate(() => { const i = document.querySelector('#phPanel input[aria-label="Fisheye"]'); if (!i) return false; i.value = 1; i.dispatchEvent(new Event('input', { bubbles: true })); return window.__charcars.photo.ph.fish === 1; }), 'the Lens tool has a Fisheye slider');
+  await tool('lens'); await p.waitForTimeout(500); await shot('01b-fisheye');
+  const hub = await p.evaluate(async () => {
+    const { fishScale } = await import(new URL('js/photofx.js', location.href).href), C = window.__charcars, cam = C.camera, V = new C.THREE.Vector3();
+    const before = [...cam.position.toArray(), cam.fov];
+    let best = null;
+    C.photo.fishEye(() => { for (const w of Object.values(C.car.wheelMounts)) { w.mount.getWorldPosition(V); const at = V.toArray(), d = V.distanceTo(cam.position); if (best && best.d < d) continue; V.project(cam); const k = fishScale(V.x, V.y, cam.aspect, 1, true); best = { d, at, x: (V.x * k + 1) / 2 * innerWidth, y: (1 - V.y * k) / 2 * innerHeight }; } });
+    return { ...best, still: [...cam.position.toArray(), cam.fov].every((v, i) => v === before[i]) };
+  });
+  await p.touchscreen.tap(hub.x, hub.y); await p.waitForTimeout(400);
+  const off = await p.evaluate((at) => window.__charcars.photo.focusPoint.distanceTo(new window.__charcars.THREE.Vector3(...at)), hub.at);
+  ok(off < 0.3 && hub.still, `fisheye: a tap on a wheel focuses on that wheel (${off.toFixed(2)} m from its hub), the camera itself stays put`);
+  await set({ fish: 0, focusMode: 'car' });
   // effects
   await set({ dof: 0.8, bokeh: 1, shape: 1 }); await tool('focus'); await p.waitForTimeout(400); await shot('02-dof');
   await set({ dof: 0.35, motion: 0.8 }); await tool('motion'); await p.waitForTimeout(400); await shot('03-motion');

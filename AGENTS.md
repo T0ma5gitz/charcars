@@ -602,7 +602,16 @@ tests. `VW=420 VH=912 node apptest.mjs ../test-shots car-checks.mjs` runs the mu
 - Panels lying just behind the paint (`under`, `arch_liner`, `interior_main`) use `BEHIND`, a small depth offset in
   `materials.js`. Without it single dark pixels flicker through the bodywork.
 - Scene cards show `web/assets/scenery/<id>.webp`, shot from the app's own scenes. A new scene needs one, listed in `sw.js`.
-- Photo Mode's lens is longer than the garage's: `zoomNow()` / `keepSize()` move the camera so the car stays the same size.
+- Photo Mode opens without moving the camera (stepping back put it in a tree at Home): `enterPhoto` picks the lens that
+  keeps the car's size, and `exitPhoto` restores the camera. Check the opening shot in every scene, not just the workshop.
 - Three.js compiles a separate shader per material side. In a scene's `envScene` use plain front-sided materials for things
   that only show at night, or the first dusk compiles one (`preload-checks.mjs` counts them).
 - Browser checks take minutes under software rendering. `launch-checks.mjs` loads the app three times: allow ten minutes.
+
+## Fisheye (v5.2)
+- Two parts. `fishEye(fn)` in `main.js` moves the camera in and widens it while `fn` runs, so the middle of the car keeps
+  its size and its near end swells; it stops short of the bodywork and puts the camera back afterwards. `renderPhoto` then
+  draws through a still wider lens (`fishM`), and the last pass in `photofx.js` bends that picture back.
+- Anything that turns a screen point into a ray, or a 3D point into a screen point, in Photo Mode must run inside
+  `fishEye()` and use `fishScale()` (see the tap to focus and `carFocus`).
+- With the fisheye on, the buffers are 1.25 times bigger with half the antialiasing samples (`fishSS`): about the same memory.

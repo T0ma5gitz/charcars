@@ -13,7 +13,7 @@ import { Backdrops, LIGHT_DEFAULT, LIGHT_COLOURS, timeLabel, SCENES } from './sc
 import { loadMeet } from './fuji-meet.js';
 import { Garage, uid, stockBuild } from './garage.js';
 import { runSplash } from './splash.js';
-import { PhotoFX, Particles, PARTICLES, FILTERS } from './photofx.js';
+import { PhotoFX, Particles, PARTICLES, FILTERS, fishM, fishSS, fishScale } from './photofx.js';
 import { initSheet } from './sheet.js';
 import { Underglow } from './underglow.js';
 import { makeCard, prepareCard } from './sharecard.js';
@@ -1084,7 +1084,7 @@ const photoUI = $('#photoUI');
 const photoFX = new PhotoFX(renderer);
 const particles = new Particles();
 const PH_KEY = 'charcars.photo';
-const PH_DEFAULT = { lens: 40, roll: 0, dof: 0.35, bokeh: 0.5, shape: 0, focusMode: 'car', motion: 0, filter: 'natural', filterAmt: 1, warmth: 0, ev: 0,
+const PH_DEFAULT = { lens: 40, fish: 0, roll: 0, dof: 0.35, bokeh: 0.5, shape: 0, focusMode: 'car', motion: 0, filter: 'natural', filterAmt: 1, warmth: 0, ev: 0,
   vignette: 0, grain: 0, glow: 0.25, particles: 'none', pAmount: 0.5, pSize: 1, grid: false };
 const ph = { ...PH_DEFAULT, ...(() => { try { return JSON.parse(localStorage.getItem(PH_KEY)) || {}; } catch { return {}; } })(), tool: 'lens', focus: 5 };
 const savePh = () => { const { tool, focus, ...keep } = ph; try { localStorage.setItem(PH_KEY, JSON.stringify(keep)); } catch { /* ignore */ } };
@@ -1099,12 +1099,10 @@ const fNumber = () => (ph.dof < 0.01 ? null : (16 / (1 + ph.dof * 12)));
 const fmtF = () => { const f = fNumber(); return f ? `f/${f < 2 ? f.toFixed(1) : f < 10 ? f.toFixed(1).replace('.0', '') : Math.round(f)}` : 'Deep focus'; };
 const lensFov = (mm) => THREE.MathUtils.radToDeg(2 * Math.atan(24 / (2 * mm)));
 
-// the photo lens is longer than the garage's: step back (or in) so the car stays the size it was
+// Photo Mode opens on the very same picture: the camera stays put (stepping back could end in a tree) and the
+// lens is the one that shows the car at the size it was. Leaving puts the camera back.
+let photoLens = PH_DEFAULT.lens, photoFrom = null;
 const zoomNow = () => fullH / Math.tan(camera.fov * Math.PI / 360);
-function keepSize(was) {
-  const k = zoomNow() / was;
-  if (Math.abs(k - 1) > 0.01) { camera.position.sub(controls.target).multiplyScalar(k).add(controls.target); controls.update(); }
-}
 function enterPhoto() {
   const was = zoomNow();
   document.body.classList.add('photo');
@@ -1113,21 +1111,24 @@ function enterPhoto() {
   controls.minDistance = 0.8; controls.maxPolarAngle = Math.PI * 0.66;
   renderer.setPixelRatio(Math.min(DPR, 1.5));   // effects are heavy: preview a little lighter
   resize();
-  tween = null;      // a camera move still running would undo the framing below
-  camera.fov = lensFov(ph.lens); camera.updateProjectionMatrix(); keepSize(was);
+  tween = null;
+  photoFrom = { scene: backdrops.id, p: camera.position.clone(), t: controls.target.clone() };
+  ph.lens = photoLens = Math.max(14, Math.min(135, Math.round(12 * was / fullH)));
+  camera.fov = lensFov(ph.lens); camera.updateProjectionMatrix();
   particles.set(ph.particles, ph.pAmount, ph.pSize);
   renderPhotoPanel(); updatePhotoStatus();
   requestRender();
 }
 function exitPhoto() {
-  const was = zoomNow();
   car.setPop(null);
   document.body.classList.remove('photo');
   soloEnd(); photoUI.hidden = true;
   particles.group.visible = false;
   controls.minDistance = 1.2; controls.maxPolarAngle = Math.PI * 0.64;
   renderer.setPixelRatio(DPR);
-  resize(); keepSize(was);
+  resize();
+  if (photoFrom && photoFrom.scene === backdrops.id) { tween = null; camera.position.copy(photoFrom.p); controls.target.copy(photoFrom.t); controls.update(); }
+  else frame(overviewKey(), undefined, true);
   photoFX.dispose(); backdrops.trim();     // its buffers are big: made again next time
 }
 $('#btnPhoto').addEventListener('click', () => { closeMenu(); if (!switching && !inShowroom()) enterPhoto(); });
@@ -1135,7 +1136,7 @@ $('#photoExit').addEventListener('click', exitPhoto);
 $('#photoHide').addEventListener('click', () => { photoUI.classList.toggle('min'); sfx.click(); });
 $('#photoGrid').addEventListener('click', () => { ph.grid = !ph.grid; savePh(); $('#phGrid').hidden = !ph.grid; $('#photoGrid').classList.toggle('on', ph.grid); sfx.click(); });
 $('#photoReset').addEventListener('click', () => {
-  Object.assign(ph, PH_DEFAULT, { tool: ph.tool }); savePh();
+  Object.assign(ph, PH_DEFAULT, { tool: ph.tool, lens: photoLens }); savePh();
   camera.fov = lensFov(ph.lens); camera.updateProjectionMatrix();
   particles.set(ph.particles, ph.pAmount, ph.pSize);
   $('#phGrid').hidden = !ph.grid; $('#photoGrid').classList.remove('on');
@@ -1202,6 +1203,7 @@ function renderPhotoPanel() {
   if (t === 'lens') {
     P.append(phChips([18, 24, 35, 50, 85, 135].map((mm) => ({ id: mm, name: `${mm}` })), ph.lens, (mm) => { ph.lens = mm; camera.fov = lensFov(mm); camera.updateProjectionMatrix(); savePh(); updatePhotoStatus(); }, 'lens-chips'));
     P.append(phSlider('Focal length', 14, 135, 1, ph.lens, (v) => `${v}mm`, (v) => { ph.lens = v; camera.fov = lensFov(v); camera.updateProjectionMatrix(); savePh(); updatePhotoStatus(); }));
+    P.append(phSlider('Fisheye', 0, 1, 0.01, ph.fish, (v) => (v < 0.005 ? 'Off' : `${Math.round(v * 100)}%`), (v) => { ph.fish = v; savePh(); }));
     P.append(phSlider('Tilt', -30, 30, 0.5, ph.roll, (v) => (Math.abs(v) < 0.25 ? 'Level' : `${v > 0 ? '' : '−'}${Math.abs(v).toFixed(v % 1 ? 1 : 0)}°`), (v) => { ph.roll = v; savePh(); }));
   } else if (t === 'focus') {
     P.append(phSlider('Aperture', 0, 1, 0.01, ph.dof, () => fmtF(), (v) => { ph.dof = v; savePh(); updatePhotoStatus(); }));
@@ -1297,8 +1299,10 @@ for (const b of document.querySelectorAll('#phTools button')) b.addEventListener
     const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y), dt = performance.now() - down.t; down = null;
     if (moved > 8 || dt > 400) return;
     const r = canvas.getBoundingClientRect();
-    ray.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), camera);
-    const hits = ray.intersectObjects(scene.children, true).filter((x) => x.object.visible && x.object.name !== 'Sky' && x.distance > camera.near);
+    fishEye(() => ray.setFromCamera(unfish(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1)), camera));
+    // only what the picture shows as solid: not the other designs hanging hidden under the car, nor beams of light
+    const shown = (o) => { for (; o; o = o.parent) if (!o.visible) return false; return true; };
+    const hits = ray.intersectObjects(scene.children, true).filter((x) => x.object.isMesh && x.object.name !== 'Sky' && x.object.material.depthWrite !== false && x.distance > camera.near && shown(x.object));
     if (!hits.length) return;
     focusPoint.copy(hits[0].point); ph.focusMode = 'tap';
     if (ph.dof < 0.05) { ph.dof = 0.45; savePh(); updatePhotoStatus(); }
@@ -1309,6 +1313,25 @@ for (const b of document.querySelectorAll('#phTools button')) b.addEventListener
     requestRender();
   });
 }
+// a tapped point as the plain lens sees it (the fisheye bends the picture)
+function unfish(v) { return inPhoto() && ph.fish ? v.multiplyScalar(fishScale(v.x, v.y, camera.aspect, ph.fish)) : v; }
+// Fisheye: the lens goes in close and wide at once, so the middle of the car stays its size while its near end
+// swells. Only for as long as fn runs: the camera the player turns stays where it is.
+const widen = (fov, k) => THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(fov / 2)) * k));
+const _fishBox = new THREE.Box3(), _fishPos = new THREE.Vector3(), _fishDir = new THREE.Vector3();
+function fishEye(fn) {
+  if (!inPhoto() || !(ph.fish > 0.004)) return fn();
+  const fov = camera.fov, D = camera.position.distanceTo(controls.target), T = Math.tan(THREE.MathUtils.degToRad(fov / 2));
+  const c = car.root ? car.root.position : controls.target;
+  _fishBox.min.set(c.x - 1, c.y, c.z - 2.3); _fishBox.max.set(c.x + 1, c.y + 1.6, c.z + 2.3);
+  const gap = _fishBox.distanceToPoint(camera.position), room = Math.max(0, Math.min(gap * 0.85, gap - 0.45));      // never into the bodywork
+  const k = Math.min(1 + 2 * ph.fish, Math.max(1, 1.1 / T));            // (a lens that is wide already needs less)
+  const step = Math.min(D * (1 - 1 / k), room);
+  _fishPos.copy(camera.position);
+  camera.position.addScaledVector(camera.getWorldDirection(_fishDir), step);
+  camera.fov = widen(fov, D / (D - step)); camera.updateProjectionMatrix(); camera.updateMatrixWorld();
+  try { return fn(); } finally { camera.position.copy(_fishPos); camera.fov = fov; camera.updateProjectionMatrix(); camera.updateMatrixWorld(); }
+}
 // where the lens is focused, in metres from the camera
 function photoFocus() {
   if (ph.focusMode === 'tap') return camera.position.distanceTo(focusPoint);
@@ -1316,11 +1339,18 @@ function photoFocus() {
   return camera.position.distanceTo(c);
 }
 // what the effects need, for this frame
-function photoSettings() { return { ...ph, focus: photoFocus(), lens: ph.lens }; }
+// (a lens this wide keeps nearly everything sharp, so the fisheye eases the blur)
+function photoSettings() { return { ...ph, focus: photoFocus(), dof: ph.dof * (1 - 0.75 * ph.fish) }; }
 function renderPhoto(t) {
   const db = renderer.getDrawingBufferSize(new THREE.Vector2());
-  if (particles.active) particles.update(0, db.y, camera, car.root ? car.root.position : null);
-  photoFX.render(scene, camera, photoSettings(), car, t, particles);
+  fishEye(() => {
+    // drawn through a still wider lens, which the last pass bends back (photofx.js)
+    const fov = camera.fov, M = fishM(ph.fish);
+    if (M > 1) { camera.fov = widen(fov, M); camera.updateProjectionMatrix(); }
+    if (particles.active) particles.update(0, db.y * fishSS(ph.fish), camera, car.root ? car.root.position : null);
+    photoFX.render(scene, camera, photoSettings(), car, t, particles);
+    camera.fov = fov;
+  });
 }
 
 let lastPhoto = null, lastCard = null, cardJob = null, prView = 'card';
@@ -1351,11 +1381,12 @@ function carFocus() {
   if (box.isEmpty()) return null;
   let x0 = 1, x1 = 0, y0 = 1, y1 = 0;
   const v = new THREE.Vector3();
-  for (let i = 0; i < 8; i++) {
+  fishEye(() => { for (let i = 0; i < 8; i++) {
     v.set(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z).project(camera);
+    if (inPhoto() && ph.fish) { const k = fishScale(v.x, v.y, camera.aspect, ph.fish, true); v.x *= k; v.y *= k; }
     const sx = (v.x + 1) / 2, sy = (1 - v.y) / 2;
     x0 = Math.min(x0, sx); x1 = Math.max(x1, sx); y0 = Math.min(y0, sy); y1 = Math.max(y1, sy);
-  }
+  } });
   const c = (a) => Math.max(0, Math.min(1, a));
   return { x0: c(x0), x1: c(x1), y0: c(y0), y1: c(y1) };
 }
@@ -2303,7 +2334,7 @@ function revealApp() {
   document.body.classList.add('arrive');
   document.body.classList.remove('booting');
   splashDone.then(() => {
-    window.__charcars = { get play() { return play; }, get car() { return car; }, garage, get build() { return build; }, frame, get decals() { return decals; }, switchCar, get switching() { return switching; }, CARS, audio, sfx, sheet: sheetCtl, renderer, scene, camera, controls, backdrops, capture, openBuild, applyBuild, PRESETS, THREE, requestRender, tour: startTour, photo: { ph, light, renderPhotoPanel, particles, photoFX, enterPhoto, exitPhoto, requestRender } };
+    window.__charcars = { get play() { return play; }, get car() { return car; }, garage, get build() { return build; }, frame, get decals() { return decals; }, switchCar, get switching() { return switching; }, CARS, audio, sfx, sheet: sheetCtl, renderer, scene, camera, controls, backdrops, capture, openBuild, applyBuild, PRESETS, THREE, requestRender, tour: startTour, photo: { ph, light, fishEye, focusPoint, renderPhotoPanel, particles, photoFX, enterPhoto, exitPhoto, requestRender } };
     setTimeout(() => { document.body.classList.remove('arrive'); document.documentElement.dataset.ready = '1'; prepareCard(); }, 900);
     if (tourDue()) setTimeout(startTour, 1300);
   });

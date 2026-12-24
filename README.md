@@ -1,7 +1,13 @@
-# CharCars v5.1.0
+# CharCars v5.2.0
 
 Charlie's true-3D car-customisation garage: six bespoke cars, 130 swappable parts each, paint,
 decals, sounds, four scenes, a photo mode and a playground to drive them in. It's a Wardstar Games app.
+
+## New in v5.2
+- **Fisheye** in Photo Mode's Lens panel: a slider from Off to 100%. The nearest part of the car swells, the scene
+  bends round it, and nearly everything stays sharp. It works with every other effect and in saved photos.
+- **Fixed:** at Home, Photo Mode could open with the camera inside a tree. It now opens on the view you had.
+- **Fixed:** in the workshop, tapping the car to focus on it often focused on thin air.
 
 ## New in v5.1: the final polish
 Every part on every car, every menu, every scene and the Playground were gone over up close.
