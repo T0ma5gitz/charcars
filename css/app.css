@@ -507,8 +507,8 @@ body.touring #toast{z-index:80}
 /* (the spin is a compositor animation, so it keeps turning while the app works flat out) */
 #loadPage{position:fixed;inset:0;z-index:45;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding-bottom:6vh;transition:opacity .5s ease}
 #loadPage[hidden]{display:none}
-#loadPage .lp-ring,#loadPage .lp-label{opacity:0;transform:scale(.9);transition:opacity .4s ease .15s,transform .6s cubic-bezier(.2,.9,.25,1) .15s}
-#loadPage.on .lp-ring,#loadPage.on .lp-label{opacity:1;transform:none}
+#loadPage .lp-ring,#loadPage .lp-msg,#loadPage .lp-dots{opacity:0;transform:scale(.9);transition:opacity .4s ease .15s,transform .6s cubic-bezier(.2,.9,.25,1) .15s}
+#loadPage.on .lp-ring,#loadPage.on .lp-msg,#loadPage.on .lp-dots{opacity:1;transform:none}
 #loadPage.out{opacity:0;pointer-events:none}
 #loadPage.out .lp-ring{transform:scale(1.15);transition:transform .5s cubic-bezier(.4,0,.2,1)}
 .lp-ring{position:relative;width:76px;height:76px}
@@ -519,8 +519,20 @@ body.touring #toast{z-index:80}
 @keyframes lpSpin{to{transform:rotate(360deg)}}
 .lp-pct{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:Manrope,sans-serif;font-weight:800;font-size:17px;color:var(--tx);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
 .lp-pct::after{content:"%";font-size:11px;color:var(--mut);margin:2px 0 0 1px}
-.lp-label{font-family:Manrope,sans-serif;font-weight:800;font-size:11px;letter-spacing:.28em;text-transform:uppercase;color:var(--mut);padding-left:.28em}
-@media (prefers-reduced-motion: reduce){.lp-spin{animation-duration:1.6s}#loadPage .lp-ring,#loadPage .lp-label{transform:none}}
+.lp-ring{margin-bottom:14px}
+.lp-msg{position:relative;width:min(88vw,420px);height:3.1em;font-family:Unbounded,Manrope,sans-serif;font-weight:700;font-size:clamp(17px,5.2vw,22px);line-height:1.35;letter-spacing:-.015em;text-align:center;color:var(--tx)}
+.lp-line{position:absolute;inset:0;transition:opacity .36s ease,transform .5s cubic-bezier(.5,0,.75,0);will-change:transform,opacity}
+.lp-line.off{opacity:0;transform:translateY(-.7em)}
+.lp-line span{display:inline-block;overflow:hidden;vertical-align:top;padding:0 .14em .12em;margin-bottom:-.12em}
+.lp-line i{display:inline-block;font-style:normal;transform:translateY(115%) rotate(5deg);transform-origin:0 100%;animation:lpWord .62s cubic-bezier(.2,.9,.2,1) forwards;animation-delay:calc(.12s + var(--i) * 55ms)}
+.lp-line.go i{color:var(--acc)}
+@keyframes lpWord{to{transform:none}}
+.lp-dots{display:flex;gap:7px}
+.lp-dots i{width:22px;height:3px;border-radius:2px;background:var(--acc);transform:skewX(-24deg);opacity:.16;animation:lpDash 1.2s linear infinite}
+.lp-dots i:nth-child(2){animation-delay:.16s}.lp-dots i:nth-child(3){animation-delay:.32s}
+@keyframes lpDash{0%,60%,100%{opacity:.16}22%{opacity:1}}
+#loadPage.done .lp-dots i{animation:none;opacity:1}
+@media (prefers-reduced-motion: reduce){.lp-spin{animation-duration:1.6s}#loadPage .lp-ring,#loadPage .lp-msg,#loadPage .lp-dots{transform:none}.lp-line i{animation-duration:.01s;animation-delay:0s}}
 
 /* ---------------------------------------------------------------- garage: a collection of build cards */
 .modal{transition:background-color .32s ease}

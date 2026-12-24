@@ -158,6 +158,7 @@ export function makeMaterials() {
     lens_yellow: phys({ color: 0xffc21a, roughness: 0.04, transparent: true, opacity: 0.5, depthWrite: false, clearcoat: 1, emissive: 0x2a1c00 }),
     interior_main: std({ color: 0x232427, roughness: 0.85, side: THREE.DoubleSide }),
     interior_trim: std({ color: 0x18191b, roughness: 0.6, side: THREE.DoubleSide }),
+    trim_red: phys({ color: 0xd3121a, roughness: 0.3, clearcoat: 1 }),
     interior_accent: std({ color: 0xff842b, roughness: 0.75 }),
     carpet: std({ color: 0x141416, roughness: 1, side: THREE.DoubleSide }),
     tyre: std({ color: 0x161617, roughness: 0.88 }),

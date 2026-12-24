@@ -4,7 +4,7 @@
 export const CARS = [
   {
     id: 'hatch', name: 'Rocket', kind: 'Hot hatch', blurb: 'Three-door pocket rocket',
-    url: 'assets/cars/hatch.glb', thumb: 'assets/cars/hatch.webp',
+    url: 'assets/cars/hatch.glb',
     open: { door_l: -62, door_r: 62, bonnet: 52, boot: -75 },
     // landmarks for camera framing: nose, front axle, rear axle, tail (z) and roof height
     geo: { nose: -2.045, fAxle: -1.29, rAxle: 1.26, tail: 1.935, roof: 1.434 },
@@ -13,7 +13,7 @@ export const CARS = [
   },
   {
     id: 'saloon', name: 'Ronin', kind: 'Sports saloon', blurb: 'Nineties four-door street samurai',
-    url: 'assets/cars/saloon.glb', thumb: 'assets/cars/saloon.webp',
+    url: 'assets/cars/saloon.glb',
     open: { door_l: -62, door_r: 62, rdoor_l: -64, rdoor_r: 64, bonnet: 50, boot: -58 },
     geo: { nose: -2.43, fAxle: -1.42, rAxle: 1.30, tail: 2.345, roof: 1.402 },
     stock: { color: '#ECEAE4', finish: 'gloss', plate: 'R0 NIN', engine: 'i6' },
@@ -25,7 +25,7 @@ export const CARS = [
   },
   {
     id: 'coupe', name: 'Kitsune', kind: 'Roadster coupe', blurb: 'Two-seat hardtop, all smiles',
-    url: 'assets/cars/coupe.glb', thumb: 'assets/cars/coupe.webp',
+    url: 'assets/cars/coupe.glb',
     open: { door_l: -60, door_r: 60, bonnet: 52, boot: -62 },
     geo: { nose: -2.02, fAxle: -1.20, rAxle: 1.10, tail: 1.98, roof: 1.236 },
     stock: { color: '#C8102E', finish: 'gloss', plate: 'K1T 5UN', engine: 'roadster' },
