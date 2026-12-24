@@ -1,7 +1,19 @@
-# CharCars v4.27
+# CharCars v4.28
 
 Charlie's true-3D car-customisation garage: six bespoke cars, 130 swappable parts each, paint,
 decals, sounds, four scenes and a photo mode. It's a Wardstar Games app.
+
+## New in v4.28: decals work like stickers
+- **Drag a decal anywhere.** Tap one and it lands on the part of the car facing you, then slides over the
+  whole car under your finger. There are no panels to choose: it runs over the gaps between doors, wings,
+  bonnet and roof, and still splits when a door opens.
+- **Pinch and twist** it right on the car, or use the round grip on its corner with one finger.
+- **The car turns by itself** when a decal is carried to its edge. Dragging anywhere else turns the car as
+  before, and Left, Front, Top, Back and Right turn it straight there.
+- **Tap any decal on the car to pick it up again.** Flip, Both sides, Copy, Bin (with Undo) and Done sit just
+  above the panel, and the choices are now little pictures.
+- Decals on saved builds stay exactly as they were, cut to their panel, until they are moved.
+- The version number shows only on the Start screen.
 
 ## New in v4.27: far less memory
 - **Fixed: the app could close at the picture splash.** Every change of scene or light kept about 6 MB of

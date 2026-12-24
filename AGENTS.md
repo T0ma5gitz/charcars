@@ -407,7 +407,7 @@ not ship a GLB from a run with failures.
 
 ## Mirrored decals (v4.24)
 - `decal.mirror` draws a second copy from the same data (`mirrored()` in `js/decals.js`); nothing extra is
-  saved. `build.mirror` is the switch for the whole car and the default for new decals.
+  saved. `build.mirror` is only the default for new decals (since v4.28 each decal has its own switch).
 - Text and roundels are never flipped. On the bonnet, roof and bumpers a decal stays single while it
   crosses the centre line. Decals are placed in their panel's own space, so open doors don't matter.
 
@@ -541,3 +541,19 @@ tests. `VW=420 VH=912 node apptest.mjs ../test-shots car-checks.mjs` runs the mu
   scene fade. three.js makes the targets again by itself on the next draw; the shaders stay compiled.
 - Splashes (`.ks`): one opaque background layer. No `backdrop-filter` over the 3D view, no animated layers
   bigger than the screen.
+
+## Stickers (v4.28)
+- `js/surface.js`: the car's skin as flat triangle lists in chunks with boxes, in "rest space" (the body's
+  own space with every hinge and lamp lid shut). `cast()` is the fast raycast (glass, wheels and trim block
+  it), `wrap()` lays a picture on: clips the triangles under it, drops faces turned away (`minZ`) and
+  anything lying more than 12 mm under something else. A few milliseconds, so it runs live in a drag.
+- Each piece of a decal is a child of the panel mesh it lies on, so it follows hinges, lids and hidden parts.
+  After changing which parts are on show, call `decals.rebuildAll()`.
+- Saved data is as before (`panel`, `p`, `n` in the panel's pivot space, `size`, `rot`) plus `wrap: true`.
+  Without `wrap` a decal is an older one: cut to its own panel. `decals.put()` sets it.
+- `js/stickers.js`: touch handling. It listens on the canvas in the capture phase, ahead of OrbitControls,
+  and turns those off only while a sticker is held. `tick()` does at most one placement a frame; `draw()`
+  moves the outline after each drawn frame. `rot` on flat panels is measured from the nose; crossing onto one
+  keeps the sticker the same way up (`upright`).
+- Looking straight down, the near plane moves in to cut away lights and beams above the car (`loop()`).
+- `#ver` shows only until Start is tapped.
