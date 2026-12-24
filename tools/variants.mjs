@@ -3,7 +3,7 @@
 import { createRequire } from 'module'; import fs from 'fs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const [slot, camS, out, extra = '', fov = '24', codesS = ''] = process.argv.slice(2);
-const prefix = { fbumper: 'fb', rbumper: 'rb', grille: 'gr', bonnet: 'bn', arches: 'ar', skirts: 'sk', splitter: 'fs', spoiler: 'sp', exhaust: 'ex', alloy: 'al' }[slot];
+const prefix = { fbumper: 'fb', rbumper: 'rb', diffuser: 'df', grille: 'gr', bonnet: 'bn', arches: 'ar', skirts: 'sk', splitter: 'fs', spoiler: 'sp', exhaust: 'ex', alloy: 'al' }[slot];
 const codes = codesS ? codesS.split(',') : [...Array(10)].map((_, i) => prefix + String(i).padStart(2, '0'));
 const W = 560, H = 380;
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });

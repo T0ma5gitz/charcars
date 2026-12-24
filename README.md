@@ -1,7 +1,25 @@
-# CharCars v4.19
+# CharCars v4.20
 
-Charlie's true-3D car-customisation garage: three bespoke cars, 120 swappable parts each, paint,
+Charlie's true-3D car-customisation garage: three bespoke cars, 130 swappable parts each, paint,
 decals, sounds, four scenes and a photo mode. It's a Wardstar Games app.
+
+## New in v4.20: rear bumpers with real shape, and diffusers of their own
+- **Rear bumper and Diffuser are now two separate parts, on every car.** Any of the ten bumpers goes
+  with any of the ten diffusers and any exhaust.
+- **All the rear bumpers are new, and about their form**: where they stand out, what they're made of
+  and how much of the tail they leave.
+  - **Rocket:** stock, bubble, retro chrome, chevron, rally plate, light bar, big bumper, black block,
+    stealth and bash bar.
+  - **Ronin:** stock, drawer, VIP, touring box, hollow, gills, kaido, afterburner, katana and drift
+    cage.
+  - **Kitsune:** stock, quarter chrome, boat tail, hoops, dumpling, fox tail, mesh tail, whiskers,
+    nine ribs and tube racer.
+- **Ten diffusers, from subtle to full race:** smooth, black valance, twin strake, sport, twin tunnel,
+  shark fins, formula (with rain lights), venetian, GT race and time attack.
+- A diffuser closes the exhaust outlets that the fitted tips don't use, so a single pipe no longer
+  leaves empty holes.
+- Body kits wear the new bumpers and diffusers. Saved builds keep their bumper number, so they show
+  the new design at that number, with the smooth diffuser.
 
 ## New in v4.19: three personalities, and a loading page that talks to Charlie
 - **Every stock car has its own face.** The Rocket is cheeky: round eyes in a black mask, a red

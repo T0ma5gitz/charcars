@@ -22,7 +22,8 @@ new GLTFLoader().load(q.get('glb')||'/blender/out/hatch-raw.glb',g=>{
   });
   if(q.get('open')){ for(const [n,ax,a] of [['Hinge_Door_L','z',-1.1],['Hinge_Door_R','z',1.1],['Hinge_Bonnet','x',-0.9],['Hinge_Boot','x',1.2]]){const o=g.scene.getObjectByName(n); if(o) o.rotation[ax==='z'?'y':'x']=a;} }
   let sel=Object.fromEntries((q.get('sel')||'').split(',').filter(Boolean).map(x=>x.split(':')));
-  const applySel=()=>g.scene.traverse(o=>{ if(o.name.startsWith('Slot_')){ const slot=o.name.slice(5); for(const c of o.children){ if(!c.name.includes('__')) continue; const code=c.name.split('__')[1]; c.visible = sel[slot]? code===sel[slot] : code.endsWith('00'); } } });
+  const applySel=()=>g.scene.traverse(o=>{ if(o.name.startsWith('Slot_')){ const slot=o.name.slice(5); for(const c of o.children){ if(!c.name.includes('__')) continue; const code=c.name.split('__')[1]; c.visible = sel[slot]? code===sel[slot] : code.endsWith('00'); } }
+    if(o.name.startsWith('Fill_')){ const ex=g.scene.getObjectByName('exhaust__'+(sel.exhaust||'ex00')); o.visible=!((ex&&ex.userData.lanes)||'').includes(o.name[5]); } });
   applySel();
   // contact-sheet hook: window.view('fbumper:fb03', [camera...]) re-renders without reloading
   window.view=(s,camv)=>{ sel=Object.fromEntries(s.split(',').filter(Boolean).map(x=>x.split(':'))); applySel();

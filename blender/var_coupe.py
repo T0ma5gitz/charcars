@@ -1,4 +1,4 @@
-"""The Kitsune's own variants: 10 front bumpers, 10 rear bumpers, 10 grilles, 10 bonnets, 10 spoilers.
+"""The Kitsune's own variants: 10 front bumpers, 10 grilles, 10 bonnets, 10 spoilers.
 
 The Kitsune is a small two-seat hardtop roadster coupe: a low rounded nose with a smiling mouth, a
 clamshell bonnet over a front-mid four, a short tail. Its kit runs from period roadster options
@@ -162,100 +162,7 @@ def make_fb(ctx, code):
     return P.bm, P.extra, label, plate
 
 
-# ================================================================ rear bumpers
-RB_CODES = ['rb%02d' % i for i in range(10)]
 FLOOR = _C.EX_FLOOR_Z
-
-
-def make_rb(ctx, code):
-    P = rear_panel(ctx, code)
-    label = 'Stock'
-    if code == 'rb01':
-        label = 'Sport'
-        P.shape(K.step((0.9, 0.40), (-0.9, 0.40), -0.02, 0.01))
-    elif code == 'rb02':
-        label = 'Retro chrome'
-        P.shape(K.band(0.40, 0.50, -0.018, 0.014))
-    elif code == 'rb03':
-        label = 'Diffuser'
-        P.shape(K.plateau([(-0.84, 0.22), (0.84, 0.22), (0.84, 0.46), (0.0, 0.38), (-0.84, 0.46)], -0.028, 0.014))
-    elif code == 'rb04':
-        label = 'Club'
-        P.shape(K.mirror(K.plateau(S.rect(0.70, 0.42, 0.13, 0.12, r=0.02), -0.016, 0.008)))
-        P.cut([S.rect(0.70, 0.42, 0.09, 0.08, r=0.016)], depth=0.07, back='mesh_honeycomb')
-    elif code == 'rb05':
-        label = 'Rain light'
-        P.shape(K.total(K.plateau(S.rect(0, 0.44, 0.13, 0.16), -0.026, 0.01),
-                        K.mirror(K.plateau([(0.11, 0.37), (0.56, 0.37), (0.62, 0.51), (0.11, 0.51)], 0.014, 0.012))))
-    elif code == 'rb06':
-        label = 'Track'
-        P.shape(K.mirror(K.plateau([(0.54, 0.24), (0.84, 0.24), (0.84, 0.50), (0.62, 0.50)], -0.035, 0.012)))
-        P.cut([[(0.60, 0.27), (0.80, 0.27), (0.80, 0.46), (0.66, 0.46)]], depth=0.1, back='mesh_wire')
-    elif code == 'rb07':
-        label = 'Fox tail'
-        # the tail is drawn back to a centre point, split by a ridge, with a notch under each lamp
-        P.shape(K.total(K.ridge((0.0, 0.36), (0.0, 0.53), 0.035, 0.34),
-                        K.mirror(K.plateau([(0.52, 0.40), (0.80, 0.40), (0.80, 0.50), (0.60, 0.50)], -0.016, 0.01))))
-    elif code == 'rb08':
-        label = 'Time attack'
-        P.shape(K.total(K.ridge((-0.78, 0.47), (0.78, 0.47), 0.016, 0.03),
-                        K.step((0.9, 0.40), (-0.9, 0.40), -0.018, 0.012)))
-        P.cut([[(0.62, 0.23), (0.82, 0.23), (0.82, 0.37), (0.62, 0.42)]], depth=0.14, back='carbon')
-    elif code == 'rb09':
-        label = 'Widebody'
-        P.shape(K.total(K.mirror(K.plateau([(0.50, 0.22), (0.84, 0.22), (0.84, 0.52), (0.58, 0.52)], 0.032, 0.014)),
-                        K.plateau(S.rect(0, 0.44, 0.12, 0.12), -0.018, 0.008)))
-        P.cut([[(0.61, 0.27), (0.79, 0.27), (0.79, 0.47), (0.65, 0.47)]], depth=0.09, back='mesh_honeycomb')
-    P.add(exhaust_zone(P.bm, ctx))
-    P.done()
-    R = Rear(ctx, P)
-    if code == 'rb00':
-        P.add(R.floor(-0.03))
-        P.add(R.reflector(0.68, 0.43, 0.10, 0.022))
-    elif code == 'rb01':
-        P.add(R.floor(0.02))
-        P.add(R.fins([0.30], h=0.1, back=0.03))
-        P.add(R.reflector(0.66, 0.46, 0.12, 0.018))
-    elif code == 'rb02':
-        P.add(R.floor())
-        P.add(R.bar(-0.78, 0.78, 0.45, 0.05, 0.04, 'trim_chrome', inset=0.004, n=32))
-        P.add(R.bar(-0.76, 0.76, 0.45, 0.014, 0.044, 'rubber', inset=0.004, n=32))
-        for sx in (1, -1):
-            x = 0.30 * sx
-            y = R.yf(x, 0.45) - 0.04
-            P.add(mb_box((x, y - 0.012, 0.44), (0.045, 0.035, 0.1), 'trim_chrome', bevel=0.014))
-        P.add(R.round_lamp(0.62, 0.38, 0.025))
-    elif code == 'rb03':
-        P.add(R.floor(0.07, 'carbon'))
-        P.add(R.fins([0.18, 0.26, 0.58], h=0.14, back=0.08, mat='carbon'))
-        P.add(R.reflector(0.66, 0.44, 0.08, 0.014))
-    elif code == 'rb04':
-        P.add(R.floor(0.03, 'paint_rbumper'))
-        P.add(R.fins([0.26], h=0.1, back=0.03, mat='paint_rbumper'))
-        P.add(R.reflector(0.50, 0.46, 0.08, 0.016))
-    elif code == 'rb05':
-        P.add(R.floor(0.03, 'carbon'))
-        P.add(R.fins([0.30], h=0.12, back=0.04, mat='carbon'))
-        P.add(R.reflector(0.0, 0.44, 0.06, 0.12, 'trim_black', both=False))
-        P.add(R.reflector(0.0, 0.44, 0.036, 0.1, 'lamp_red', both=False, lift=0.0042))
-    elif code == 'rb06':
-        P.add(R.floor(0.08, 'carbon'))
-        P.add(R.fins([0.22], h=0.12, back=0.09, mat='carbon'))
-        P.add(tow_hook(0.0, 0.42, R.yf(0.0, 0.42) + 0.01, front=False))
-    elif code == 'rb07':
-        P.add(R.floor(0.02))
-        P.add(R.fins([0.22, 0.30], h=0.11, back=0.03))
-        P.add(R.reflector(0.70, 0.45, 0.10, 0.03, side='trim_black'))
-    elif code == 'rb08':
-        P.add(R.floor(0.15, 'carbon', z0=FLOOR - 0.01))
-        P.add(R.fins([0.22, 0.30, 0.58], h=0.18, back=0.16, mat='carbon', z0=FLOOR - 0.01))
-        P.add(R.reflector(0.0, 0.44, 0.06, 0.1, 'trim_black', both=False))
-        P.add(R.reflector(0.0, 0.44, 0.036, 0.08, 'lamp_red', both=False, lift=0.0042))
-    elif code == 'rb09':
-        P.add(R.floor(0.11, 'carbon'))
-        P.add(R.fins([0.18, 0.26, 0.30, 0.58], h=0.16, back=0.12, mat='carbon'))
-        P.add(R.reflector(0.0, 0.44, 0.03, 0.09, 'lamp_red', both=False, lift=0.0005))
-    return P.bm, P.extra, label
 
 
 # ================================================================ grilles

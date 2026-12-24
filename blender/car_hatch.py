@@ -101,3 +101,7 @@ def classify(ym, j, side):
 
 CREASE_ROWS = {9: 0.75, 3: 0.35, 11: 0.35, 4: 0.2, 16: 0.25}
 
+RB_SEAM = -1.78
+RB_FACE_Y = TAIL_BASE_Y
+RB_LOW_Z = 0.235
+EX_FLOOR_Z = 0.205

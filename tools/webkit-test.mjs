@@ -44,7 +44,7 @@ try {
     b.paint.mode = 'panels';
     for (const k of ['body','roof','bonnet','door_l','door_r','boot','fbumper','rbumper','mirrors','skirts','arches','spoiler','splitter']) b.paint.panels[k] = { color: '#FF842B', finish: 'gloss' };
     b.paint.panels.door_r = { color: '#2F7DE1', finish: 'pearl' };
-    b.parts.fbumper = 'fb05'; b.parts.spoiler = 'sp08'; b.parts.alloy = 'al04'; b.parts.exhaust = 'ex03';
+    b.parts.fbumper = 'fb05'; b.parts.spoiler = 'sp08'; b.parts.alloy = 'al04'; b.parts.exhaust = 'ex03'; b.parts.diffuser = 'df08';
     c.applyBuild(false);
     res.paint = { door_r: c.car.M.paint_door_r.color.getHexString(), door_l: c.car.M.paint_door_l.color.getHexString() };
     for (const k of ['door_r','bonnet','boot']) c.car.setHinge(k, true);

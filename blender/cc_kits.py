@@ -5,7 +5,7 @@ car's own part designs (bumpers, bonnet, grille, lamps, splitter, skirts, spoile
 pushed through one smooth space warp: wide arches that swell out of the doors and quarters, a
 longer, lower or bluffer nose, a stretched or ducktailed tail, dropped sills, a bonnet bulge or
 side scallops. Because every panel goes through the same warp, the pieces still meet edge to edge,
-so the kit reads as one continuous new shell; kit-only parts (canards, diffuser fins, mud flaps, a
+so the kit reads as one continuous new shell; kit-only parts (canards, mud flaps, a
 spot-lamp bar) are then fitted to the warped surface.
 
 Above the belt the warp is zero, so the glass, cabin, roof parts and convertible tops are untouched.
@@ -24,7 +24,7 @@ import cc_lib as L
 from cc_lib import MB, mb_box, mb_cyl, kfs
 from cc_spec import C, CAR
 
-OVERRIDES = ['fbumper', 'rbumper', 'bonnet', 'splitter', 'grille', 'skirts', 'arches', 'spoiler', 'headlight',
+OVERRIDES = ['fbumper', 'rbumper', 'diffuser', 'bonnet', 'splitter', 'grille', 'skirts', 'arches', 'spoiler', 'headlight',
              'taillight', 'exhaust']
 PIECE_SLOTS = ['kit', 'kitdoor_l', 'kitdoor_r', 'kitrdoor_l', 'kitrdoor_r', 'kitbonnet', 'kitboot']
 
@@ -50,62 +50,62 @@ def _kit(base, **kw):
 KITS = {
     'muscle': [
         dict(code='k1', label='Aero Warrior', track=0.03, addons=['strakes'],     # a long shovel nose and the tall wing
-             parts=dict(fbumper='fb03', rbumper='rb02', bonnet='bn01', grille='gr06', headlight='hl03', taillight='tl03',
+             parts=dict(fbumper='fb03', rbumper='rb02', diffuser='df03', bonnet='bn01', grille='gr06', headlight='hl03', taillight='tl03',
                         spoiler='sp03', splitter='fs04', skirts='sk01', arches='ar00', exhaust='ex04'),
              warp=_kit(SPEED, nose=dict(dy=0.30, drop=0.11, pinch=0.07, dam=0.02), tail=dict(dy=0.05))),
         dict(code='k2', label='Quarter Mile', track=0.05, addons=['rivets'],
-             parts=dict(fbumper='fb04', rbumper='rb06', bonnet='bn04', grille='gr09', headlight='hl01', taillight='tl01',
+             parts=dict(fbumper='fb04', rbumper='rb09', diffuser='df01', bonnet='bn04', grille='gr09', headlight='hl01', taillight='tl01',
                         spoiler='sp04', splitter='fs00', skirts='sk00', arches='ar00', exhaust='ex03'),
              warp=_kit(WIDE, flare=dict(A=0.075, shape=3.0, rin=0.02, rout=0.18), nose=dict(dy=0.03, dam=0.0),
                        tail=dict(dy=0.0, dif=0.0, duck=0.03), sill=dict(dx=0.02, dz=0.0))),
         dict(code='k3', label='Wasteland', track=0.045, addons=['flaps', 'rivets'],
-             parts=dict(fbumper='fb05', rbumper='rb08', bonnet='bn09', grille='gr07', headlight='hl07', taillight='tl08',
+             parts=dict(fbumper='fb05', rbumper='rb03', diffuser='df01', bonnet='bn09', grille='gr07', headlight='hl07', taillight='tl08',
                         spoiler='sp00', splitter='fs08', skirts='sk09', arches='ar00', exhaust='ex06'),
              warp=_kit(RALLY, nose=dict(dy=0.03, dam=-0.03))),
     ],
     'hatch': [
-        dict(code='k1', label='Super Silhouette', track=0.06, addons=['diffuser'],   # its bumper carries the dive planes
-             parts=dict(fbumper='fb09', rbumper='rb06', bonnet='bn09', grille='gr07', headlight='hl03', taillight='tl09',
+        dict(code='k1', label='Super Silhouette', track=0.06, addons=[],   # its bumper carries the dive planes
+             parts=dict(fbumper='fb09', rbumper='rb08', diffuser='df09', bonnet='bn09', grille='gr07', headlight='hl03', taillight='tl09',
                         spoiler='sp08', splitter='fs07', skirts='sk08', arches='ar00', exhaust='ex07'),
              warp=_kit(WIDE)),
         dict(code='k2', label='Shark Speedline', track=0.03, addons=['strakes'],
-             parts=dict(fbumper='fb03', rbumper='rb07', bonnet='bn04', grille='gr04', headlight='hl09', taillight='tl06',
+             parts=dict(fbumper='fb03', rbumper='rb05', diffuser='df05', bonnet='bn04', grille='gr04', headlight='hl09', taillight='tl06',
                         spoiler='sp01', splitter='fs04', skirts='sk06', arches='ar00', exhaust='ex04'),
              warp=_kit(SPEED)),
         dict(code='k3', label='Gravel Raid', track=0.04, addons=['flaps', 'spots'],
-             parts=dict(fbumper='fb04', rbumper='rb03', bonnet='bn05', grille='gr09', headlight='hl07', taillight='tl04',
+             parts=dict(fbumper='fb04', rbumper='rb04', diffuser='df02', bonnet='bn05', grille='gr09', headlight='hl07', taillight='tl04',
                         spoiler='sp07', splitter='fs08', skirts='sk05', arches='ar00', exhaust='ex06'),
              warp=_kit(RALLY)),
     ],
     'saloon': [
         # four doors leave little side between the arches: bolt-on overfenders round the wheels, flat
         # doors and a skirt shelf under them, rather than one swell along the whole side
-        dict(code='k1', label='Drift Missile', track=0.06, addons=['canards', 'diffuser', 'rivets'],
-             parts=dict(fbumper='fb04', rbumper='rb08', bonnet='bn04', grille='gr01', headlight='hl02', taillight='tl01',
+        dict(code='k1', label='Drift Missile', track=0.06, addons=['canards', 'rivets'],
+             parts=dict(fbumper='fb04', rbumper='rb06', diffuser='df08', bonnet='bn04', grille='gr01', headlight='hl02', taillight='tl01',
                         spoiler='sp04', splitter='fs06', skirts='sk07', arches='ar00', exhaust='ex03'),
              warp=_kit(WIDE, flare=dict(A=0.08, shape=5.0, rin=0.02, rout=0.12), sill=dict(dx=0.0, dz=0.0),
                        shelf=dict(dx=0.065, h=0.06), seam=(0.015, 0.075), ledge=0.06,
                        tail=dict(dy=0.06, dif=0.02, duck=0.04))),
         dict(code='k2', label='Autobahn Longtail', track=0.025, addons=['strakes'],
-             parts=dict(fbumper='fb02', rbumper='rb03', bonnet='bn06', grille='gr04', headlight='hl03', taillight='tl03',
+             parts=dict(fbumper='fb02', rbumper='rb01', diffuser='df04', bonnet='bn06', grille='gr04', headlight='hl03', taillight='tl03',
                         spoiler='sp03', splitter='fs05', skirts='sk06', arches='ar00', exhaust='ex04'),
              warp=_kit(SPEED, tail=dict(dy=0.14, duck=0.04))),
         dict(code='k3', label='Group A Rally', track=0.04, addons=['flaps', 'spots'],
-             parts=dict(fbumper='fb05', rbumper='rb05', bonnet='bn03', grille='gr05', headlight='hl07', taillight='tl04',
+             parts=dict(fbumper='fb05', rbumper='rb03', diffuser='df02', bonnet='bn03', grille='gr05', headlight='hl07', taillight='tl04',
                         spoiler='sp09', splitter='fs08', skirts='sk05', arches='ar00', exhaust='ex06'),
              warp=_kit(RALLY)),
     ],
     'coupe': [
-        dict(code='k1', label='Time Attack Widebody', track=0.06, addons=['diffuser'],   # its bumper carries the dive planes
-             parts=dict(fbumper='fb09', rbumper='rb09', bonnet='bn09', grille='gr08', headlight='hl05', taillight='tl09',
+        dict(code='k1', label='Time Attack Widebody', track=0.06, addons=[],   # its bumper carries the dive planes
+             parts=dict(fbumper='fb09', rbumper='rb09', diffuser='df09', bonnet='bn09', grille='gr08', headlight='hl05', taillight='tl09',
                         spoiler='sp08', splitter='fs07', skirts='sk08', arches='ar00', exhaust='ex02'),
              warp=_kit(WIDE, tail=dict(dy=0.06, dif=0.02, duck=0.03))),
         dict(code='k2', label='Fox Longtail', track=0.03, addons=['strakes'],
-             parts=dict(fbumper='fb04', rbumper='rb07', bonnet='bn07', grille='gr06', headlight='hl03', taillight='tl06',
+             parts=dict(fbumper='fb04', rbumper='rb05', diffuser='df05', bonnet='bn07', grille='gr06', headlight='hl03', taillight='tl06',
                         spoiler='sp07', splitter='fs04', skirts='sk06', arches='ar00', exhaust='ex04'),
              warp=_kit(SPEED, tail=dict(dy=0.15, duck=0.05))),
         dict(code='k3', label='Safari Roadster', track=0.04, addons=['flaps', 'spots'],
-             parts=dict(fbumper='fb06', rbumper='rb04', bonnet='bn05', grille='gr09', headlight='hl01', taillight='tl04',
+             parts=dict(fbumper='fb06', rbumper='rb03', diffuser='df01', bonnet='bn05', grille='gr09', headlight='hl01', taillight='tl04',
                         spoiler='sp02', splitter='fs08', skirts='sk09', arches='ar00', exhaust='ex06'),
              warp=_kit(RALLY)),
     ],
@@ -307,36 +307,6 @@ def canards(bvh, W):
     return o
 
 
-def diffuser(bvh, W, avoid=()):
-    """Vertical fins under the tail (any that would cut through the exhaust or floor are left out)."""
-    o = MB()
-    ty = W.point((0, C.TAIL_Y + 0.05, 0.3)).y
-    for x in (-0.46, -0.24, 0.0, 0.24, 0.46):
-        ys = [ty + 0.03 + 0.04 * k for k in range(9)]
-        zs = [underside_z(bvh, x, yy) for yy in ys]
-        pts = [(yy, zz) for yy, zz in zip(ys, zs) if zz is not None and zz < 0.5]
-        if len(pts) < 3:
-            continue
-        fin = MB()
-        o, keep = fin, o
-        top = [o.add_v((x + dx, yy, zz + 0.012)) for yy, zz in pts for dx in (-0.004, 0.004)]
-        bot = [o.add_v((x + dx, yy, zz - 0.045 * (1 - (yy - pts[0][0]) / (pts[-1][0] - pts[0][0] + 1e-9)) - 0.008))
-               for yy, zz in pts for dx in (-0.004, 0.004)]
-        for i in range(len(pts) - 1):
-            a, b = 2 * i, 2 * i + 2
-            o.add_f((top[a], top[b], bot[b], bot[a]), 'carbon')
-            o.add_f((top[a + 1], bot[a + 1], bot[b + 1], top[b + 1]), 'carbon')
-            o.add_f((bot[a], bot[b], bot[b + 1], bot[a + 1]), 'carbon')
-        o.add_f((top[0], bot[0], bot[1], top[1]), 'carbon')
-        e = 2 * (len(pts) - 1)
-        o.add_f((top[e], top[e + 1], bot[e + 1], bot[e]), 'carbon')
-        o = keep
-        fb = bvh_mb(fin)
-        if not any(fb.overlap(a) for a in avoid):
-            o.extend(fin)
-    return o
-
-
 def flaps(bvh, W, track):
     """Rubber mud flaps behind every wheel."""
     o = MB()
@@ -456,16 +426,19 @@ def build_kits(root, parts, slots, add_variant):
         W = Warp(k['warp'], k['track'])
         W.bonnet_y = hinges['bonnet'].matrix_world.translation.y
         srcs = list(shell)
-        for s in ('fbumper', 'rbumper', 'splitter', 'grille', 'skirts', 'arches', 'headlight', 'taillight', 'exhaust'):
-            srcs += mesh_children(variant(slots, s, P[s]))
+        for s in ('fbumper', 'rbumper', 'diffuser', 'splitter', 'grille', 'skirts', 'arches', 'headlight', 'taillight', 'exhaust'):
+            got = mesh_children(variant(slots, s, P[s]))
+            if s == 'diffuser':       # its outlets are filled in wherever this kit's exhaust doesn't come out
+                lanes = variant(slots, 'exhaust', P['exhaust'])['lanes']
+                got = [o for o in got if not (o.name.startswith('Fill_') and o.name[5] in lanes)]
+            srcs += got
         main = warped_mb(srcs, W)
         MBS[code] = {'kit': (main, warped_mb(srcs, IDENT))}
         bvh = bvh_mb(main)
         gmb = {g.name: warped_mb([g], W) for g in ground}
-        avoid = [bvh_mb(m) for m in gmb.values()]
         bvh0 = bvh_mb(MBS[code]['kit'][1])
         for a in k['addons']:
-            main.extend({'canards': lambda: canards(bvh, W), 'diffuser': lambda: diffuser(bvh, W, avoid),
+            main.extend({'canards': lambda: canards(bvh, W),
                          'flaps': lambda: flaps(bvh, W, k['track']), 'rivets': lambda: rivets(bvh, W, k), 'spots': lambda: spots(bvh, W), 'strakes': lambda: strakes(bvh, bvh0, W)}[a]())
         ob = add_variant(slots['kit'], 'kit__' + code, None, main, k['label'],
                          {'track': k['track'], 'hide': ','.join(hide), 'slots': ','.join(OVERRIDES),

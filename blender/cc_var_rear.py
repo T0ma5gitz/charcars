@@ -1,4 +1,4 @@
-"""Rear-end variants: 10 rear bumpers, 10 exhaust systems, 10 spoilers.
+"""Rear-end variants: the exhaust zone, 10 exhaust systems, 10 spoilers (rear bumpers: cc_rear.py).
 
 Fitment rules:
 - Every rear bumper keeps its body interface fixed and opens the same lower exhaust zone
@@ -42,6 +42,8 @@ def exhaust_zone(bm, ctx):
                 v.co.x = math.copysign(ZONE_X, v.co.x)
             elif v.co.z > ZONE_Z - 0.04:
                 v.co.z = ZONE_Z
+            elif v.co.y > ZONE_Y - 0.05:
+                v.co.y = ZONE_Y                         # a clean front edge, clear of the diffuser
     bm.normal_update()
     o = MB()
     yb = ctx['rear_face_y']
@@ -67,176 +69,6 @@ def bar_rear(bvh, u0, u1, v, h, depth, mat, inset=0.0, n=18):
         return p + Vector((0, inset, 0)), Vector((0, -1, 0))
     path = K.sample_line(sample, (u0, v), (u1, v), n)
     return K.strip(path, h / 2, depth, mat) if len(path) > 1 else MB()
-
-
-def make_rb(ctx, code):
-    bm = ctx['rb_stock'].copy()
-    if code != 'rb00':
-        K.refine(bm, 0.03)
-    bm.normal_update()
-    shrink_boundary(bm, 0.0022)
-    bm.normal_update()
-    kd = S.boundary_kd(bm)
-    extra = MB()
-    P = 'paint_rbumper'
-
-    def shape(fn, falloff=0.03):
-        K.sculpt(bm, fn, 'y', -1, falloff, _rear_region, kd)
-
-    def cutr(polys, depth=0.05, back='mesh_dark', both=True):
-        ps = []
-        for p in polys:
-            ps.append(p)
-            if both and min(u for u, v in p) > 0.01:
-                ps.append(S.mirror_u(p))
-        extra.extend(S.cut(bm, ps, 'y', -1, depth, 'trim_black', back))
-
-    label = ''
-    if code == 'rb01':
-        label = 'Sport step'
-        # the lower half steps back under a crisp shelf; reflectors sit in sunk corner notches
-        shape(K.total(K.step((0.9, 0.45), (-0.9, 0.45), -0.03, 0.012),
-                      K.mirror(K.plateau([(0.70, 0.47), (0.77, 0.47), (0.77, 0.60), (0.70, 0.60)], -0.014, 0.01))))
-    elif code == 'rb02':
-        label = 'V-cut'
-        # a sharp chevron: everything under a V running from the corners to the centre is sunk
-        shape(K.total(
-            K.plateau([(-0.84, 0.25), (0.84, 0.25), (0.84, 0.53), (0.0, 0.41), (-0.84, 0.53)], -0.03, 0.016),
-            K.plateau([(-0.84, 0.545), (0.0, 0.425), (0.84, 0.545), (0.84, 0.575), (0.0, 0.455), (-0.84, 0.575)],
-                      0.014, 0.012)))
-        cutr([[(0.645, 0.27), (0.82, 0.27), (0.82, 0.50)]], depth=0.07, back='mesh_honeycomb')
-    elif code == 'rb03':
-        label = 'Rally'
-        # boxy: the rounded tail is pulled out to a flat slab with crisp edges
-        def flat(u, v, cur):
-            w = 1.0 - smooth((abs(u) - 0.58) / 0.16)
-            return max(0.0, cur - 1.975) * w
-        flat.wants_current = True
-        shape(flat)
-        shape(K.band(0.39, 0.425, -0.018, 0.012))
-    elif code == 'rb04':
-        label = 'Rain light'
-        # a deep central channel for an F1-style rain light, split side facets and vertical slots
-        shape(K.total(
-            K.plateau([(-0.075, 0.375), (0.075, 0.375), (0.075, 0.605), (-0.075, 0.605)], -0.032, 0.012),
-            K.mirror(K.plateau([(0.12, 0.40), (0.60, 0.40), (0.66, 0.58), (0.12, 0.58)], 0.016, 0.014))))
-        cutr([S.rect(0.70 + k * 0.035, 0.45, 0.014, 0.16, r=0.006) for k in range(3)], depth=0.06, back='mesh_dark')
-    elif code == 'rb05':
-        label = 'Retro chrome'
-        shape(K.band(0.40, 0.585, -0.024, 0.03))
-    elif code == 'rb06':
-        label = 'Widebody blocks'
-        # angular corner blocks stand proud, each with a big vent punched through
-        shape(K.mirror(K.plateau([(0.55, 0.27), (0.85, 0.27), (0.85, 0.585), (0.62, 0.585)], 0.035, 0.016)))
-        cutr([[(0.665, 0.31), (0.80, 0.31), (0.80, 0.53), (0.70, 0.53)]], depth=0.09, back='mesh_honeycomb')
-    elif code == 'rb07':
-        label = 'Clean light bar'
-        shape(K.plateau([(-0.80, 0.455), (0.80, 0.455), (0.80, 0.505), (-0.80, 0.505)], -0.03, 0.008))
-    elif code == 'rb08':
-        label = 'Time attack'
-        # cut-away corners expose the diffuser; a sharp ridge runs across the top
-        shape(K.total(K.ridge((-0.78, 0.52), (0.78, 0.52), 0.02, 0.035),
-                      K.step((0.9, 0.43), (-0.9, 0.43), -0.02, 0.014)))
-        cutr([[(0.64, 0.25), (0.83, 0.25), (0.83, 0.40), (0.64, 0.46)]], depth=0.14, back='carbon')
-    elif code == 'rb09':
-        label = 'Armour plate'
-        shape(K.total(K.mirror(K.plateau([(0.05, 0.585), (0.78, 0.59), (0.78, 0.50), (0.34, 0.455), (0.05, 0.50)],
-                                         0.024, 0.014)),
-                      K.mirror(K.plateau([(0.62, 0.27), (0.84, 0.27), (0.84, 0.47)], -0.03, 0.014))))
-        cutr([S.hexagon(0.75, 0.40, 0.11, 0.09, r=0.004)], depth=0.06, back='mesh_honeycomb')
-    else:
-        label = 'Stock'
-    extra.extend(exhaust_zone(bm, ctx))
-    bm.normal_update()
-    bvh = bvh_of_bm(bm)
-
-    def yf(x, z):
-        y = face_y(bvh, x, z, front=False)
-        return y if y is not None else -1.95
-
-    def samp(u, v):
-        return K.front_pt(bvh, u, v, front=False)
-
-    yb = ctx['rear_face_y']
-
-    def floor(back=0.0, mat='trim_black', z0=0.205, z1=0.225):
-        return mb_extrude_poly([(-ZONE_X, -1.80), (ZONE_X, -1.80), (ZONE_X, yb - back), (-ZONE_X, yb - back)],
-                               z0 - 0.004, z0 + 0.004, mat, plane='xy', at=0.0)
-
-    def diff_fins(xs, h=0.14, back=0.0, mat='trim_black', z0=0.21):
-        o = MB()
-        for x in xs:
-            for sx in ((1, -1) if x > 0 else (1,)):
-                o.extend(mb_extrude_poly([(-1.80, z0), (yb - back, z0), (yb - back, z0 + h), (-1.80, z0 + 0.03)],
-                                         -0.003, 0.003, mat, plane='yz', at=x * sx))
-        return o
-
-    def reflector(x, z, w, h, mat='lens_red', both=True, lift=0.0004):
-        o = MB()
-        for sx in ((1, -1) if both else (1,)):
-            o.extend(K.surface_plate(samp, S.rect(x * sx, z, w, h, r=min(w, h) * 0.3), 0.004, mat, res=0.008,
-                                     lift=lift, side_mat='trim_black'))
-        return o
-
-    if code == 'rb00':
-        extra.extend(floor(-0.03))
-        extra.extend(reflector(0.70, 0.44, 0.12, 0.02))
-    elif code == 'rb01':
-        extra.extend(floor(0.02))
-        extra.extend(diff_fins([0.30], h=0.12, back=0.03))
-        extra.extend(reflector(0.735, 0.535, 0.03, 0.1))
-    elif code == 'rb02':
-        extra.extend(floor(0.06, 'carbon'))
-        extra.extend(diff_fins([0.22, 0.30, 0.61], h=0.16, back=0.07, mat='carbon'))
-        extra.extend(reflector(0.70, 0.40, 0.05, 0.014))
-    elif code == 'rb03':
-        extra.extend(floor(0.0, 'metal', z0=0.2))
-        for sx in (1, -1):
-            flap = MB()
-            flap.extend(mb_box((0.80, -1.67, 0.17), (0.2, 0.008, 0.22), 'rubber', bevel=0.003))
-            flap.extend(mb_box((0.80, -1.674, 0.12), (0.17, 0.004, 0.04), 'interior_accent'))
-            flap.extend(mb_box((0.80, -1.67, 0.28), (0.2, 0.03, 0.02), 'metal_dark'))
-            extra.extend(flap if sx > 0 else flap.mirrored_x())
-        extra.extend(reflector(0.66, 0.52, 0.06, 0.06))
-        # tow eye bracket on the slab
-        y = yf(0.45, 0.47)
-        extra.extend(mb_box((0.45, y + 0.004, 0.47), (0.05, 0.02, 0.06), 'caliper', bevel=0.004))
-        extra.extend(bar_rear(bvh, -0.5, 0.5, 0.407, 0.02, 0.006, 'metal'))
-    elif code == 'rb04':
-        extra.extend(floor(0.03, 'carbon'))
-        extra.extend(diff_fins([0.30], h=0.13, back=0.04, mat='carbon'))
-        extra.extend(reflector(0.0, 0.49, 0.06, 0.15, 'trim_black', both=False))
-        extra.extend(reflector(0.0, 0.49, 0.036, 0.12, 'lamp_red', both=False, lift=0.0042))
-    elif code == 'rb05':
-        extra.extend(floor())
-        extra.extend(bar_rear(bvh, -0.80, 0.80, 0.49, 0.06, 0.045, 'trim_chrome', inset=0.004, n=32))
-        extra.extend(bar_rear(bvh, -0.78, 0.78, 0.49, 0.018, 0.05, 'rubber', inset=0.004, n=32))
-        for sx in (1, -1):
-            x = 0.30 * sx
-            y = yf(x, 0.49) - 0.045
-            extra.extend(mb_box((x, y - 0.012, 0.48), (0.05, 0.035, 0.12), 'trim_chrome', bevel=0.014))
-            extra.extend(K.surface_plate(samp, S.circle(0.68 * sx, 0.43, 0.03, 20), 0.005, 'lens_red', res=0.008,
-                                         lift=0.0004, side_mat='trim_chrome'))
-    elif code == 'rb06':
-        extra.extend(floor(0.06, 'carbon'))
-        extra.extend(diff_fins([0.22, 0.30, 0.61], h=0.15, back=0.07, mat='carbon'))
-        extra.extend(reflector(0.73, 0.56, 0.14, 0.014))
-    elif code == 'rb07':
-        extra.extend(floor(0.0, 'paint_rbumper'))
-        extra.extend(bar_rear(bvh, -0.77, 0.77, 0.48, 0.02, 0.008, 'lamp_red', n=32))
-    elif code == 'rb08':
-        extra.extend(floor(0.16, 'carbon', z0=0.2))
-        extra.extend(diff_fins([0.22, 0.30, 0.61], h=0.2, back=0.17, mat='carbon', z0=0.2))
-        extra.extend(reflector(0.0, 0.47, 0.06, 0.12, 'trim_black', both=False))
-        extra.extend(reflector(0.0, 0.47, 0.036, 0.1, 'lamp_red', both=False, lift=0.0042))
-    elif code == 'rb09':
-        extra.extend(floor(0.03))
-        extra.extend(diff_fins([0.30], h=0.12, back=0.03))
-        extra.extend(reflector(0.70, 0.43, 0.05, 0.014))
-    return bm, extra, label
-
-
-RB_CODES = ['rb%02d' % i for i in range(10)]
 
 
 # ---------------------------------------------------------------- exhausts

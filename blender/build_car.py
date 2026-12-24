@@ -402,8 +402,8 @@ def part_modules():
     if hasattr(C, 'PARTS'):
         import importlib
         M = importlib.import_module(C.PARTS)
-        return dict(fb=M, rb=M, bn=M, gr=M, sp=M)
-    return dict(fb=VF, rb=VR, bn=VS, gr=VF, sp=VR)
+        return dict(fb=M, bn=M, gr=M, sp=M)
+    return dict(fb=VF, bn=VS, gr=VF, sp=VR)
 
 
 def build_variants(root, parts):
@@ -428,6 +428,8 @@ def build_variants(root, parts):
     rbv = bm_bvh(ctx['rb_stock'])
     ctx['rear_face_y'] = D.face_y(rbv, 0.0, getattr(C, 'REAR_FACE_Z', 0.42), front=False)
     ctx['rear_tip_y'] = ctx['rear_face_y'] - 0.018
+    import cc_rear as RR
+    RR.prepare(ctx)
     fit = {'front_lip_z': ctx['fb_lip_z'], 'rear_face_y': ctx['rear_face_y'], 'rear_tip_y': ctx['rear_tip_y'],
            'exhaust_zone': {'x': VR.ZONE_X, 'z': VR.ZONE_Z}, 'skirt_y': VS.SKIRT_Y, 'skirt_top_z': VS.SKIRT_Z,
            'arch_radius': B.ARCH_R, 'axle_z': B.AXLE_Z, 'wheelbase': [B.WHEELBASE_F, B.WHEELBASE_R],
@@ -448,10 +450,17 @@ def build_variants(root, parts):
         add_variant(e, 'fbumper__' + code, ob, extra, label)
         L.empty('PlateMount__' + code, plate, ob)
     e = slot('rbumper', root)
-    for code in pick(PM['rb'].RB_CODES):
-        bm, extra, label = PM['rb'].make_rb(ctx, code)
+    for code in pick(RR.RB_CODES):
+        bm, extra, label = RR.make_rb(ctx, code)
         ob = B.bm_to_named_obj(bm, 'rbumper__' + code, regions, gap=0.0, parent=e, sharp_deg=30)
         add_variant(e, 'rbumper__' + code, ob, extra, label)
+    e = slot('diffuser', root)
+    for code in pick(RR.DF_CODES):
+        mb, fill, label = RR.make_diffuser(ctx, code)
+        ob = add_variant(e, 'diffuser__' + code, None, mb, label)
+        for lane, f in fill.items():
+            if f.f:
+                f.to_obj('Fill_%s_%s' % (lane, code), parent=ob, recalc=False)
     e = slot('bonnet', hinges['bonnet'])
     for code in pick(PM['bn'].BN_CODES):
         bm, extra, label = PM['bn'].make_bonnet(ctx, code)
@@ -492,6 +501,7 @@ def build_variants(root, parts):
     for code in pick(VR.EX_CODES):
         mb, flames, label = VR.make_exhaust(ctx, code)
         ob = add_variant(e, 'exhaust__' + code, None, mb, label)
+        ob['lanes'] = exhaust_lanes(flames)
         for i, (p, r) in enumerate(flames):
             fe = L.empty('Flame__%s_%d' % (code, i), p, ob)
             fe['radius'] = r
@@ -502,6 +512,11 @@ def build_variants(root, parts):
     KT.build_kits(root, parts, slots, add_variant)
     print('variants built in %.1fs (body kits %.1fs)' % (time.time() - t0, time.time() - t1))
     return slots, fit, ctx
+
+
+def exhaust_lanes(flames):
+    """Which of the diffuser's outlets ('l', 'c', 'r') an exhaust comes out of."""
+    return ''.join(sorted({'c' if abs(p[0]) < 0.2 else ('r' if p[0] > 0 else 'l') for p, r in flames}))
 
 
 def check_fitment(parts, slots, fit):
@@ -551,6 +566,21 @@ def check_fitment(parts, slots, fit):
         t = bvh_world(mesh_children(rb))
         bad = [n for n, b in ex.items() if ov(t, b)]
         record('exhausts vs %s' % rb.name, len(bad), ', '.join(bad))
+    df = {v.name: bvh_world(mesh_children(v)) for v in var_list('diffuser')}
+    boot_up = bvh_world(mesh_children(hinges['boot']), hinge_matrix(hinges['boot'], *OPEN['boot']))
+    for rb in var_list('rbumper'):
+        t = bvh_world(mesh_children(rb))
+        bad = [n for n, b in df.items() if ov(t, b)]
+        record('diffusers vs %s' % rb.name, len(bad), ', '.join(bad))
+        record('boot open vs %s' % rb.name, ov(t, boot_up))
+    # an exhaust against each diffuser with only the outlets filled that it doesn't use
+    for v in var_list('diffuser'):
+        bad = []
+        for x in var_list('exhaust'):
+            obs = [o for o in mesh_children(v) if not (o.name.startswith('Fill_') and o.name[5] in x['lanes'])]
+            if ov(bvh_world(obs), ex[x.name]):
+                bad.append(x.name)
+        record('exhausts vs %s' % v.name, len(bad), ', '.join(bad))
     sp = {v.name: bvh_world(mesh_children(v), Matrix.Translation((0, 0, -0.0015))) for v in var_list('splitter')}
     for fb in var_list('fbumper'):
         t = bvh_world([o for o in mesh_children(fb)])

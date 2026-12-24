@@ -2,6 +2,7 @@
  "counts": {
   "fbumper": 10,
   "rbumper": 10,
+  "diffuser": 10,
   "bonnet": 10,
   "splitter": 10,
   "grille": 10,
@@ -556,6 +557,186 @@
   },
   {
    "check": "exhausts vs rbumper__rb09",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "diffusers vs rbumper__rb00",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "boot open vs rbumper__rb00",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "diffusers vs rbumper__rb01",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "boot open vs rbumper__rb01",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "diffusers vs rbumper__rb02",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "boot open vs rbumper__rb02",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "diffusers vs rbumper__rb03",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "boot open vs rbumper__rb03",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "diffusers vs rbumper__rb04",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "boot open vs rbumper__rb04",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "diffusers vs rbumper__rb05",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "boot open vs rbumper__rb05",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "diffusers vs rbumper__rb06",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "boot open vs rbumper__rb06",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "diffusers vs rbumper__rb07",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "boot open vs rbumper__rb07",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "diffusers vs rbumper__rb08",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "boot open vs rbumper__rb08",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "diffusers vs rbumper__rb09",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "boot open vs rbumper__rb09",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "exhausts vs diffuser__df00",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "exhausts vs diffuser__df01",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "exhausts vs diffuser__df02",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "exhausts vs diffuser__df03",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "exhausts vs diffuser__df04",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "exhausts vs diffuser__df05",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "exhausts vs diffuser__df06",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "exhausts vs diffuser__df07",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "exhausts vs diffuser__df08",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "exhausts vs diffuser__df09",
    "overlaps": 0,
    "ok": true,
    "note": ""
@@ -2245,14 +2426,14 @@
    0.1
   ],
   "rbumper__rb03": [
-   0.0406,
-   0.0406,
-   0.0406
-  ],
-  "rbumper__rb04": [
    0.1,
    0.1,
    0.1
+  ],
+  "rbumper__rb04": [
+   0.0559,
+   0.0559,
+   0.0559
   ],
   "rbumper__rb05": [
    0.1,
@@ -2275,6 +2456,56 @@
    0.1
   ],
   "rbumper__rb09": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "diffuser__df00": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "diffuser__df01": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "diffuser__df02": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "diffuser__df03": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "diffuser__df04": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "diffuser__df05": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "diffuser__df06": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "diffuser__df07": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "diffuser__df08": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "diffuser__df09": [
    0.1,
    0.1,
    0.1
@@ -2730,9 +2961,9 @@
    0.0609
   ],
   "kit__k3": [
-   0.041,
-   0.041,
-   0.041
+   0.0488,
+   0.0488,
+   0.0488
   ],
   "kitbonnet__k1": [
    0.1,

@@ -16,13 +16,17 @@ It is a standalone, buildless static web app with its own URL, manifest scope an
   `fonts/` (OFL), `icons/`, `assets/cars/<id>.glb`, `manifest.webmanifest`,
   `sw.js`.
 - `blender/`: the cars' source. Three cars: `hatch` (Rocket), `saloon` (Ronin), `coupe` (Kitsune).
-  - `build_car.py` rebuilds one car from scratch (`CC_CAR=<id>`): body, details, wheels, 11 slots × 10
+  - `build_car.py` rebuilds one car from scratch (`CC_CAR=<id>`): body, details, wheels, 14 slots × 10
     variants, the automated fitment checks, `<id>.blend` and `out/<id>-raw.glb` (git-ignored).
   - `car_<id>.py` is each car's spec: body loft, doors (`RDOOR_*` for rear doors), glass, lamps,
     wipers, engine bay, underside, hinge angles (`OPEN`) and the numbers that refit the shared kit
     (`SPLIT_*`, `EX_*`, `SK_*`, `AR_*`). `cc_spec.py` picks the spec from `CC_CAR`.
-  - Car-specific panel designs (front/rear bumpers, grilles, bonnets, spoilers): the hatch's are in
-    `cc_var_front.py` / `cc_var_rear.py`; the others are `var_<id>.py` (named by `PARTS` in the
+  - `cc_rear.py` holds every car's rear bumpers (`DESIGNS[car]`, ten each) and the ten shared
+    diffusers (`make_diffuser`). A bumper is about its own form; everything under the tail belongs to
+    the `diffuser` slot. No bumper dips below `ZONE_Z` inside `|x| < ZONE_X`, and diffuser strakes stay
+    out of the exhaust outlets (`LANES`).
+  - Car-specific panel designs (front bumpers, grilles, bonnets, spoilers): the hatch's are in
+    `cc_var_front.py` / `cc_var_rear.py` (which also has the exhausts); the others are `var_<id>.py` (named by `PARTS` in the
     spec), built on the helpers in `cc_var_kit.py`. Splitters, skirts, arches, exhausts and alloys
     are shared and refit from the spec.
   - `cc_kit.py` holds the per-car detail kit (factory lamps, wipers, engine bay, interior, underside).
@@ -104,7 +108,7 @@ not ship a GLB from a run with failures.
 - Each car's GLB follows the same contract.
 - Slots are empties `Slot_<slot>`. Variants are `<slot>__<code>`, with a `label` extra. A variant's
   extra parts are its children.
-- Slots: `fbumper fb00-09`, `rbumper rb00-09`, `splitter fs00-09`, `grille gr00-09`, `bonnet bn00-09`,
+- Slots: `fbumper fb00-09`, `rbumper rb00-09`, `diffuser df00-09`, `splitter fs00-09`, `grille gr00-09`, `bonnet bn00-09`,
   `skirts sk00-09`, `arches ar00-09` (with a `track` extra that widens the wheels),
   `spoiler sp00-09`, `exhaust ex00-09`, `headlight hl00-09`, `taillight tl00-09`, `roof rf00-07`
   (+ `rf08/rf09` tops on the Kitsune, with `top` and `hide` extras).
@@ -122,6 +126,8 @@ not ship a GLB from a run with failures.
   doors ∓62°, bonnet +52°, boot −75°. three.js uses the same signs: Blender Z becomes three Y.
 - Wheels: `WheelLib` holds `Tyre`, `BrakeDisc`, `Caliper` and `Alloy__al00-09`, built for the right side.
   The app clones them into `Wheel_FL/FR/RL/RR` and mirrors the left side.
+- Diffusers have children `Fill_l/c/r_<code>` that close the left, centre and right exhaust outlets. An
+  exhaust's `lanes` extra names the outlets it uses; `car._fillOutlets()` hides those fills.
 - `PlateMount__fbXX` sits under each front bumper. `Flame__exXX_i` empties carry a `radius`.
 - Materials are matched by name (`paint_<panel>`, `trim_*`, `glass`, `lamp_*`, `rim`, …).
   See `web/js/materials.js`.
