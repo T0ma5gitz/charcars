@@ -233,6 +233,18 @@ not ship a GLB from a run with failures.
   road edges) and a polar far mesh, which sinks itself out of sight under the corridor. Keep the road
   dead straight and level for |s| < 26 (the car drives in and out along it) and the lay-by verge on
   the hill side (the hero camera stands there).
+- Fuji (v4.29): `layby(s)` is the hill-side lay-by's depth and `terrace(s)` the blossom shelf below the road.
+  Keep the sight line from the lay-by past the car to `FUJI` clear: no props at x 6 to 22, z -2 to -24.
+  `js/fuji-meet.js` holds the buildings and props: one mesh coloured per vertex (`Solid`) and one for everything
+  printed or made of cloth (`Prints`, one atlas; `fx` = sway, phase, night glow, kind). Lettering comes from
+  `js/kanji.js` (outlines of only the characters used). `js/fuji-life.js` holds what moves, nearly all of it
+  in shaders from one clock, `X.time`; `X.night` (0 to 1) lights everything after dark. There are no extra real
+  lights: pools on the ground are in `POOLS`, and lamp panels in `envScene` light the paint.
+- A scene may offer `life` (`update(dt, camera, carId, calm)`; `hold = true` stops it for checks), `ground(x, z)` and
+  `solids` (boxes `[x0, x1, top, z0, z1]`). `loop()` in main.js draws a living scene at 30 fps, lets it rest after 65-75 s
+  untouched, and never redraws shadows for it. `landKeepOut` keeps the camera out of ground and solids.
+- `web/assets/scenery/meet.bin` (1 MB) is four light copies of the game's own cars, made by `tools/bake-meet.mjs`
+  (needs meshoptimizer: `MESHOPT=<dir>`). Bake again if those cars' bodies change. It isn't in `CORE`.
 - `js/scene-workshop.js`: static props are merged per material (`buckets`) to keep draw calls low.
   The reflection environment is a simplified copy of the room with bright lights (`envScene`); the
   light controls recolour it through `rig.apply` and `_rebuildEnv`.

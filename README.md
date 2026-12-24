@@ -1,7 +1,22 @@
-# CharCars v4.28.1
+# CharCars v4.29.0
 
 Charlie's true-3D car-customisation garage: six bespoke cars, 130 swappable parts each, paint,
 decals, sounds, four scenes and a photo mode. It's a Wardstar Games app.
+
+## New in v4.29: the pass comes alive
+- **The Fuji scene is rebuilt around the mountain.** The lay-by is deep enough to stand back and frame the car with
+  the whole of Fuji behind it, between cherry trees in bloom and a five-storey pagoda. Fuji itself has new snow,
+  light and haze.
+- **The camera no longer goes into the hillside.** It stops short of the ground and the buildings, and eases back
+  out when the way is clear.
+- **A meet at the top of the pass:** a teahouse with a tiled roof, noren and red lanterns, glowing vending machines,
+  a shrine with a torii gate, carp streamers, banners, azalea hedges, and two of the game's own cars parked up.
+- **Cars run the pass.** Every half minute or so one or two go by, sideways with tyre smoke through the bends, with
+  their own sound. They are never the car you brought, and they steer round the camera.
+- **It moves:** falling petals, flags and streamers in the wind, drifting mist, birds.
+- **After dark** the lanterns, vending machines and pagoda light up and show in the car's paint, the town glitters in
+  the valley, and there are fireworks. Set the time in Photo Mode's Light panel.
+- It settles to a still picture about a minute after the last touch, to save the battery.
 
 ## New in v4.28.1
 - **Fixed: black walls at Home.** Some surface pictures (brick, roof tiles) had gone missing on the phone, most
