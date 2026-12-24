@@ -123,15 +123,35 @@ uniform sampler2D tColor, tBloom;
 uniform float uEV, uBloom, uSat, uCon, uFade, uSplit, uMono, uTemp, uTintG, uVig, uGrain, uCA, uTime, uSepia;
 uniform vec3 uShadow, uHigh;
 uniform vec2 uRes;
+uniform float uFish;         // 0 = a plain lens
+uniform vec2 uSrc;
+// a crisp enlargement (Catmull-Rom in five taps): the middle of a fisheye picture is blown up
+// (weighed with the highlights held down, or a lamp's glare would ring)
+vec3 soft(vec2 uv){ vec3 c = max(texture2D(tColor, uv).rgb, 0.); return c / (1. + c); }
+vec3 crisp(vec2 uv){
+  vec2 p = uv * uSrc, c = floor(p - .5) + .5, f = p - c;
+  vec2 w0 = f * (-.5 + f * (1. - .5 * f)), w1 = 1. + f * f * (-2.5 + 1.5 * f), w2 = f * (.5 + f * (2. - 1.5 * f)), w3 = f * f * (-.5 + .5 * f);
+  vec2 w12 = w1 + w2, t0 = (c - 1.) / uSrc, t3 = (c + 2.) / uSrc, t12 = (c + w2 / w12) / uSrc;
+  float a = w12.x * w0.y, b = w0.x * w12.y, m = w12.x * w12.y, d = w3.x * w12.y, e = w12.x * w3.y;
+  vec3 k = soft(vec2(t12.x, t0.y)) * a + soft(vec2(t0.x, t12.y)) * b + soft(t12) * m + soft(vec2(t3.x, t12.y)) * d + soft(vec2(t12.x, t3.y)) * e;
+  k = clamp(k / (a + b + m + d + e), 0., .985);
+  return k / (1. - k);
+}
 float hash(vec2 p){ p = fract(p * vec2(443.897, 441.423)); p += dot(p, p.yx + 19.19); return fract((p.x + p.y) * p.x); }
 void main(){
   vec2 d = vUv - .5;
+  vec2 uv = vUv;
+  if (uFish > 0.) {            // fisheye: see fishScale() below
+    vec2 as = vec2(uRes.x / uRes.y, 1.);
+    float q = length(d * as) / (.5 * length(as));
+    uv = .5 + d * (1. + uFish * q * q) / (1. + uFish);
+  }
   vec3 c;
   if (uCA > 0.) {
     vec2 o = d * uCA * .012;
-    c = vec3(texture2D(tColor, vUv + o).r, texture2D(tColor, vUv).g, texture2D(tColor, vUv - o).b);
-  } else c = texture2D(tColor, vUv).rgb;
-  c += texture2D(tBloom, vUv).rgb * uBloom;
+    c = vec3(texture2D(tColor, uv + o).r, texture2D(tColor, uv).g, texture2D(tColor, uv - o).b);
+  } else c = uFish > 0. ? crisp(uv) : texture2D(tColor, uv).rgb;
+  c += texture2D(tBloom, uv).rgb * uBloom;
   c *= exp2(uEV);
   gl_FragColor = vec4(c, 1.);
   #include <tonemapping_fragment>
@@ -154,6 +174,24 @@ void main(){
   s += (hash(vUv * uRes + uTime) - .5) * uGrain * .22;
   gl_FragColor = vec4(clamp(s, 0., 1.), 1.);
 }`;
+
+// Fisheye. The scene is drawn through a wider lens (fishM times the tangent) and bent back in the last pass:
+// the middle of the picture keeps its size, and further out more and more of the scene is squeezed in.
+// fishBend (`b`) sets how much: a point q of the way to the corner shows what a plain lens has at q (1 + b q²).
+export const fishBend = (fish) => (fish > 0.004 ? Math.pow(fish, 0.8) * 1.35 : 0);
+export const fishM = (fish) => 1 + fishBend(fish);
+// The enlarged middle needs finer source pixels: drawn this much bigger, with half the antialiasing samples,
+// so it takes no more memory than a plain photo.
+export const fishSS = (fish) => (fishBend(fish) ? 1.25 : 1);
+// a point of the picture (-1..1 each way) to where the plain lens would have it, and back
+export function fishScale(x, y, aspect, fish, back = false) {
+  const b = fishBend(fish), q = Math.hypot(x * aspect, y) / Math.hypot(aspect, 1);
+  if (!b || q < 1e-5) return 1;
+  if (!back) return 1 + b * q * q;
+  let u = Math.min(q, 1);
+  for (let i = 0; i < 12; i++) u -= (u * (1 + b * u * u) - q) / (1 + 3 * b * u * u);
+  return u / q;
+}
 
 // ------------------------------------------------------------------ particles
 const P_VERT = `
@@ -341,7 +379,7 @@ export class PhotoFX {
     this.mDof = sm(DOF, { tColor: { value: null }, tDepth: { value: null }, cNear: { value: 0.1 }, cFar: { value: 100 }, uFocus: { value: 5 }, uScale: { value: 0 }, uMaxR: { value: 20 }, uBoost: { value: 2 }, uShape: { value: 0 }, uPx: { value: new THREE.Vector2() } });
     this.mBright = sm(BRIGHT, { tColor: { value: null }, uExp: { value: 1 } });
     this.mBlur = sm(BLUR, { tColor: { value: null }, uStep: { value: new THREE.Vector2() } });
-    const f = { tColor: { value: null }, tBloom: { value: null }, uBloom: { value: 0 }, uRes: { value: new THREE.Vector2() }, uTime: { value: 0 } };
+    const f = { tColor: { value: null }, tBloom: { value: null }, uBloom: { value: 0 }, uRes: { value: new THREE.Vector2() }, uTime: { value: 0 }, uFish: { value: 0 }, uSrc: { value: new THREE.Vector2(1, 1) } };
     for (const k of ['uEV', 'uSat', 'uCon', 'uFade', 'uSplit', 'uMono', 'uSepia', 'uTemp', 'uTintG', 'uVig', 'uGrain', 'uCA']) f[k] = { value: 0 };
     f.uShadow = { value: new THREE.Vector3(1, 1, 1) }; f.uHigh = { value: new THREE.Vector3(1, 1, 1) };
     this.mFinal = sm(FINAL, f, { toneMapped: true });
@@ -351,9 +389,10 @@ export class PhotoFX {
     this.size = new THREE.Vector2();
     this.blackBg = new THREE.Color(0);
   }
-  setSize(w, h) {
+  setSize(w, h, samples) {
     if (this.size.x === w && this.size.y === h) return;
     this.size.set(w, h);
+    this.rtScene.samples = this.rtMask.samples = samples;
     this.rtScene.setSize(w, h); this.rtMask.setSize(w, h); this.rtA.setSize(w, h); this.rtB.setSize(w, h);
     const bw = Math.max(1, Math.round(w / 4)), bh = Math.max(1, Math.round(h / 4));
     this.rtB1.setSize(bw, bh); this.rtB2.setSize(bw, bh);
@@ -363,8 +402,9 @@ export class PhotoFX {
   // s: the settings (see main.js); car: the Car; t: seconds, for grain
   render(scene, camera, s, car, t, particles) {
     const r = this.r;
-    const db = r.getDrawingBufferSize(new THREE.Vector2());
-    this.setSize(db.x, db.y);
+    const M = fishM(s.fish);          // the middle is enlarged this much at the end: blurs are drawn that much smaller
+    const out = r.getDrawingBufferSize(new THREE.Vector2()), db = out.clone().multiplyScalar(fishSS(s.fish)).round();
+    this.setSize(db.x, db.y, fishSS(s.fish) > 1 ? Math.min(2, this.samples) : this.samples);
     // 1. the scene, in HDR with depth
     r.setRenderTarget(this.rtScene); r.render(scene, camera);
     let src = this.rtScene.texture;
@@ -373,7 +413,7 @@ export class PhotoFX {
       this._mask(scene, camera, car);
       const m = this.mMotion.uniforms;
       const dir = this._travel(camera, car);
-      m.uDir.value.copy(dir).multiplyScalar(s.motion * 0.16);
+      m.uDir.value.copy(dir).multiplyScalar(s.motion * 0.16 / M);
       m.uSpin.value = s.motion * 2.4;
       this._wheels(camera, car, m);
       m.tColor.value = src; m.tMask.value = this.rtMask.texture;
@@ -390,7 +430,7 @@ export class PhotoFX {
       d.uScale.value = s.dof * d.uMaxR.value * s.focus * lensK * 1.4;
       d.uBoost.value = s.bokeh * 6;
       d.uShape.value = s.shape;
-      d.uPx.value.set(1 / 900 * db.y / db.x, 1 / 900);
+      d.uPx.value.set(1 / 900 * db.y / db.x / M, 1 / 900 / M);
       this._pass(this.mDof, src === this.rtA.texture ? this.rtB : this.rtA); src = (src === this.rtA.texture ? this.rtB : this.rtA).texture;
     }
     // particles, with their own bokeh, on top of the (already blurred) scene
@@ -401,7 +441,7 @@ export class PhotoFX {
       const u = particles.uni, d = this.mDof.uniforms, on = s.dof > 0.001;
       u.tDepth.value = this.depth; u.uRes.value.set(db.x, db.y); u.cNear.value = camera.near; u.cFar.value = camera.far;
       u.uFocus.value = Math.max(0.3, s.focus); u.uCocK.value = on ? d.uScale.value * (0.6 + s.bokeh * 0.8) : 0; u.uMaxR.value = on ? d.uMaxR.value * 1.6 : 0;
-      u.uPxRef.value = db.y / 900; u.uShape.value = s.shape;
+      u.uPxRef.value = db.y / 900 / M; u.uShape.value = s.shape;
       const ac = r.autoClear; r.autoClear = false; r.setRenderTarget(tgt); r.render(particles.scene, camera); r.autoClear = ac;
       src = tgt.texture;
     }
@@ -412,8 +452,8 @@ export class PhotoFX {
       this._pass(this.mBright, this.rtB1);
       const bw = this.rtB1.width, bh = this.rtB1.height;
       for (let i = 0; i < 2; i++) {
-        this.mBlur.uniforms.tColor.value = this.rtB1.texture; this.mBlur.uniforms.uStep.value.set((1 + i) / bw, 0); this._pass(this.mBlur, this.rtB2);
-        this.mBlur.uniforms.tColor.value = this.rtB2.texture; this.mBlur.uniforms.uStep.value.set(0, (1 + i) / bh); this._pass(this.mBlur, this.rtB1);
+        this.mBlur.uniforms.tColor.value = this.rtB1.texture; this.mBlur.uniforms.uStep.value.set((1 + i) / bw / M, 0); this._pass(this.mBlur, this.rtB2);
+        this.mBlur.uniforms.tColor.value = this.rtB2.texture; this.mBlur.uniforms.uStep.value.set(0, (1 + i) / bh / M); this._pass(this.mBlur, this.rtB1);
       }
       bloom = this.rtB1.texture;
     }
@@ -426,7 +466,7 @@ export class PhotoFX {
     f.uMono.value = L(0, F.mono); f.uSepia.value = L(0, F.sepia); f.uTemp.value = L(0, F.temp) + s.warmth; f.uTintG.value = L(0, F.tint);
     f.uShadow.value.set(...F.sh); f.uHigh.value.set(...F.hi);
     f.uVig.value = Math.min(1, L(N.vig, F.vig) + s.vignette); f.uGrain.value = Math.min(1, L(0, F.grain) + s.grain); f.uCA.value = L(0, F.ca);
-    f.uEV.value = s.ev || 0; f.uRes.value.set(db.x, db.y); f.uTime.value = (t * 60) % 1000;
+    f.uFish.value = fishBend(s.fish); f.uSrc.value.copy(db); f.uEV.value = s.ev || 0; f.uRes.value.set(out.x, out.y); f.uTime.value = (t * 60) % 1000;
     this._pass(this.mFinal, null);
   }
   _mask(scene, camera, car) {
