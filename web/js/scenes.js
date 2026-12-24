@@ -154,7 +154,7 @@ function* fujiGen(renderer) {
   envScene.add(new THREE.Mesh(hg, hillM));
   // after dark the lit teahouse, vending machines and lay-by lamp show in the car's paint
   const lampPanels = [[14, 1.7, 17.5, 8, 2.1, 1.0, 0.5, 0.2, 2.6], [16.6, 1.0, 12, 3.2, 1.8, 0.6, 0.82, 1, 3.2], [8.9, 5.7, -1.4, 1.4, 0.7, 1, 0.78, 0.48, 9]].map(([x, y, z, w, h, r, gg, b, k]) => {
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })); m.position.set(x, y, z); m.lookAt(0, 0.8, 0); m.visible = false; envScene.add(m);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial()); m.position.set(x, y, z); m.lookAt(0, 0.8, 0); m.visible = false; envScene.add(m);
     return { m, c: new THREE.Color(r, gg, b).multiplyScalar(k) };
   });
   const onLight = ({ el, day, rig }) => {

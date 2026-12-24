@@ -29,8 +29,6 @@ AR_DZ = AXLE_Z - 0.315
 AR_DX = getattr(_C, 'TRACK_X', 0.77) - 0.77
 AR_DOOR = getattr(_C, 'AR_DOOR', 0.905)          # arch kits stop short of the front door shut line
 AR_RDOOR = getattr(_C, 'AR_RDOOR', None)         # ... and of the rear door's, on four-door cars
-AR_GILL_Z = getattr(_C, 'AR_GILL_Z', 0.745)
-ARCH_WRAP = getattr(_C, 'ARCH_WRAP', False)      # low wings that fold over the wheel: see ArchSkin
 
 
 def SY(y):
@@ -103,31 +101,52 @@ def make_skirt(ctx, code):
                                'carbon' if code in ('sk06',) and j in (3, 4) else P)
             side.add_f(list(reversed(rows[0])), P)
             side.add_f(rows[-1], P)
-        xa = side_x(bvh, 0.0, SKIRT_Z, 1) or 0.87
-        if code == 'sk03':
-            for yy in (SY(-0.84), SY(-0.76)):
-                side.extend(mb_extrude_poly([(yy, SKIRT_Z - 0.072), (yy - 0.05, SKIRT_Z - 0.072), (yy - 0.05, SKIRT_Z - 0.02)],
-                                            -0.003, 0.003, 'carbon', plane='yz', at=xa + 0.05))
-        elif code == 'sk04':
-            for yy in (SY(-0.55), SY(-0.62), SY(-0.69), SY(-0.76)):
-                side.extend(mb_box((xa + 0.034, yy, SKIRT_Z - 0.06), (0.004, 0.04, 0.05), 'mesh_dark', bevel=0.002))
+        X = lambda y: side_x(bvh, y, SKIRT_Z, 1) or 0.87        # the sill's own line, which bows along the car
+        xa = X(0.0)
+
+        def upright(ys, dzs, dx, mat, t=0.0035):
+            """A fin standing along the blade, bent to the sill's line: ys/dzs are its outline."""
+            pts = list(zip(ys, dzs))
+            a = [side.add_v((X(SY(y)) + dx - t, SY(y), SKIRT_Z + dz)) for y, dz in pts]
+            b = [side.add_v((X(SY(y)) + dx + t, SY(y), SKIRT_Z + dz)) for y, dz in pts]
+            side.add_f(a, mat)
+            side.add_f(b[::-1], mat)
+            for i in range(len(pts)):
+                j = (i + 1) % len(pts)
+                side.add_f((a[j], a[i], b[i], b[j]), mat)
+        if code == 'sk03':                             # a winglet curls up at the back of the blade
+            upright([-0.52, -0.77, -0.775, -0.755, -0.72, -0.64], [-0.074, -0.074, -0.012, -0.008, -0.014, -0.046], 0.0555, P)
+        elif code == 'sk04':                           # five gills low down ahead of the rear wheel
+            for k in range(5):
+                y0 = -0.46 - 0.062 * k
+                face = lambda y, dz: Vector((X(SY(y)) + lerp(0.0325, 0.0345, (-dz - 0.050) / 0.045), SY(y), SKIRT_Z + dz))
+                slot = [(y0, -0.052), (y0 - 0.034, -0.052), (y0 - 0.050, -0.092), (y0 - 0.016, -0.092)]
+                a = [side.add_v(face(y, dz) + Vector((0.0010, 0, 0))) for y, dz in slot]
+                b = [side.add_v(face(y, dz) - Vector((0.0040, 0, 0))) for y, dz in slot]
+                side.add_f(a, 'mesh_dark')
+                side.add_f(b[::-1], 'mesh_dark')
+                for i in range(4):
+                    side.add_f((a[(i + 1) % 4], a[i], b[i], b[(i + 1) % 4]), 'mesh_dark')
+                # its hood: flush at the front, standing out over the slot at the back
+                hood = [face(y, dz) + Vector((dx, 0, 0)) for y, dz, dx in ((y0 + 0.022, -0.050, -0.001), (y0 - 0.006, -0.050, 0.0075), (y0 - 0.006, -0.050, -0.002))]
+                foot = [face(y, dz) + Vector((dx, 0, 0)) for y, dz, dx in ((y0 + 0.006, -0.094, -0.001), (y0 - 0.022, -0.094, 0.0075), (y0 - 0.022, -0.094, -0.002))]
+                h, g = [side.add_v(q) for q in hood], [side.add_v(q) for q in foot]
+                side.add_f(h, P)
+                side.add_f(g[::-1], P)
+                for i in range(3):
+                    side.add_f((h[(i + 1) % 3], h[i], g[i], g[(i + 1) % 3]), P)
         elif code == 'sk05':
             fl = MB()
-            fl.extend(mb_box((xa - 0.06, SY(0.875), 0.16 + SK_DZ), (0.18, 0.008, 0.2), 'rubber', bevel=0.003))
-            fl.extend(mb_box((xa - 0.06, SY(0.879), 0.11 + SK_DZ), (0.15, 0.004, 0.04), 'interior_accent'))
+            xf = X(SY(0.875))
+            fl.extend(mb_box((xf - 0.06, SY(0.875), 0.16 + SK_DZ), (0.18, 0.008, 0.2), 'rubber', bevel=0.003))
+            fl.extend(mb_box((xf - 0.06, SY(0.879), 0.11 + SK_DZ), (0.15, 0.004, 0.04), 'interior_accent'))
             side.extend(fl)
-        elif code == 'sk06':
-            for yy in (SY(0.88), SY(-0.85)):
-                side.extend(mb_extrude_poly([(yy - 0.02, SKIRT_Z - 0.075), (yy + 0.02, SKIRT_Z - 0.075),
-                                             (yy + 0.0, SKIRT_Z - 0.03)], -0.003, 0.003, 'carbon', plane='yz',
-                                            at=xa + 0.066))
-        elif code == 'sk07':
-            pass
-        elif code == 'sk08':
-            for yy in (SY(0.5), SY(0.0), SY(-0.5)):
-                side.extend(mb_extrude_poly([(yy + 0.06, 0), (yy - 0.06, 0), (yy - 0.04, 0.035)], -0.003, 0.003,
-                                            'carbon', plane='yz', at=xa + 0.06).transformed(
-                    Matrix.Translation((0, 0, SKIRT_Z - 0.07))))
+        elif code == 'sk06':                           # a small fence at each end of the carbon blade
+            upright([0.70, 0.79, 0.785, 0.755], [-0.076, -0.076, -0.040, -0.034], 0.0655, 'carbon')
+            upright([-0.66, -0.76, -0.765, -0.735], [-0.076, -0.076, -0.024, -0.020], 0.0655, 'carbon')
+        elif code == 'sk08':                           # shark fins along the blade
+            for yy in (0.52, 0.18, -0.16, -0.50):
+                upright([yy + 0.075, yy - 0.075, yy - 0.070, yy - 0.045, yy - 0.005], [-0.074, -0.074, -0.028, -0.026, -0.046], 0.070, 'carbon')
         elif code == 'sk09' and PIPES:
             # a fat chrome pipe under a slotted heat shield, fed out of the front wing, turned out at the end
             zz, r = SKIRT_Z - 0.050, 0.036
@@ -154,11 +173,13 @@ def make_skirt(ctx, code):
         elif code == 'sk09':
             y0, y1 = SY(0.82), SY(-0.8)
             zz = 0.2 + SK_DZ
-            side.extend(mb_cyl((xa + 0.05, y0, zz), (xa + 0.05, y1, zz), 0.022, 'metal_dark', seg=12))
+            rail = [SY(v) for v in (0.82, 0.55, 0.28, 0.0, -0.27, -0.54, -0.80)]
+            for a, b in zip(rail, rail[1:]):           # bowed to the sill, like everything else down here
+                side.extend(mb_cyl((X(a) + 0.05, a, zz), (X(b) + 0.05, b, zz), 0.022, 'metal_dark', seg=12))
             for yy in (SY(0.7), SY(0.0), SY(-0.7)):
-                side.extend(mb_box((xa, yy, zz), (0.1, 0.05, 0.02), 'metal_dark'))
+                side.extend(mb_box((X(yy), yy, zz), (0.1, 0.05, 0.02), 'metal_dark'))
             for yy in (y0, y1):
-                side.extend(mb_cyl((xa + 0.05, yy, zz), (xa - 0.04, yy + (0.08 if yy > 0 else -0.08), zz + 0.0),
+                side.extend(mb_cyl((X(yy) + 0.05, yy, zz), (X(yy) - 0.04, yy + (0.08 if yy > 0 else -0.08), zz + 0.0),
                                    0.022, 'metal_dark', seg=12))
         o.extend(side if sx > 0 else side.mirrored_x())
     return o, label
@@ -168,44 +189,58 @@ SK_CODES = ['sk%02d' % i for i in range(10)]
 
 
 # ---------------------------------------------------------------- arches
-def arch_points(bvh, yc, a, r, sx=1):
-    """Point on (or just off) the body side at arch angle a, radial offset r from the arch circle."""
-    rr = ARCH_R + max(r, 0.003)
-    y = yc + math.cos(a) * rr
-    z = AXLE_Z + math.sin(a) * rr
-    x = side_x(bvh, y, z, 1)
-    if x is None:
-        x = 0.89
-    return Vector((x, y, z)), Vector((0, math.cos(a), math.sin(a)))
-
-
 class ArchSkin:
     """The bodywork round one wheel, walked outward from the arch's edge. at(a, s) is the point s metres
     along the skin at arch angle a, and its normal. On a low nose the wing folds flat over the wheel and
-    ends at the bonnet's shut line, so measuring straight up (arch_points) would run off into thin air."""
+    ends at the bonnet's shut line, so measuring straight up would run off into thin air. The angles run
+    a little past the axle line at both ends, down to the bottom of the bumper and of the sill."""
     STEP, REACH = 0.004, 0.20
+    D0, D1 = -24, 204
 
     def __init__(self, bvh, yc, front):
         self.c = Vector((0, yc, AXLE_Z))
-        self.lines = [self._walk(bvh, math.radians(d)) for d in range(0, 181)]
+        self.lines = [self._walk(bvh, math.radians(d)) for d in range(self.D0, self.D1 + 1)]
+        # the bodywork's own ends: the last angles, going down each side, with metal behind the arch's edge
+        lo, hi = 40 - self.D0, 140 - self.D0
+        # (where the metal turns under, its side jumps inwards from one degree to the next)
+        flush = lambda i, j: bool(self.lines[j]) and self.lines[i][0][0].x - self.lines[j][0][0].x < 0.012
+        while lo > 0 and flush(lo, lo - 1):
+            lo -= 1
+        while hi < len(self.lines) - 1 and flush(hi, hi + 1):
+            hi += 1
+        self.a0, self.a1 = math.radians(lo + self.D0 + 1.5), math.radians(hi + self.D0 - 1.5)
+        for i in range(len(self.lines)):
+            self.lines[i] = self.lines[i] or self.lines[min(max(i, lo), hi)]
         room = []
-        for d, line in enumerate(self.lines):
-            r, ca = (len(line) - 1) * self.STEP - 0.010, math.cos(math.radians(d))
+        for i, line in enumerate(self.lines):
+            a = math.radians(i + self.D0)
+            r, ca = (len(line) - 1) * self.STEP - 0.010, math.cos(a)
+            if math.sin(a) < 0.15:                     # by the sill and the bumper's end: along the ground, not down
+                r = max(r, 0.05)
             if front and ca < 0:
                 r = min(r, (yc - AR_DOOR) / -ca - ARCH_R)
             if not front and AR_RDOOR is not None and ca > 0:
                 r = min(r, (AR_RDOOR - yc) / ca - ARCH_R)
-            room.append(max(0.0, r))
+            if AXLE_Z + math.sin(a) * ARCH_R < SKIRT_Z + 0.03:      # beside the end of a side skirt
+                edge = SKIRT_Y[0] + 0.004 if front else SKIRT_Y[1] - 0.004
+                if front and ca < 0:
+                    r = min(r, (yc - edge) / -ca - ARCH_R)
+                if not front and ca > 0:
+                    r = min(r, (edge - yc) / ca - ARCH_R)
+            room.append(max(0.002, r))
         # the room there is, evened out so that a kit's edge runs in one clean sweep
-        low = [min(room[max(0, d - 7):d + 8]) for d in range(181)]
-        self.room = [sum(low[max(0, d - 7):d + 8]) / len(low[max(0, d - 7):d + 8]) for d in range(181)]
+        w, m = 12, len(room)
+        low = [min(room[max(0, d - w):d + w + 1]) for d in range(m)]
+        for _ in range(2):
+            low = [sum(low[max(0, d - w // 2):d + w // 2 + 1]) / len(low[max(0, d - w // 2):d + w // 2 + 1]) for d in range(m)]
+        self.room = low
 
     def _walk(self, bvh, a):
         rad = Vector((0, math.cos(a), math.sin(a)))
         pn = rad.cross(Vector((1, 0, 0))).normalized()
         p, n = bvh.ray_cast(self.c + rad * (ARCH_R + 0.003) + Vector((3, 0, 0)), Vector((-1, 0, 0)))[:2]
-        if p is None:
-            return [(self.c + rad * (ARCH_R + 0.003) + Vector((0.89, 0, 0)), Vector((1, 0, 0)))]
+        if p is None or p.x < 0.6:
+            return [] if math.sin(a) < 0.5 else [(self.c + rad * (ARCH_R + 0.003) + Vector((0.89, 0, 0)), Vector((1, 0, 0)))]
         line, prev = [(p, n)], rad
         while (len(line) - 1) * self.STEP < self.REACH:
             m = (n - pn * n.dot(pn)).normalized()
@@ -221,55 +256,71 @@ class ArchSkin:
         return [(q, sum((line[j][1] for j in range(max(0, i - 3), min(len(line), i + 4))), Vector()).normalized())
                 for i, (q, _) in enumerate(line)]
 
-    def _on(self, d, s):
-        line = self.lines[d]
+    def _on(self, i, s):
+        line = self.lines[i]
         f = min(max(s / self.STEP, 0.0), len(line) - 1.0)
         i = min(int(f), max(0, len(line) - 2))
         (p, n), (q, m) = line[i], line[min(i + 1, len(line) - 1)]
         return p.lerp(q, f - i), n.lerp(m, f - i)
 
+    def _deg(self, a):
+        d = min(max(math.degrees(a), self.D0), self.D1) - self.D0
+        i = min(int(d), len(self.lines) - 2)
+        return i, d - i
+
     def at(self, a, s):
-        d = min(max(math.degrees(a), 0.0), 180.0)
-        i = min(int(d), 179)
+        i, f = self._deg(a)
         (p, n), (q, m) = self._on(i, s), self._on(i + 1, s)
-        return p.lerp(q, d - i), n.lerp(m, d - i).normalized()
+        return p.lerp(q, f), n.lerp(m, f).normalized()
 
     def space(self, a):
-        d = min(max(math.degrees(a), 0.0), 180.0)
-        i = min(int(d), 179)
-        return lerp(self.room[i], self.room[i + 1], d - i)
+        i, f = self._deg(a)
+        return lerp(self.room[i], self.room[i + 1], f)
 
 
-def wrapped_arch(skin, prof, a0, a1, steps, mat, box, soft, flat=1):
-    """A flare that grows out of the skin: its foot lies along the bodywork, it's squeezed where the panel
-    is narrow, and it fades into the arch's edge at both ends. flat > 1 makes straight-edged segments,
-    whose foot still follows the skin that many times between two corners."""
+def box_reach(a, w):
+    """How far a boxed arch's outer line stands off the round opening at angle a: a rounded square."""
+    k = 3.4
+    c, s = abs(math.cos(a)), max(0.0, math.sin(a))
+    return (ARCH_R + w) / (c ** k + s ** k) ** (1 / k) - ARCH_R
+
+
+def round_profile(prof):
+    """A flare's section with its corners rounded off, leaving the body on its own line."""
+    pts = [Vector((dn, dr)) for dn, dr in prof]
+    ctl = [Vector((0.0, pts[0].y * 1.3))] + pts + [pts[-1]]
+    out = []
+    for i in range(1, len(ctl) - 2):
+        p0, p1, p2, p3 = ctl[i - 1:i + 3]
+        for k in range(4 if i < len(ctl) - 3 else 1):
+            t = k / 4
+            out.append(0.5 * (2 * p1 + (p2 - p0) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (3 * p1 - p0 - 3 * p2 + p3) * t ** 3))
+    return [(max(0.0, q.x), q.y) if q.y > 0 else (q.x, q.y) for q in out] + [prof[-1]]
+
+
+def arch_flare(skin, prof, a0, a1, steps, mat, box=False, flat=1, end=0.05, fade=38, open_end=False):
+    """A flare that grows out of the skin: its foot lies along the bodywork and it's squeezed where the panel
+    is narrow. It runs down to the bottom of the opening at both ends, thinning to `end` of its size over
+    `fade` degrees. flat > 1 makes straight-edged segments, whose foot still follows the skin that many times
+    between two corners. open_end leaves the flare full size at a1 and hollow, as an air outlet."""
     m = MB()
-    if soft:                                           # rounded sections, leaving the body on its own line
-        pts = [Vector((dn, dr)) for dn, dr in prof]
-        ctl = [Vector((0.0, pts[0].y * 1.3))] + pts + [pts[-1]]
-        out = []
-        for i in range(1, len(ctl) - 2):
-            p0, p1, p2, p3 = ctl[i - 1:i + 3]
-            for k in range(4 if i < len(ctl) - 3 else 1):
-                t = k / 4
-                out.append(0.5 * (2 * p1 + (p2 - p0) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (3 * p1 - p0 - 3 * p2 + p3) * t ** 3))
-        prof = [(max(0.0, q.x), q.y) if q.y > 0 else (q.x, q.y) for q in out] + [prof[-1]]
+    wmax = max(dr for _, dr in prof)
+    fade = math.radians(fade)
+
     def section(a):
-        e = smooth((a - a0) / math.radians(38)) * smooth((a1 - a) / math.radians(38))
-        e = 0.05 + 0.95 * e
-        boxk = 1.0 + 0.9 * abs(math.sin(2 * a)) ** 1.5 if box else 1.0
-        wide = max(dr for _, dr in prof) * e * boxk
+        e = smooth((a - a0) / fade) * (1.0 if open_end else smooth((a1 - a) / fade))
+        e = end + (1 - end) * e
+        wide = (box_reach(a, wmax) if box else wmax) * e
         fit = min(1.0, skin.space(a) / wide)
         rad = Vector((0, math.cos(a), math.sin(a)))
         edge, _ = skin.at(a, 0.0)
         row = []
         for dn, dr in prof:
             if dr > 0:
-                s = dr * e * boxk * fit
+                s = dr / wmax * wide * fit
                 p, n = skin.at(a, s)
                 out = Vector((1, 0, 0)).lerp(n, min(1.0, s / 0.05)).normalized()
-                p = p + out * (dn * e) - n * 0.003
+                p = p + out * (dn * e) - n * (0.003 if dn == 0 else 0.0)
             else:
                 p = Vector((edge.x + dn * e - 0.003, 0, 0)) + skin.c + rad * (ARCH_R + dr)
             row.append(p)
@@ -281,233 +332,226 @@ def wrapped_arch(skin, prof, a0, a1, steps, mat, box, soft, flat=1):
         if k:
             c0, c1 = (section(lerp(a0, a1, q / steps)) for q in (i // flat, i // flat + 1))
             row = [row[0]] + [u.lerp(v, k / flat) for u, v in zip(c0[1:], c1[1:])]
+        if flat > 1:                                   # a straight edge may not cut across the end of a side skirt
+            fr = skin.c.y > 0
+            lim = SKIRT_Y[0] + 0.004 if fr else SKIRT_Y[1] - 0.004
+            for q in row:
+                if q.z < SKIRT_Z + 0.035 and (q.y < skin.c.y if fr else q.y > skin.c.y):
+                    q.y = max(q.y, lim) if fr else min(q.y, lim)
         rows.append([m.add_v(q) for q in row])
     for r0, r1 in zip(rows, rows[1:]):
         for j in range(len(prof) - 1):
             m.add_f((r0[j], r1[j], r1[j + 1], r0[j + 1]), mat)
     m.add_f(rows[0], mat)
-    m.add_f(list(reversed(rows[-1])), mat)
+    if not open_end:
+        m.add_f(list(reversed(rows[-1])), mat)
+        return m
+    # the hollow end: a rim, walls going back inside, and the dark beyond
+    last = [Vector(m.v[i]) for i in rows[-1]]
+    mid = sum(last, Vector()) / len(last)
+    back = Vector((0, math.sin(a1), -math.cos(a1)))              # forwards along the arch
+    rim = [m.add_v(p + (mid - p).normalized() * min(0.007, (mid - p).length * 0.4)) for p in last]
+    deep = [m.add_v(Vector(m.v[i]) + back * 0.030) for i in rim]
+    n = len(last)
+    for j in range(n):
+        q = (j + 1) % n
+        m.add_f((rows[-1][q], rows[-1][j], rim[j], rim[q]), mat)
+        m.add_f((rim[q], rim[j], deep[j], deep[q]), 'trim_black')
+    m.add_f(list(reversed(deep)), 'mesh_dark')
     return m
 
 
-def wrapped_extras(side, code, front, skin, a0, a1):
-    """Rivets, vents, gills and fins for a wrapped arch, set on the flare itself."""
+def louvre_panel_at(on, a0, a1, s0, s1, slats, paint, lean=0.0, rise=0.0065):
+    """A louvred panel set into a curved panel: on(a, s) -> point and normal. A dark opening with rounded
+    corners inside a raised lip, crossed by blades that stand up at their back edges. a0..a1 runs along the
+    arch, s0..s1 away from the wheel; `lean` rakes the panel's ends (radians across its depth)."""
+    o = MB()
+    rad = 0.012
+    span = abs(a1 - a0) * (ARCH_R + (s0 + s1) / 2)
+
+    def P(u, v, h):
+        """u along the panel, v across it (both 0..1), h above the surface"""
+        s = lerp(s0, s1, v)
+        p, n = on(lerp(a0, a1, u) + lean * (v - 0.5), s)
+        return p + n * h
+    outline = S.rounded_poly([(0, 0), (span, 0), (span, s1 - s0), (0, s1 - s0)], rad, 4)
+    dense = []
+    for q0, q1 in zip(outline, outline[1:] + outline[:1]):
+        k = max(1, int(math.dist(q0, q1) / 0.012))
+        dense += [(lerp(q0[0], q1[0], i / k), lerp(q0[1], q1[1], i / k)) for i in range(k)]
+    uv = [(u / span, v / (s1 - s0)) for u, v in dense]
+
+    def grow(q, d):                                    # the outline moved out by d metres
+        cu, cv = q[0] - 0.5, q[1] - 0.5
+        return (0.5 + cu * (1 + 2 * d / span), 0.5 + cv * (1 + 2 * d / (s1 - s0)))
+    # the dark opening, as a fan of rings that follows the surface
+    nu, nv = max(6, int(span / 0.012)), 6
+    grid = []
+    for j in range(nv + 1):
+        v = j / nv
+        dv = min(v, 1 - v) * (s1 - s0)
+        cut = (rad - math.sqrt(max(0.0, rad ** 2 - (rad - dv) ** 2))) / span if dv < rad else 0.0
+        grid.append([[o.add_v(P(lerp(cut, 1 - cut, i / nu), v, h)) for i in range(nu + 1)] for h in (0.0012, -0.002)])
+    for g0, g1 in zip(grid, grid[1:]):                 # (a closed slab: Blender can only tell the outside of closed shapes)
+        for i in range(nu):
+            o.add_f((g0[0][i], g0[0][i + 1], g1[0][i + 1], g1[0][i]), 'mesh_dark')
+            o.add_f((g0[1][i + 1], g0[1][i], g1[1][i], g1[1][i + 1]), 'mesh_dark')
+        o.add_f((g0[1][0], g0[0][0], g1[0][0], g1[1][0]), 'mesh_dark')
+        o.add_f((g0[0][nu], g0[1][nu], g1[1][nu], g1[0][nu]), 'mesh_dark')
+    for g, flip in ((grid[0], False), (grid[-1], True)):
+        for i in range(nu):
+            q = (g[1][i], g[1][i + 1], g[0][i + 1], g[0][i])
+            o.add_f(tuple(reversed(q)) if flip else q, 'mesh_dark')
+    # the lip: a low rounded ring round it
+    sec = [(0.007, -0.002), (0.0045, 0.0032), (0.0015, 0.0042), (-0.0015, 0.0034), (-0.002, -0.002)]
+    rings = [[o.add_v(P(*grow(q, d), h)) for q in uv] for d, h in sec]
+    for r0, r1 in zip(rings, rings[1:] + rings[:1]):
+        for i in range(len(uv)):
+            j = (i + 1) % len(uv)
+            o.add_f((r0[i], r0[j], r1[j], r1[i]), paint)
+    # blades: low at the front, standing up at the back, so air is drawn out behind them
+    for k in range(slats):
+        u0 = (k + 0.18) / slats
+        u1 = (k + 0.86) / slats
+        rows = []
+        for i in range(9):
+            v = lerp(0.03, 0.97, i / 8)
+            rows.append([o.add_v(P(u0, v, 0.0014)), o.add_v(P(lerp(u0, u1, 0.55), v, rise * 0.72)), o.add_v(P(u1, v, rise)), o.add_v(P(u1, v, rise - 0.002)),
+                         o.add_v(P(lerp(u0, u1, 0.7), v, 0.0008))])
+        for r0, r1 in zip(rows, rows[1:]):
+            for j in range(5):
+                q = (j + 1) % 5
+                o.add_f((r0[j], r0[q], r1[q], r1[j]), paint)
+        o.add_f(list(reversed(rows[0])), paint)
+        o.add_f(rows[-1], paint)
+    return facing_out(o, on, a0, a1, s0, s1)
+
+
+def facing_out(o, on, a0, a1, s0, s1):
+    """Turn a panel's faces the right way round, whichever way its angles were given."""
+    p, n = on((a0 + a1) / 2, (s0 + s1) / 2)
+    e = 0.01
+    du, dv = on((a0 + a1) / 2 + math.copysign(e, a1 - a0), (s0 + s1) / 2)[0] - p, on((a0 + a1) / 2, (s0 + s1) / 2 + e)[0] - p
+    if du.cross(dv).dot(n) < 0:
+        o.f = [tuple(reversed(f)) for f in o.f]
+    return o
+
+
+def arch_extras(side, code, front, skin, a0, a1):
+    """Rivets, vents, flaps and louvres, set on the flare itself."""
     kit = K.bvh_mb(side)
 
     def on_kit(a, s):
         p, n = skin.at(a, s)
         out = (Vector((1, 0, 0)) + n).normalized()
         h = kit.ray_cast(p + out * 0.3, -out)
-        return (h[0], h[1]) if h[0] is not None else (p, n)
-
-    def ribbon(path, half_w, thick, mat):
-        ps = [p for p, _ in path]
-        side.extend(K.strip([(p, n, ps[min(i + 1, len(ps) - 1)] - ps[max(0, i - 1)]) for i, (p, n) in enumerate(path)], half_w, thick, mat))
+        if h[0] is None or (h[0] - p).dot(out) < 0:
+            return p, n
+        # its own slope, evened out over a couple of centimetres
+        ns = [h[1]]
+        for da, ds in ((0.03, 0), (-0.03, 0), (0, 0.012), (0, -0.012)):
+            q, m = skin.at(a + da, max(0.0, s + ds))
+            g = kit.ray_cast(q + out * 0.3, -out)
+            if g[0] is not None and (g[0] - q).dot(out) > 0 and g[1].dot(h[1]) > 0.5:
+                ns.append(g[1])
+        return h[0], sum(ns, Vector()).normalized()
     deg = math.radians
     if code in ('ar02', 'ar05'):
-        for i in range(15):
-            a = lerp(a0 + 0.15, a1 - 0.15, i / 14)
-            p, n = on_kit(a, min(0.035 if code == 'ar02' else 0.055, skin.space(a) * 0.55))
-            side.extend(mb_cyl(p - n * 0.002, p + n * 0.004, 0.005, 'metal', seg=8))
-    if code == 'ar04' and front:                       # slots through the back of the flare
-        for k in range(4):
-            a = deg(126 + k * 8)
+        n = 13
+        for i in range(n):
+            a = lerp(max(a0, 0) + deg(14), min(a1, math.pi) - deg(14), i / (n - 1))
             w = skin.space(a)
-            path = [on_kit(a, lerp(0.10, 0.62, i / 7) * min(w, 0.09)) for i in range(8)]
-            ribbon(path, 0.0075, 0.0012, 'mesh_dark')
+            if w < 0.030:                              # no flat left to rivet
+                continue
+            p, nn = on_kit(a, min(0.042 if code == 'ar02' else 0.060, w * 0.62))
+            side.extend(mb_cyl(p - nn * 0.002, p + nn * 0.0032, 0.0062, 'metal', seg=12))
+    if code == 'ar04' and front:                       # louvres let into the crown of the flare, behind the wheel's centre
+        b0, b1 = deg(96), deg(136)
+        w = min(skin.space(lerp(b0, b1, i / 8)) for i in range(9))
+        side.extend(louvre_panel_at(on_kit, b0, b1, 0.016, min(0.062, w * 0.80), 6, 'paint_arches', lean=0.05))
     if code == 'ar06' and front:
         side.extend(mb_box((0.80 + AR_DX, 0.935 + AR_DY + getattr(_C, 'AR_FLAP_DY', 0.0), 0.13 + AR_DZ), (0.18, 0.008, 0.18), 'rubber', bevel=0.003))
-    if code == 'ar08' and front:                       # three gills sweeping round behind the wheel's crown
-        for k in range(3):
-            s, b0, b1 = 0.050 + 0.024 * k, 116 + 5 * k, 146
-            path = [skin.at(deg(lerp(b0, b1, i / 12)), s) for i in range(13)]
-            ribbon(path, 0.0075, 0.0012, 'mesh_dark')
-            path = [skin.at(deg(lerp(b0, b1, i / 12)), s + 0.0095) for i in range(13)]
-            ribbon(path, 0.003, 0.006, 'paint_arches')
-    if code == 'ar09' and front:                       # the open back of the arch: a dark vent under low blades
-        b0, b1 = 133, 163
-        grid = []
-        for i in range(17):
-            a = deg(lerp(b0, b1, i / 16))
-            w = min(0.066, skin.space(a))
-            pts = [skin.at(a, lerp(0.004, w, j / 6)) for j in range(7)]
-            grid.append([side.add_v(p + n * 0.0015) for p, n in pts])
-        for g0, g1 in zip(grid, grid[1:]):
-            for j in range(6):
-                side.add_f((g0[j], g1[j], g1[j + 1], g0[j + 1]), 'mesh_dark')
-        for k in range(5):
-            a = deg(lerp(b0, b1, k / 4))
-            t = Vector((0, -math.sin(a), math.cos(a))) * 0.003
-            w = min(0.066, skin.space(a)) + 0.003
-            foot = [skin.at(a, lerp(0.0, w, q)) for q in (0.0, 0.25, 0.5, 0.75, 1.0)]
-            sec = [p - n * 0.003 for p, n in foot] + [p + n * h for (p, n), h in zip(reversed(foot), (0.004, 0.011, 0.013, 0.013, 0.012))]
-            lo, hi = [side.add_v(q - t) for q in sec], [side.add_v(q + t) for q in sec]
-            side.add_f(lo, 'carbon')
-            side.add_f(list(reversed(hi)), 'carbon')
-            for i in range(len(sec)):
-                j = (i + 1) % len(sec)
-                side.add_f((lo[i], hi[i], hi[j], lo[j]), 'carbon')
+    if code == 'ar08':                                 # louvres in the wing itself, over the wheel's crown
+        # centred over the crown, or on a low wing where the flank still has the height for them
+        s0, half, best = 0.036, 24, None
+        for off in range(0, 46, 3):
+            for mid in ((97 + off, 97 - off) if front else (83 - off, 83 + off)):
+                if not 45 <= mid <= 128:
+                    continue
+                w = min(skin.space(deg(mid + half * (i / 4 - 1))) for i in range(9))
+                if best is None or w > best[0] + 0.004:
+                    best = (w, mid)
+            if best[0] > 0.080:
+                break
+        w, mid = best
+        s1 = min(0.092, w - 0.004)
+        if s1 - s0 < 0.030:
+            s0 = 0.029
+        if s1 - s0 > 0.018:
+            side.extend(louvre_panel_at(skin.at, deg(mid - half), deg(mid + half), s0, s1, 9, 'paint_arches', lean=0.04))
 
 
 def make_arches(ctx, code):
     bvh = ctx['body_bvh']
     P = 'paint_arches'
-    label = ''
-    track = 0.0
-    a0, a1 = math.radians(8), math.radians(172)
-    n = 44
+    n = 88
     mat = P
-    prof = None
-    segmented = False
-    box = False
-    open_back = False
+    kw = {}
+    LIP = [(-0.012, -0.004)]
     if code == 'ar00':
-        label = 'Stock trim'
-        prof = [(0.0, 0.012), (0.004, 0.006), (0.006, -0.002), (0.0, -0.01), (-0.012, -0.004)]
-        mat = 'trim_black'
+        label, track, mat = 'Stock trim', 0.0, 'trim_black'
+        prof = [(0.0, 0.013), (0.0055, 0.007), (0.0075, -0.002), (0.001, -0.010)] + LIP
+        kw = dict(end=0.6, fade=20)
     elif code == 'ar01':
-        label = 'Smooth flare'
-        prof = [(0.0, 0.07), (0.008, 0.045), (0.018, 0.016), (0.022, 0.0), (0.014, -0.012), (-0.012, -0.004)]
-        track = 0.012
+        label, track = 'Smooth flare', 0.012
+        prof = round_profile([(0.0, 0.07), (0.008, 0.045), (0.018, 0.016), (0.022, 0.0), (0.014, -0.012)] + LIP)
+        kw = dict(end=0.18, fade=46)
     elif code == 'ar02':
-        label = 'Riveted overfender'
-        prof = [(0.0, 0.075), (0.03, 0.07), (0.045, 0.04), (0.048, 0.0), (0.04, -0.012), (-0.012, -0.004)]
-        track = 0.03
+        label, track = 'Riveted overfender', 0.03
+        prof = [(0.0, 0.078), (0.006, 0.075), (0.030, 0.068), (0.045, 0.040), (0.048, 0.0), (0.040, -0.012)] + LIP
+        kw = dict(end=0.45, fade=34)
     elif code == 'ar03':
-        label = 'Boxed arch'
-        prof = [(0.0, 0.06), (0.028, 0.05), (0.035, 0.0), (0.028, -0.012), (-0.012, -0.004)]
-        box = True
-        track = 0.022
+        label, track = 'Boxed arch', 0.022
+        prof = [(0.0, 0.052), (0.026, 0.045), (0.036, 0.036), (0.038, 0.0), (0.030, -0.012)] + LIP
+        kw = dict(box=True, end=0.5, fade=30)
     elif code == 'ar04':
-        label = 'Wide flare and vent'
-        prof = [(0.0, 0.09), (0.015, 0.06), (0.04, 0.02), (0.05, 0.0), (0.04, -0.012), (-0.012, -0.004)]
-        track = 0.035
+        label, track = 'Wide flare and vent', 0.035
+        prof = round_profile([(0.0, 0.10), (0.018, 0.070), (0.040, 0.028), (0.050, 0.0), (0.040, -0.012)] + LIP)
+        kw = dict(end=0.18, fade=46)
     elif code == 'ar05':
-        label = 'Segmented overfender'
-        prof = [(0.0, 0.085), (0.05, 0.08), (0.075, 0.04), (0.078, 0.0), (0.066, -0.012), (-0.012, -0.004)]
-        segmented = True
-        track = 0.05
+        label, track = 'Segmented overfender', 0.05
+        prof = [(0.0, 0.085), (0.05, 0.08), (0.075, 0.04), (0.078, 0.0), (0.066, -0.012)] + LIP
+        n = 8
+        kw = dict(flat=8, end=0.12, fade=46)
     elif code == 'ar06':
-        label = 'Rally trims and flaps'
-        prof = [(0.0, 0.02), (0.01, 0.012), (0.014, 0.0), (0.006, -0.012), (-0.012, -0.004)]
-        mat = 'rubber'
-        track = 0.005
+        label, track, mat = 'Rally trims and flaps', 0.005, 'rubber'
+        prof = [(0.0, 0.026), (0.008, 0.023), (0.013, 0.012), (0.015, 0.0), (0.008, -0.012)] + LIP
+        kw = dict(end=0.6, fade=20)
     elif code == 'ar07':
-        label = 'Pumped widebody'
-        prof = [(0.0, 0.16), (0.02, 0.11), (0.045, 0.05), (0.056, 0.012), (0.05, -0.006), (-0.012, -0.004)]
-        track = 0.04
+        label, track = 'Pumped widebody', 0.04
+        prof = round_profile([(0.0, 0.15), (0.020, 0.105), (0.045, 0.048), (0.056, 0.012), (0.050, -0.006)] + LIP)
+        kw = dict(end=0.18, fade=50)
     elif code == 'ar08':
-        label = 'Vented wings'
-        prof = [(0.0, 0.03), (0.01, 0.018), (0.014, 0.0), (0.006, -0.012), (-0.012, -0.004)]
-        track = 0.008
+        label, track = 'Vented wings', 0.008
+        prof = round_profile([(0.0, 0.030), (0.010, 0.018), (0.014, 0.0), (0.006, -0.012)] + LIP)
+        kw = dict(end=0.5, fade=24)
     elif code == 'ar09':
-        label = 'Open-back race'
-        prof = [(0.0, 0.08), (0.04, 0.075), (0.065, 0.03), (0.068, 0.0), (0.055, -0.012), (-0.012, -0.004)]
-        open_back = True
-        track = 0.045
+        label, track = 'Open-back race', 0.045
+        prof = [(0.0, 0.083), (0.010, 0.080), (0.042, 0.070), (0.064, 0.032), (0.068, 0.0), (0.056, -0.012)] + LIP
+        kw = dict(end=0.40, fade=36)
     o = MB()
     for (yc, front) in ((WHEELBASE_F, True), (WHEELBASE_R, False)):
-        side = MB()
-        rows = []
-        aa1 = a1
-        if open_back and front:
-            aa1 = math.radians(120)
-        if ARCH_WRAP:
-            skin = ArchSkin(bvh, yc, front)
-            if open_back and front:
-                aa1 = math.radians(128)
-            side = wrapped_arch(skin, prof, a0, aa1, 7 if segmented else 2 * n, mat, box, code in ('ar01', 'ar04', 'ar07'), 8 if segmented else 1)
-            wrapped_extras(side, code, front, skin, a0, aa1)
-            o.extend(side)
-            continue
-        steps = 7 if segmented else n
-        for i in range(steps + 1):
-            a = lerp(a0, aa1, i / steps)
-            e = smooth((a - a0) / math.radians(28)) * smooth((aa1 - a) / math.radians(28))
-            e = 0.3 + 0.7 * e
-            boxk = 1.0
-            if box:
-                # widen toward the top corners for a squared outline
-                boxk = 1.0 + 0.9 * abs(math.sin(2 * a)) ** 1.5
-            row = []
-            rmax = 1.0
-            if front and math.cos(a) < 0:
-                # keep the front kit clear of the door shut line (door swings forward ~3 cm)
-                rmax = max(0.0, (yc - AR_DOOR) / -math.cos(a) - ARCH_R)
-            if not front and AR_RDOOR is not None and math.cos(a) > 0:
-                rmax = max(0.0, (AR_RDOOR - yc) / math.cos(a) - ARCH_R)
-            for (dn, dr) in prof:
-                r = min(dr * e * boxk, rmax) if dr > 0 else dr
-                p, rad = arch_points(bvh, yc, a, r)
-                edge_x = arch_points(bvh, yc, a, 0.003)[0].x
-                if r < 0:
-                    p = Vector((edge_x, yc + math.cos(a) * (ARCH_R + r), AXLE_Z + math.sin(a) * (ARCH_R + r)))
-                p = p + Vector((dn * e - 0.003, 0, 0))
-                row.append(side.add_v(p))
-            rows.append(row)
-        k = len(prof)
-        for i in range(len(rows) - 1):
-            for j in range(k - 1):
-                side.add_f((rows[i][j], rows[i + 1][j], rows[i + 1][j + 1], rows[i][j + 1]), mat)
-        side.add_f(rows[0], mat)
-        side.add_f(list(reversed(rows[-1])), mat)
-        # extras: everything is placed on the real surface of this kit (or the body under it)
-        kit_bvh = K.bvh_mb(side)
-
-        def ssamp(y, z):
-            best = (None, None)
-            for b in (kit_bvh, bvh):
-                if b is None:
-                    continue
-                p, nrm = K.hit_dir(b, (3.0, y, z), (-1, 0, 0))
-                if p is not None and (best[0] is None or p.x > best[0].x):
-                    best = (p, nrm)
-            return best
-        if code == 'ar02' or code == 'ar05':
-            for i in range(0, 15):
-                a = lerp(a0 + 0.15, a1 - 0.15, i / 14)
-                rr = ARCH_R + (0.035 if code == 'ar02' else 0.055)
-                y = yc + math.cos(a) * rr
-                z = AXLE_Z + math.sin(a) * rr
-                p, nrm = ssamp(y, z)
-                if p is None:
-                    continue
-                nrm = Vector(nrm).normalized()
-                side.extend(mb_cyl(p - nrm * 0.002, p + nrm * 0.004, 0.005, 'metal', seg=8))
-        if code == 'ar04' and front:
-            # dark vent behind the front wheel with conforming slats
-            yv0, yv1, zv0, zv1 = 0.93 + AR_DY, 1.02 + AR_DY, 0.55 + AR_DZ, 0.65 + AR_DZ
-
-            def vs(u, v):
-                return ssamp(u, v)
-            side.extend(K.surface_plate(vs, S.rect((yv0 + yv1) / 2, (zv0 + zv1) / 2, yv1 - yv0, zv1 - zv0, r=0.01),
-                                        0.002, 'mesh_dark', res=0.01, lift=0.0005))
-            for k2 in range(4):
-                y = lerp(yv0 + 0.012, yv1 - 0.012, k2 / 3)
-                path = K.sample_line(lambda u, v: ssamp(v, u), (zv0 + 0.006, y), (zv1 - 0.006, y), 6)
-                if len(path) > 1:
-                    side.extend(K.strip(path, 0.005, 0.008, 'trim_black'))
-        if code == 'ar06' and front:
-            side.extend(mb_box((0.80 + AR_DX, 0.935 + AR_DY + getattr(_C, 'AR_FLAP_DY', 0.0), 0.13 + AR_DZ), (0.18, 0.008, 0.18), 'rubber', bevel=0.003))
-        if code == 'ar08' and front:
-            # three raked gills on the wing above the arch, each a dark slot with a body-colour lip
-            for k2 in range(3):
-                z = AR_GILL_Z + k2 * 0.026
-                ya, yb_ = 1.12 + AR_DY + k2 * 0.02, 1.40 + AR_DY + k2 * 0.02
-                path = K.sample_line(lambda u, v: ssamp(u, v), (ya, z), (yb_, z), 10)
-                if len(path) > 1:
-                    side.extend(K.strip(path, 0.007, 0.0015, 'mesh_dark'))
-                path = K.sample_line(lambda u, v: ssamp(u, v), (ya, z + 0.009), (yb_, z + 0.009), 10)
-                if len(path) > 1:
-                    side.extend(K.strip(path, 0.003, 0.007, P))
+        skin = ArchSkin(bvh, yc, front)
+        a0, a1 = skin.a0, skin.a1
         if code == 'ar09' and front:
-            for k2 in range(3):
-                a = math.radians(130 + k2 * 14)
-                rr = ARCH_R + 0.03
-                p, nrm = ssamp(yc + math.cos(a) * rr, AXLE_Z + math.sin(a) * rr)
-                if p is None:
-                    continue
-                side.extend(mb_box((p.x + 0.018, p.y, p.z), (0.04, 0.006, 0.07), 'carbon'))
+            # the flare stops behind the wheel's crown, open like a race car's; a plain lip finishes the arch below it
+            cut = math.radians(134)
+            side = arch_flare(skin, prof, a0, cut, n * 2 // 3, mat, open_end=True, **kw)
+            side.extend(arch_flare(skin, round_profile([(0.0, 0.026), (0.009, 0.016), (0.012, 0.0), (0.006, -0.012)] + LIP),
+                                   math.radians(130), a1, n // 3, mat, end=0.5, fade=14))
+        else:
+            side = arch_flare(skin, prof, a0, a1, n, mat, **kw)
+        arch_extras(side, code, front, skin, a0, a1)
         o.extend(side)
     full = MB()
     full.extend(o)

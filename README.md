@@ -1,7 +1,20 @@
-# CharCars v5.0.0
+# CharCars v5.1.0
 
 Charlie's true-3D car-customisation garage: six bespoke cars, 130 swappable parts each, paint,
 decals, sounds, four scenes, a photo mode and a playground to drive them in. It's a Wardstar Games app.
+
+## New in v5.1: the final polish
+Every part on every car, every menu, every scene and the Playground were gone over up close.
+- **Wheel arches** grow out of the bodywork on all six cars and run down to the sills. Their vents and louvres are cut
+  into the panel and follow its curve.
+- **Splitters and dive planes** follow each bumper's own curve round the corner instead of sticking out of it.
+- **Vents and ducts have a back to them.** Nothing shows through to the ground any more. The Razor's flush ducts and
+  facets, the Rocket's ducktail, the Badger's glass roof and the exhaust cut-outs were reshaped.
+- **No more dark specks** flickering through the paint.
+- **Menus:** scene cards show a picture of the place, paint swatches sit in even rows, no label is cut off, and the
+  chosen part is always in view. The showroom's arrows no longer sit on the car.
+- **Photo Mode opens with the whole car in shot**, and leaving it takes you back to the view you had.
+- **Playground:** underglow lights the ground without a tube hanging in mid-air, and the speed is easier to read.
 
 ## New in v5.0: the Playground
 - **Drive the cars you build.** Pick one of your creations and take it to a toy island. Hold a thumb on the left of the

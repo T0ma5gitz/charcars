@@ -104,7 +104,7 @@ def make_fb(ctx, code):
         P.shape(K.band(0.36, 0.50, -0.016, 0.014))
         P.snapshot()
         P.cut([S.rect(0, 0.43, 1.10, 0.09, r=0.012)], depth=0.06, back='mesh_wire', both=False)
-        plate_z = 0.315
+        plate_z = 0.304                               # under the cage, in full view
         plate_w = 0.26
     elif code == 'fb06':
         label = 'Night race'

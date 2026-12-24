@@ -34,6 +34,7 @@ export default async function (p, out) {
     if (t === 'scene') continue;   // scene cards fit without scrolling; tested below in Photo Mode
     await p.tap(`#tabs button[data-tab="${t}"]`); await p.waitForTimeout(600);
     const r = await probe('#panel', '.hscroll,.swatches,.grid2');
+    if (t === 'livery') r.bad = r.bad.filter((x) => !/row gone/.test(x));      // a picked sticker opens its own panel on purpose
     ok(!r.bad.length, `sheet ${t}: ${r.rows} scrolling rows, nothing jumps ${r.bad.join('; ')}`);
   }
   await p.evaluate(() => window.__charcars.audio.stop && window.__charcars.audio.stop());

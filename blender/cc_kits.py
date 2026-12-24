@@ -200,6 +200,8 @@ class Warp:
         under = 1 - ss(zb - 0.005, zb + 0.07, z)          # everything up to just over the belt
         xr = ss(self.tx - 0.10, self.tx + 0.08, ax)        # the wheel wells' inner walls stay put
         dx, dy, dz = np.zeros_like(x), np.zeros_like(x), np.zeros_like(x)
+        # the sill and the skirt under the doors don't swing: there the swell runs straight on past the seams
+        seam = np.maximum(door_seam(y, w.get('seam', (0.02, 0.13))), 1 - ss(zs - 0.045, zs - 0.006, z))
         out = []
         if 'flare' in w:
             f = w['flare']
@@ -212,14 +214,14 @@ class Warp:
             between = ss(self.yR + self.R * 0.4, self.yR + self.R + 0.15, y) * (1 - ss(self.yF - self.R - 0.15, self.yF - self.R * 0.4, y))
             m = (1 - ss(zs + 0.02, zs + 0.20, z))
             out.append(s['dx'] * m * np.maximum(between, 0.0) + 0 * x)
-            dz -= s['dz'] * m * between * xr * door_seam(y, w.get('seam', (0.02, 0.13)))
+            dz -= s['dz'] * m * between * xr * seam
         if w.get('width'):
             out.append(w['width'] * np.ones_like(x))
         p = 6.0
         if out:
             o = sum(np.maximum(t, 0) ** p for t in out) ** (1 / p)
             # the front doors swing out past the wings: the swell eases in to their leading edge
-            o = o * door_seam(y, w.get('seam', (0.02, 0.13)))
+            o = o * seam
         else:
             o = np.zeros_like(x)
         if 'shelf' in w:
@@ -348,27 +350,13 @@ def rear_y(bvh, x, z):
 
 # ---------------------------------------------------------------- kit-only parts
 def canards(bvh, W):
-    """Two dive planes on each front corner, rooted into the bumper's side."""
+    """Two dive planes round each front corner, their roots following the bumper."""
+    from cc_var_front import canard
     o = MB()
-    y0 = W.point((0, C.NOSE_Y - 0.16, 0.4)).y
-    for s in (-1, 1):
-        for k, (z, dy) in enumerate(((0.36, 0.0), (0.45, -0.04))):
-            y = y0 + dy
-            x = skin_x(bvh, s, y, z)
-            if x is None:
-                continue
-            # each root corner is set into the skin where the skin actually is (the corner curves
-            # away towards the nose, so one sample left the front of the plane floating)
-            def root(yy, zz):
-                xx = skin_x(bvh, s, yy, zz)
-                return (x if xx is None else xx) - s * 0.014
-            tipx = x + s * 0.075 - s * 0.01 * k
-            rf, rb = root(y + 0.07, z + 0.012), root(y - 0.08, z - 0.022)
-            pts = [(rf, y + 0.07, z + 0.012), (tipx, y + 0.045, z + 0.022), (tipx, y - 0.06, z - 0.01), (rb, y - 0.08, z - 0.022)]
-            ids = [o.add_v(p) for p in pts] + [o.add_v((p[0], p[1], p[2] - 0.006)) for p in pts]
-            for f in ((0, 1, 2, 3), (7, 6, 5, 4), (0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0)):
-                q = tuple(ids[i] for i in f)
-                o.add_f(q if s > 0 else tuple(reversed(q)), 'carbon')
+    for z, width in ((0.36, 0.11), (0.45, 0.09)):
+        c = canard(1, z, None, bvh, length=width, angle=9)
+        o.extend(c)
+        o.extend(c.mirrored_x())
     return o
 
 

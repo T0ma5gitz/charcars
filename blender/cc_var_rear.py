@@ -25,8 +25,14 @@ ZONE_Y = -1.80 + EX_DY + getattr(_C, 'EX_ZONE_DY', 0.0)
 FIN_X = (0.22, 0.30)
 
 
-def exhaust_zone(bm, ctx):
+def exhaust_zone(bm, ctx, chopped=False):
     """Open the common exhaust zone in a rear bumper and return the housing parts."""
+    # clean edges along the opening first
+    near = lambda co: 1.0 if abs(co.x) < ZONE_X + 0.05 and co.z < ZONE_Z + 0.05 and co.y < ZONE_Y + 0.05 else 0.0
+    for sx in (1, -1):
+        K.cut_iso(bm, (lambda u, v, s=sx: u * s - ZONE_X, 0.0, None), 'y', near)
+    K.cut_iso(bm, (lambda u, v: v - ZONE_Z, 0.0, None), 'y', near)
+    K.cut_iso(bm, (lambda u, v: v - ZONE_Y, 0.0, None), 'z', near)
     kill = []
     for f in bm.faces:
         c = f.calc_center_median()
@@ -48,10 +54,31 @@ def exhaust_zone(bm, ctx):
     o = MB()
     yb = ctx['rear_face_y']
     # ceiling, side walls and front wall of the exhaust tunnel
-    o.extend(mb_box((0, (yb + 0.02 + ZONE_Y) / 2, ZONE_Z + 0.002), (2 * ZONE_X, abs(yb + 0.02 - ZONE_Y), 0.006), 'trim_black'))
+    # (their back edges follow the bumper's own skin, so they never show past its curved corners)
+    own, stock = bvh_of_bm(bm), ctx.get('rb_bvh') or bvh_of_bm(ctx['rb_stock'])
+
+    def back(x, z):
+        # (a chopped tail has no skin there: the housing itself runs out to the diffuser's top edge)
+        for b, more in (((stock, -0.006),) if chopped else ((own, 0.004), (stock, 0.034))):
+            p, _ = K.front_pt(b, x, z, front=False)
+            if p is not None and p.y < yb + 0.30:
+                return p.y + more
+        return yb + 0.05
+    xs = [ZONE_X * (i / 12 - 1) for i in range(25)]
+    slab = [[o.add_v((x, y, z)) for (y, z) in ((max(back(x * 0.995, ZONE_Z + 0.006), -9 if chopped or abs(x) >= 0.4 else yb + 0.02), ZONE_Z + 0.0005), (ZONE_Y, ZONE_Z + 0.0005),
+                                                (ZONE_Y, ZONE_Z + 0.005), (max(back(x * 0.995, ZONE_Z + 0.006), -9 if chopped or abs(x) >= 0.4 else yb + 0.02), ZONE_Z + 0.005))] for x in xs]
+    for a, b in zip(slab, slab[1:]):
+        for j in range(4):
+            o.add_f((a[j], a[(j + 1) % 4], b[(j + 1) % 4], b[j]), 'trim_black')
+    o.add_f(tuple(reversed(slab[0])), 'trim_black')
+    o.add_f(tuple(slab[-1]), 'trim_black')
     for sx in (1, -1):
-        o.extend(mb_box((sx * (ZONE_X + 0.002), (yb + 0.02 + ZONE_Y) / 2, 0.315 + EX_DZ), (0.006, abs(yb + 0.02 - ZONE_Y), 0.11),
-                        'trim_black'))
+        zs = [0.262 + EX_DZ + (ZONE_Z - 0.262 - EX_DZ) * i / 6 for i in range(7)]
+        edge, last = [], None
+        for z in reversed(zs):
+            last = back(sx * (ZONE_X + 0.010), z)
+            edge.append((last, z))
+        o.extend(mb_extrude_poly(edge + [(ZONE_Y, zs[0]), (ZONE_Y, zs[-1])], -0.003, 0.003, 'trim_black', plane='yz', at=sx * (ZONE_X + 0.0045)))
     return o
 
 
@@ -297,12 +324,12 @@ def make_spoiler(ctx, code):
         while hw > 0.4 and any(top_z(bvh, hw, yy) is None for yy in (y0 + 0.03, y0, y0 - 0.06, y0 - 0.085)):
             hw -= 0.005
         hw = min(hw - 0.01, 0.56)   # and clear of the shut line, where the flank meets the tailgate
-        n = 28
+        n = 44
         for i in range(n + 1):
             x = lerp(-hw, hw, i / n)
             # towards each end the lip both lowers and draws back, melting into the tailgate's corner
-            e = smooth((hw - abs(x)) / 0.14)
-            r = 0.15 + 0.85 * smooth((hw - abs(x)) / 0.18)
+            e = smooth((hw - abs(x)) / 0.30)
+            r = 0.10 + 0.90 * smooth((hw - abs(x)) / 0.26)
             z0 = zt(x, y0)
             prof = [(y0 + 0.03, zt(x, y0 + 0.03) - 0.002), (y0, z0 + 0.012 * e), (y0 - 0.07 * r, z0 + 0.05 * e + 0.003 * r),
                     (y0 - 0.085 * r, z0 + 0.046 * e), (y0 - 0.06 * r, zt(x, y0 - 0.06 * r) - 0.002)]

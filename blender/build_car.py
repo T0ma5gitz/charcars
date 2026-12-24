@@ -143,12 +143,13 @@ def inset_face(root, holes):
                     j = (i + 1) % k
                     o.add_f((a[i], a[j], b[j], b[i]), m)
             if getattr(C, 'INSET_BACK', False):      # a dark plate closes the tunnel behind the lamps
-                deep = [o.add_v(p + back * 3.5) for p in loop]
+                far = back.normalized() * max(3.4 * d, d + 0.062)       # behind the deepest lamp design
+                deep = [o.add_v(p + far) for p in loop]
                 for i in range(k):
                     j = (i + 1) % k
                     o.add_f((rings[-1][i], rings[-1][j], deep[j], deep[i]), 'trim_black')
                 bm.verts.index_update()
-                idx = [o.add_v(v.co + back * 3.4) for v in bm.verts]
+                idx = [o.add_v(v.co + far) for v in bm.verts]
                 for f in bm.faces:
                     o.add_f(tuple(idx[v.index] for v in f.verts), 'trim_black')
             bm.free()
@@ -422,7 +423,14 @@ def bvh_world(obs, M=None):
         off = len(verts)
         verts.extend([mw @ v.co for v in ob.data.vertices])
         polys.extend([[off + i for i in p.vertices] for p in ob.data.polygons])
-    return BVHTree.FromPolygons(verts, polys) if polys else None
+    if not polys:
+        return None
+    t = BVHTree.FromPolygons(verts, polys)
+    MIDS[id(t)] = (t, [sum((verts[i] for i in p), Vector()) / len(p) for p in polys])
+    return t
+
+
+MIDS = {}               # where each face of a checked shape is, so a clash can say where it happens
 
 
 def hinge_matrix(hinge, axis, deg):
@@ -519,7 +527,7 @@ def build_variants(root, parts):
     e = slot('bonnet', hinges['bonnet'])
     for code in pick(PM['bn'].BN_CODES):
         bm, extra, label = PM['bn'].make_bonnet(ctx, code)
-        ob = B.bm_to_named_obj(bm, 'bonnet__' + code, regions, gap=0.0, parent=e, sharp_deg=30)
+        ob = B.bm_to_named_obj(bm, 'bonnet__' + code, regions, gap=0.0, parent=e, sharp_deg=30 if code == 'bn00' else 10)
         add_variant(e, 'bonnet__' + code, ob, extra, label)
     e = slot('splitter', root)
     for code in pick(VF.SPLIT_CODES):
@@ -586,7 +594,12 @@ def check_fitment(parts, slots, fit):
     def ov(a, b):
         if a is None or b is None:
             return 0
-        return len(a.overlap(b))
+        hit = a.overlap(b)
+        if hit and id(a) in MIDS:
+            q = MIDS[id(a)][1][hit[0][0]]
+            where.append('%d at (%.3f, %.3f, %.3f)' % (len(hit), q.x, q.y, q.z))
+        return len(hit)
+    where = []
 
     def var_list(slot):
         return [c for c in slots[slot].children if '__' in c.name]
@@ -599,7 +612,12 @@ def check_fitment(parts, slots, fit):
     engine = bvh_world([bpy.data.objects['EngineBay']])
 
     def record(name, n, note=''):
+        if n and where:
+            note = '%s [%s]' % (note, '; '.join(where[:3]))
+        where.clear()
         rep['checks'].append({'check': name, 'overlaps': n, 'ok': n == 0, 'note': note})
+        if n and ONLY:
+            print('  FAIL', name, n, note)
 
     for v in var_list('skirts') + var_list('arches'):
         obs = mesh_children(v)
@@ -643,12 +661,11 @@ def check_fitment(parts, slots, fit):
         bad = [n for n, b in sp.items() if ov(t, b)]
         record('splitters vs %s' % fb.name, len(bad), ', '.join(bad))
     ar = {v.name: bvh_world(mesh_children(v)) for v in var_list('arches')}
-    if getattr(C, 'ARCH_WRAP', False):
-        for bn in var_list('bonnet'):
-            M = hinge_matrix(hinges['bonnet'], *OPEN['bonnet'])
-            shut, up = bvh_world(mesh_children(bn)), bvh_world(mesh_children(bn), M)
-            bad = [n for n, b in ar.items() if ov(shut, b) or ov(up, b)]
-            record('arches vs %s, shut and open' % bn.name, len(bad), ', '.join(bad))
+    for bn in var_list('bonnet'):
+        M = hinge_matrix(hinges['bonnet'], *OPEN['bonnet'])
+        shut, up = bvh_world(mesh_children(bn)), bvh_world(mesh_children(bn), M)
+        bad = [n for n, b in ar.items() if ov(shut, b) or ov(up, b)]
+        record('arches vs %s, shut and open' % bn.name, len(bad), ', '.join(bad))
     for other in var_list('skirts') + var_list('fbumper') + var_list('rbumper'):
         t = bvh_world(mesh_children(other))
         bad = [n for n, b in ar.items() if ov(t, b)]
@@ -766,6 +783,11 @@ def main():
         out = OUT_GLB.replace('-raw', '-quick')
         export(out)
         print('exported quick look', out)
+        if os.environ.get('CC_CHECK'):                   # the same checks on just these variants
+            try:
+                check_fitment(parts, slots, fit)
+            except KeyError as e:                        # no body kits in a quick build
+                print('stopped at the kits', e)
         return
     rep = check_fitment(parts, slots, fit)
     import cc_stance as ST

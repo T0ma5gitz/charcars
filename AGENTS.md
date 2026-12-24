@@ -116,7 +116,7 @@ not ship a GLB from a run with failures.
   Every scene is built and compiled at launch (see Launch preload). A car swap keeps the current scene.
 - Card pictures are captured from the app (photo mode, workshop, overview, glow off), cropped to
   16:10 at 320×200 WebP.
-- `tools/car-checks.mjs` checks the picker, swaps, per-car builds, rear doors, paint panels, every
+- `tools/car-checks.mjs` checks swaps, per-car builds, rear doors, paint panels, every
   part on every car, reload and migration.
 
 ## Naming contract (Blender → web)
@@ -394,6 +394,8 @@ not ship a GLB from a run with failures.
   outer end (`xe`), its top sampled 31 times and kept in front of every front bumper (`fy`, 2 mm
   steps, the lower of each neighbouring pair), and never above the plate top under a bumper. fs09
   hangs its dive planes on the endplate's outer face, ahead of every bumper's corner.
+- Splitters and dive planes follow the bumper (v5.1): `splitter_line` is its bottom edge and `corner_line` its plan
+  outline at a height, both as points with outward normals. `canard()` lofts a dive plane along that line.
 - Alloys: `rooted()` carries a rim-reaching spoke out under the lip (r 0.2315), so no gap shows.
 - Home: `homeFit()` and `homeKeepOut()` keep the camera at z <= 4.7 (4.95 when orbiting); the
   garage's front wall is at z = 5.4.
@@ -540,12 +542,11 @@ tests. `VW=420 VH=912 node apptest.mjs ../test-shots car-checks.mjs` runs the mu
 - Pictures are never flipped on the mirrored side, as they may have words in them.
 
 ## Arches on low noses (v4.25)
-- `ARCH_WRAP = True` in a car's spec (Razor, Kitsune): `ArchSkin` in `cc_var_side.py` walks outward along
-  the body from the arch's edge, so an arch follows a wing that folds flat over the wheel. The profile is
-  scaled to the room before the bonnet and door lines. Use it for any car whose bonnet line is within
-  about 120 mm of the front arch; the checks then include every arch against every bonnet.
-- The same flag carries a body kit's front swell over the wheel (`over` in `cc_kits.py`) and leaves out the
-  stock arch moulding.
+- `ArchSkin` in `cc_var_side.py` walks outward along the body from the arch's edge, so an arch follows a wing that
+  folds flat over the wheel. The profile is scaled to the room before the bonnet and door lines. Since v5.1 every
+  car's arches use it: `arch_flare()` lofts a flare on it, `louvre_panel_at()` lays vents in the panel.
+- `ARCH_WRAP = True` in a car's spec (Razor, Kitsune) is for a bonnet line within about 120 mm of the front arch. It carries
+  a body kit's front swell over the wheel (`over` in `cc_kits.py`) and leaves out the stock arch moulding.
 
 ## Memory (v4.27)
 - iOS closes a page that holds too much memory, with no error. Anything made per scene change, per slider
@@ -594,3 +595,14 @@ tests. `VW=420 VH=912 node apptest.mjs ../test-shots car-checks.mjs` runs the mu
 - Saves: `localStorage['charcars.play']` (stars, records, drag level, best lap's ghost).
 - Checks without a browser: `node --import ./tools/three-node.mjs tools/play-world-checks.mjs [car ...]` sends robot drivers
   round every attraction; `tools/play-physics.mjs` measures the cars on a flat pad.
+
+## Final polish (v5.1)
+- `CC_CHECK=1` with `CC_CODES=...` runs the fitment checks on just those designs. A failure names where the clash is.
+- `cc_shape.cut()` pockets are closed shells with a back. Never leave an opening that shows the ground through the car.
+- Panels lying just behind the paint (`under`, `arch_liner`, `interior_main`) use `BEHIND`, a small depth offset in
+  `materials.js`. Without it single dark pixels flicker through the bodywork.
+- Scene cards show `web/assets/scenery/<id>.webp`, shot from the app's own scenes. A new scene needs one, listed in `sw.js`.
+- Photo Mode's lens is longer than the garage's: `zoomNow()` / `keepSize()` move the camera so the car stays the same size.
+- Three.js compiles a separate shader per material side. In a scene's `envScene` use plain front-sided materials for things
+  that only show at night, or the first dusk compiles one (`preload-checks.mjs` counts them).
+- Browser checks take minutes under software rendering. `launch-checks.mjs` loads the app three times: allow ten minutes.

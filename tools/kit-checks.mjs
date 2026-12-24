@@ -18,7 +18,7 @@ export default async function (p, out) {
         return { kit: car.kit, hidden: [...car.hidden].length, body: vis('Body'), bumper: car.slots.fbumper[C.build.parts.fbumper].visible,
           plate: !!car.plateF.parent && car.plateF.parent.name, track: car.trackOffset, drop: car.dropLimit(0) };
       }, code);
-      ok(r.kit === code && r.hidden === 11 && r.body === false && !r.bumper && r.plate === 'PlateMount__' + code && r.track > 0 && r.drop > 0.005,
+      ok(r.kit === code && r.hidden === 12 && r.body === false && !r.bumper && r.plate === 'PlateMount__' + code && r.track > 0 && r.drop > 0.005,
         `${id} ${code}: kit fitted, stock panels hidden, plates and wheels follow ${JSON.stringify(r)}`);
       for (const v of ['overview', 'rear', 'side']) { await view(v); await shot(`${id}-${code}-${v}`); }
       if (code === 'k1') {
@@ -39,7 +39,7 @@ export default async function (p, out) {
     await p.waitForTimeout(600);
     const ui = await p.evaluate(() => ({ kit: window.__charcars.build.kit, locked: document.querySelectorAll('#panel .chip.locked').length, toast: document.querySelector('#toast').textContent }));
     await shot(`${id}-menu`);
-    ok(ui.kit === 'k2' && ui.locked === 11 && /Undo/.test(ui.toast), `${id}: kit card fits it, 11 menus lock, Undo offered ${JSON.stringify(ui)}`);
+    ok(ui.kit === 'k2' && ui.locked === 12 && /Undo/.test(ui.toast), `${id}: kit card fits it, 12 menus lock, Undo offered ${JSON.stringify(ui)}`);
     await p.evaluate(() => document.querySelector('#toast button').click());
     await p.waitForTimeout(500);
     const back = await p.evaluate(() => ({ kit: window.__charcars.build.kit, carKit: window.__charcars.car.kit, locked: document.querySelectorAll('#panel .chip.locked').length }));

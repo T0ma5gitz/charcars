@@ -652,9 +652,13 @@ def tail_design(F, code):
     W, H = u1 - u0, v1 - v0
     uc, vc = (u0 + u1) / 2, (v0 + v1) / 2
     star = F.star(0.008)
+    tall = H > 1.5 * W          # an upright cluster: what sits side by side elsewhere is stacked here
     if code == 'tl01':          # quad rounds: two big round lamps per side on a gloss black garnish
         r = min(H * 0.46, W * 0.235)
         cs = [(u0 + W * 0.255, vc), (u0 + W * 0.745, vc)]
+        if tall:
+            r = min(H * 0.225, W * 0.43)
+            cs = [(uc, vc + H * 0.24), (uc, vc - H * 0.24)]
         L.add(plate_holes(F, 0.0005, 'trim_gloss', [(u, v, r + 0.003) for u, v in cs]))
         L.add(housing(F, 0.05, 'trim_black'), 'in')
         for u, v in cs:
@@ -688,16 +692,21 @@ def tail_design(F, code):
     elif code == 'tl03':        # smoked with an LED outline and a bar through the middle
         L.add(lens(F, 'lens_smoke')).add(housing(F, 0.04, 'trim_gloss'), 'in')
         L.add(led_loop(F, F.star(0.012), -0.006, 'lamp_sig_red', w=0.003))
-        L.add(led_path(F, [(u0 + W * 0.12, vc), (u1 - W * 0.1, vc + H * 0.06)], -0.008, 'lamp_red', w=H * 0.08))
+        L.add(led_path(F, [(u0 + W * 0.12, vc), (u1 - W * 0.1, vc + (0 if tall else H * 0.06))], -0.008, 'lamp_red', w=min(H * 0.08, W * 0.12)))
         L.add(plate(F, star, -0.02, 'trim_gloss'))
     elif code == 'tl04':        # clear lens, chrome housing, big red round + amber + reverse rounds
         L.add(lens(F, 'lens_clear')).add(housing(F, 0.045, 'trim_chrome'), 'in')
         r = min(H * 0.42, W * 0.26)
-        L.at(round_lamp(r, core='lamp_red', lens='lens_red', bulb=0.3, cup_depth=0.3), u0 + W * 0.3, vc, -0.008)
-        L.at(annulus(r + 0.008, r + 0.013, 'lamp_sig_red', 0, 36), u0 + W * 0.3, vc, -0.008)
         r2 = min(r * 0.62, H * 0.24)
-        L.at(round_lamp(r2, core='lamp_amber', lens='lens_clear', bulb=0.4, cup_depth=0.3), u1 - W * 0.24, vc + H * 0.22, -0.008)
-        L.at(round_lamp(r2, core='lamp_chrome', lens='lens_clear', bulb=0.4, cup_depth=0.3), u1 - W * 0.24, vc - H * 0.24, -0.008)
+        at = ((u0 + W * 0.3, vc), (u1 - W * 0.24, vc + H * 0.22), (u1 - W * 0.24, vc - H * 0.24))
+        if tall:
+            r = min(H * 0.17, W * 0.38)
+            r2 = r * 0.74
+            at = ((uc, vc + H * 0.26), (uc, vc - H * 0.085), (uc, vc - H * 0.345))
+        L.at(round_lamp(r, core='lamp_red', lens='lens_red', bulb=0.3, cup_depth=0.3), *at[0], -0.008)
+        L.at(annulus(r + 0.008, r + 0.013, 'lamp_sig_red', 0, 36), *at[0], -0.008)
+        L.at(round_lamp(r2, core='lamp_amber', lens='lens_clear', bulb=0.4, cup_depth=0.3), *at[1], -0.008)
+        L.at(round_lamp(r2, core='lamp_chrome', lens='lens_clear', bulb=0.4, cup_depth=0.3), *at[2], -0.008)
         L.add(plate(F, star, -0.03, 'trim_chrome'))
     elif code == 'tl05':        # honeycomb cells
         L.add(lens(F, 'lens_smoke')).add(housing(F, 0.04, 'trim_black'), 'in')
@@ -716,30 +725,38 @@ def tail_design(F, code):
         L.add(plate(F, star, -0.016, 'lamp_red'))
     elif code == 'tl06':        # stacked 3D blades
         L.add(lens(F, 'lens_clear')).add(housing(F, 0.045, 'trim_gloss'), 'in')
-        for k in range(4):
-            v = v0 + H * (0.14 + 0.24 * k)
+        nb = 9 if tall else 4
+        bh = H * 4 / nb                 # blades as thick for their pitch as on the wide clusters
+        for k in range(nb):
+            v = v0 + H * (0.14 + 0.24 * k) if not tall else v0 + H * (0.07 + 0.86 * k / (nb - 1))
             ua, ub = u0 + W * 0.04, u1 - W * 0.04
-            pts = [(ua, v - H * 0.04), (ub, v + H * 0.05)]
+            pts = [(ua, v - bh * 0.04), (ub, v + bh * 0.05)]
             dense = [(pts[0][0] + (pts[1][0] - pts[0][0]) * t / 10, pts[0][1] + (pts[1][1] - pts[0][1]) * t / 10) for t in range(11)]
             path = []
             for i, (u, vv) in enumerate(dense):
                 p = F.P(u, vv, -0.006 - 0.02 * (1 - i / 10))
                 path.append(p)
             seg = [(p, F.n, path[min(len(path) - 1, i + 1)] - path[max(0, i - 1)]) for i, p in enumerate(path)]
-            L.add(strip(seg, H * 0.035, 0.003, 'lamp_sig_red'))
-            L.add(strip([(p - F.n * 0.004, nn, t) for p, nn, t in seg], H * 0.05, 0.003, 'trim_chrome'))
+            L.add(strip(seg, bh * 0.035, 0.003, 'lamp_sig_red'))
+            L.add(strip([(p - F.n * 0.004, nn, t) for p, nn, t in seg], bh * 0.05, 0.003, 'trim_chrome'))
         L.add(plate(F, star, -0.034, 'lamp_red'))
     elif code == 'tl07':        # single halo ring per side
         L.add(lens(F, 'lens_clear')).add(housing(F, 0.045, 'trim_gloss'), 'in')
         r = min(H * 0.43, W * 0.3)
         u = u0 + W * 0.45
+        if tall:                        # the ring up high, the indicator a bar beneath it
+            r, u, vc = min(H * 0.24, W * 0.41), uc, vc + H * 0.17
         el = MB()
         el.extend(ring(r * 0.82, r, -0.012, -0.004, 'lamp_sig_red', seg=32))
         el.extend(annulus(r, r + 0.008, 'trim_chrome', -0.006, 40))
         el.extend(dome(r * 0.55, r * 0.1, 'lamp_red', -0.018, 32))
         el.extend(cup(r * 0.82, 0.012, 'trim_chrome', -0.012, 32))
         L.at(el, u, vc, 0.0)
-        L.add(led_path(F, [(u + r + 0.014, vc - H * 0.12), (u1 - 0.004, vc - H * 0.12)], -0.008, 'lamp_amber', w=H * 0.06))
+        if tall:
+            L.add(led_path(F, [(u0 + W * 0.12, v0 + H * 0.17), (u1 - W * 0.12, v0 + H * 0.17)], -0.008, 'lamp_amber', w=H * 0.028))
+            L.add(led_path(F, [(u0 + W * 0.12, v0 + H * 0.08), (u1 - W * 0.12, v0 + H * 0.08)], -0.008, 'lamp_chrome', w=H * 0.018))
+        else:
+            L.add(led_path(F, [(u + r + 0.014, vc - H * 0.12), (u1 - 0.004, vc - H * 0.12)], -0.008, 'lamp_amber', w=H * 0.06))
         L.add(plate(F, star, -0.03, 'trim_gloss'))
     elif code == 'tl08':        # retro chrome: red lens with chrome ribs over it, amber outboard
         L.add(lens(F, 'lens_red')).add(housing(F, 0.04, 'trim_black'), 'in')

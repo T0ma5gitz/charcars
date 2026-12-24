@@ -166,12 +166,12 @@ def placed(mb, R, x, y, dz=0.0):
 
 
 # ---------------------------------------------------------------- designs
-def sunroof(R, panoramic=False):
+def sunroof(R, panoramic=False, inset=0.0):
     o = MB()
     if panoramic:
         cy = R.yc - R.len * 0.02
-        b = R.len * 0.5 - 0.055
-        a = min(R.hw(cy) - 0.075, R.hw(cy + b * 0.8) - 0.07, R.hw(cy - b * 0.8) - 0.07)
+        b = R.len * 0.5 - 0.055 - inset          # inset: for a roof whose corners round off early
+        a = min(R.hw(cy) - 0.075, R.hw(cy + b * 0.8) - 0.07, R.hw(cy - b * 0.8) - 0.07) - inset
         n = 7
         o.extend(pad(R, cx=0, cy=cy, a=a, b=b, n=n, h=0.0035, m='roof_glass', wall='trim_black', rings=8, seg=72))
         o.extend(ring_pad(R, 0, cy, a, b, a + 0.014, b + 0.014, n, 0.004, 'trim_black', seg=128))

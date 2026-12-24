@@ -11,9 +11,9 @@ import cc_shape as S
 import cc_sculpt as K
 from cc_lib import MB, mb_box, mb_cyl, mb_lathe, mb_extrude_poly, lerp, smooth
 from cc_var_kit import (front_panel, front_finish, yfront, lamp_pod, tow_hook, strap, rear_panel, Rear,
-                        bonnet_panel, pins, louvre_panel, Deck, bar_across, fog_lamp, canard, grille_tools,
+                        bonnet_panel, pins, naca_creases, louvre_panel, Deck, bar_across, fog_lamp, canard, grille_tools,
                         exhaust_zone, wing, endplate, scoop, FIN_FREE)
-from cc_var_front import fins as fin_row
+from cc_var_front import slot_blades
 
 # ================================================================ front bumpers
 FB_CODES = ['fb%02d' % i for i in range(10)]
@@ -168,8 +168,7 @@ def make_fb(ctx, code):
             for (z, L_, a) in ((0.52, 0.15, 12), (0.44, 0.12, 8), (0.36, 0.09, 4)):
                 c = canard(1, z, ctx, bvh, length=L_, angle=a)
                 P.add(c if sx > 0 else c.mirrored_x())
-        P.add(fin_row([0.45, 0.55, 0.65], 0.30, 0.51, lambda u, v: yf(u, v), 0.05, mat='carbon'))
-        P.add(fin_row([-0.45, -0.55, -0.65], 0.30, 0.51, lambda u, v: yf(u, v), 0.05, mat='carbon'))
+        P.add(slot_blades(pre, [q * sx for q in (0.45, 0.55, 0.65) for sx in (1, -1)], 0.286, 0.529, 0.05))
     elif code == 'fb08':
         P.add(tow_hook(0.6, 0.34, yf(0.6, 0.34) - 0.01))
     elif code == 'fb09':
@@ -295,6 +294,7 @@ def make_bonnet(ctx, code):
             if v > 2.02 or v < 1.60 or d <= 0:
                 return 0.0
             return -0.024 * t * min(1.0, d / 0.012)
+        naca.creases = naca_creases(0.30, 0.035, 0.09, 1.60, 2.02)
         P.shape(naca)
         P.snapshot()
         P.cut([S.rect(0.30, 1.618, 0.15, 0.024, r=0.006)], depth=0.025)

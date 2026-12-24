@@ -9,7 +9,7 @@ export default async function (p, out) {
       pfCy: pf.top + pf.height / 2, iconCy: (mu.top + mu.bottom) / 2, stackCy: (wm.top + bn.bottom) / 2 };
   });
   ok(Math.abs(m.pfCx - m.vw / 2) < 1.5, `profile picture centred: ${m.pfCx.toFixed(1)} of ${m.vw}`);
-  ok(Math.abs((m.stackBot - m.stackTop) - (m.iconBot - m.iconTop)) <= 4, `icons match the stacked name: stack ${Math.round(m.stackBot - m.stackTop)}px, icons ${Math.round(m.iconBot - m.iconTop)}px`);
+  ok(m.iconBot - m.iconTop >= 44 && m.iconW >= 44, `the menu button is easy to hit: ${Math.round(m.iconW)}x${Math.round(m.iconBot - m.iconTop)}px`);
   ok(Math.abs(m.iconCy - m.stackCy) < 2 && Math.abs(m.pfCy - m.stackCy) < 2, 'stack, picture and icons share one centre line');
   ok(m.leftRight < m.pfL - 6 && m.pfR < m.muL - 6, 'nothing overlaps the picture');
   await p.screenshot({ path: `${out}/10-topbar.png`, clip: { x: 0, y: 0, width: m.vw, height: 90 } });

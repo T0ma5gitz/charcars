@@ -217,7 +217,6 @@ SK_B = 0.95 - 0.915 * SK_A
 SK_DZ = -0.045
 AR_DOOR = DOOR_FRONT_Y + 0.055
 ARCH_WRAP = True                  # the wings fold flat over the wheels up to the bonnet: arch kits follow them
-AR_GILL_Z = AXLE_Z + ARCH_R + 0.03
 FB_FACE_Y = NOSE_BASE_Y + 0.04
 RB_FACE_Y = TAIL_BASE_Y
 FB_LOW_Z = 0.215

@@ -27,7 +27,7 @@ FIN_FREE = (0.18, 0.22, 0.26, 0.30, 0.58)
 class Panel:
     """A variant panel being shaped: a refined copy of the stock panel with sculpt and cut helpers."""
 
-    def __init__(self, stock, code, axis, sign, region=None, refine=0.03, min_dot=0.25):
+    def __init__(self, stock, code, axis, sign, region=None, refine=0.03, min_dot=0.04):
         bm = stock.copy()
         if not code.endswith('00'):
             K.refine(bm, refine)
@@ -200,7 +200,20 @@ class Rear:
 
 # ---------------------------------------------------------------- bonnets
 def bonnet_panel(ctx, code):
-    return Panel(ctx['bn_stock'], code, 'z', 1, None, refine=0.05, min_dot=0.5)
+    return Panel(ctx['bn_stock'], code, 'z', 1, None, refine=0.05, min_dot=0.2)
+
+
+def naca_creases(xc, w0, w1, y0, y1, wall=0.012):
+    """Crease lines of a pair of NACA ducts, w0 half-wide at the front (y1) and w1 at the back (y0)."""
+    out = []
+    for sx in (1, -1):
+        poly = [((xc - w0) * sx, y1), ((xc + w0) * sx, y1), ((xc + w1) * sx, y0), ((xc - w1) * sx, y0)]
+        us = [p[0] for p in poly]
+        sd = (lambda q: (lambda u, v: K.sd_poly(q, u, v)))(poly)
+        side = (lambda s: (lambda u, v: lerp(w0, w1, max(0.0, min(1.0, (y1 - v) / (y1 - y0)))) - abs(u * s - xc)))(sx)
+        bb = (min(us), max(us), y0, y1)
+        out += [(sd, 0.0, bb), (side, wall, bb)]
+    return out
 
 
 def pins(P, pts):

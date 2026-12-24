@@ -49,7 +49,7 @@ export default async function (p, out) {
     ok(up.every((x) => Math.abs(x - 1) < 0.03), `${id}: pop-ups up with the headlights on: ${up.map((x) => x.toFixed(2))}`);
     await shot(`${id}-hl06-up`);
     await p.evaluate(() => { const C = window.__charcars; C.build.fx.lights = false; C.car.setLights(false, false); });
-    await p.waitForFunction(() => window.__charcars.car.pop.t < 0.02, null, { timeout: 5000 }).catch(() => {});
+    await p.waitForFunction(() => window.__charcars.car.pop.t < 0.002, null, { timeout: 15000 }).catch(() => {});
     const down = await p.evaluate(() => window.__charcars.car.popups.hl06.map((x) => x.obj.quaternion.angleTo(x.base) + x.obj.position.distanceTo(x.pos)));
     ok(down.every((x) => x < 0.02), `${id}: and back down with them off: ${down.map((x) => x.toFixed(3))}`);
     // every design selects cleanly

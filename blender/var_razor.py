@@ -15,6 +15,7 @@ from cc_lib import MB, mb_box, mb_cyl, mb_lathe, mb_extrude_poly, lerp, smooth
 from cc_var_kit import (front_panel, front_finish, yfront, lamp_pod, tow_hook, strap, bonnet_panel, pins, louvre_panel,
                         Deck, bar_across, canard, grille_tools, wing, endplate, scoop, blade_louvres)
 from cc_spec import C as _C
+from cc_var_front import slot_blades
 import cc_rear as RR
 
 FB_CODES = ['fb%02d' % i for i in range(10)]
@@ -152,8 +153,7 @@ def make_fb(ctx, code):
             P.add(K.surface_plate(face, R(0.70 * sx, 0.345, 0.15, 0.026, r=0.003), 0.004, 'lamp_amber', res=0.01, lift=0.0004, side_mat='trim_black'))
     elif code == 'fb01':
         for sx in (1, -1):
-            for x in (0.40, 0.47, 0.54):
-                P.add(mb_box((x * sx, yp(x, 0.262) - 0.03, 0.262), (0.006, 0.05, 0.060), 'trim_black'))
+            P.add(slot_blades(P.pre, [x * sx for x in (0.40, 0.47, 0.54)], 0.229, 0.295, 0.04, inset=0.006, mat='trim_black'))
     elif code == 'fb03':
         for sx in (1, -1):
             P.add(bar_across(bvh, 0.60 * sx, 0.83 * sx, 0.376, 0.006, 0.006, 'trim_red', inset=-0.001, n=10))
@@ -308,8 +308,11 @@ def make_bonnet(ctx, code):
     elif code == 'bn01':
         label = 'Flush ducts'
         # two low-drag ducts that dive into the skin and widen towards the screen
+        K.refine(P.bm, 0.03)
         P.snapshot()
-        P.cut([[(0.196, 1.50), (0.176, 1.50), (0.165, 1.40), (0.140, 1.31), (0.085, 1.22), (0.085, 1.17), (0.287, 1.17), (0.287, 1.22), (0.232, 1.31), (0.207, 1.40)]], depth=0.03, back='trim_black', wall='paint_bonnet')
+        half = lambda y: 0.020 + 0.082 * smooth((1.50 - y) / 0.28) ** 1.3
+        ys = [1.50 - 0.02 * k for k in range(17)]
+        P.cut([[(0.186 - half(y), y) for y in ys] + [(0.186 + half(y), y) for y in reversed(ys)]], depth=0.03, back='trim_black', wall='paint_bonnet')
     elif code == 'bn02':
         label = 'Sunken lane'
         P.shape(K.plateau([(-0.30, 0.955), (0.30, 0.955), (0.18, 2.13), (-0.18, 2.13)], -0.024, 0.010))
@@ -333,6 +336,10 @@ def make_bonnet(ctx, code):
         label = 'Chevron paint'
     elif code == 'bn08':
         label = 'Facets'
+        # cut like a gem: stacked wedges, each narrower and higher than the last
+        P.shape(T(K.plateau([(-0.330, 0.965), (0.330, 0.965), (0.130, 2.050), (-0.130, 2.050)], 0.013, 0.030),
+                  K.plateau([(-0.235, 0.985), (0.235, 0.985), (0.075, 1.930), (-0.075, 1.930)], 0.015, 0.050),
+                  K.plateau([(-0.125, 1.000), (0.125, 1.000), (0.030, 1.700), (-0.030, 1.700)], 0.013, 0.026)))
     elif code == 'bn09':
         label = 'Fast fill'
         P.shape(Mi(K.plateau(S.circle(0.155, 1.22, 0.092, 32), -0.012, 0.010)))
@@ -369,11 +376,6 @@ def make_bonnet(ctx, code):
         P.add(K.bulge(P.bvh, 0.960, 2.045, lambda t: 0.0, lambda t: lerp(0.075, 0.040, t), 0.040, 0.030, 0.30, 0.05))
         for sx in (1, -1):
             P.add(K.bulge(P.bvh, 0.965, 2.03, lambda t: sx * lerp(0.300, 0.190, t), lambda t: 0.030, 0.012, 0.022, 0.12, 0.05, nt=2))
-    elif code == 'bn08':
-        # cut like a gem: stacked wedges, each narrower and higher than the last
-        P.add(K.bulge(P.bvh, 0.960, 2.045, lambda t: 0.0, lambda t: lerp(0.335, 0.125, t), 0.014, 0.034, 0.10, 0.03))
-        P.add(K.bulge(P.bvh, 0.970, 2.00, lambda t: 0.0, lambda t: lerp(0.245, 0.090, t), 0.034, 0.060, 0.24, 0.05))
-        P.add(K.bulge(P.bvh, 0.985, 1.72, lambda t: 0.0, lambda t: lerp(0.140, 0.055, t), 0.052, 0.030, 0.30, 0.05))
     elif code == 'bn09':
         for sx in (1, -1):
             p, n = samp(0.155 * sx, 1.22)

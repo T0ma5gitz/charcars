@@ -262,6 +262,7 @@ class Tail:
     def chop(self, t, corner=None):
         """Cut the tail off higher up: below H(t) at the middle, H(corner) at the corners, the painted
         skin is gone and a dark inner skin stands 3 cm further in."""
+        self.chopped = True
         bm = self.P.bm
         zc0, zc1 = self.H(t), self.H(t if corner is None else corner)
         yl = C.RB_FACE_Y + 0.16
@@ -271,10 +272,25 @@ class Tail:
         self.skin
         bm.normal_update()
         o = MB()
-        for f in bm.faces:
-            c = f.calc_center_median()
-            if c.z < zc(c) + 0.05 and c.y < yl + 0.12 and not (abs(c.x) < ZONE_X + 0.05 and c.z < ZONE_Z + 0.005):
-                o.add_f(tuple(o.add_v(v.co - v.normal * 0.030) for v in f.verts), 'trim_black')
+        # the inner skin, as one closed sheet so that all of it faces the right way
+        inner = [f for f in bm.faces for c in [f.calc_center_median()]
+                 if c.z < zc(c) + 0.05 and c.y < yl + 0.12 and not (abs(c.x) < ZONE_X + 0.05 and c.z < ZONE_Z + 0.005)]
+        idx = [{}, {}]
+        for f in inner:
+            for v in f.verts:
+                for k, d in enumerate((0.030, 0.034)):
+                    if v not in idx[k]:
+                        idx[k][v] = o.add_v(v.co - v.normal * d)
+            o.add_f(tuple(idx[0][v] for v in f.verts), 'trim_black')
+            o.add_f(tuple(idx[1][v] for v in reversed(f.verts)), 'trim_black')
+        uses = {}
+        for f in inner:
+            for e in f.edges:
+                uses.setdefault(e, []).append(f)
+        for e, fs in uses.items():
+            if len(fs) == 1:
+                a, c = e.verts
+                o.add_f((idx[0][a], idx[1][a], idx[1][c], idx[0][c]), 'trim_black')
         kill = [f for f in bm.faces if f.calc_center_median().z < zc(f.calc_center_median()) and f.calc_center_median().y < yl]
         was = {v for v in bm.verts if v.is_boundary}
         bmesh.ops.delete(bm, geom=kill, context='FACES')
@@ -290,13 +306,19 @@ class Tail:
         for e in list(bm.edges):
             if e.is_boundary and e.verts[0] in rs and e.verts[1] in rs:
                 a, b = e.verts
+                mid = e.link_faces[0].calc_center_median() - (a.co + b.co) / 2
+                up = mid.normalized() * 0.0015
                 q = [a.co, b.co, b.co - b.normal * 0.012, a.co - a.normal * 0.012]
-                o.add_f(tuple(o.add_v(x) for x in q), PB)
+                lo, hi = [o.add_v(x) for x in q], [o.add_v(x + up) for x in q]
+                o.add_f(tuple(lo), PB)
+                o.add_f(tuple(reversed(hi)), PB)
+                for i in range(4):
+                    o.add_f((lo[(i + 1) % 4], lo[i], hi[i], hi[(i + 1) % 4]), PB)
         bm.normal_update()
         self.P.add(o)
 
     def finish(self, label):
-        self.P.add(exhaust_zone(self.P.bm, self.ctx))
+        self.P.add(exhaust_zone(self.P.bm, self.ctx, getattr(self, 'chopped', False)))
         self.P.done()
         env = self.ctx.setdefault('rb_env', [])
         env.append(self.P.bvh)
@@ -489,6 +511,8 @@ def facets(b, d=0.075):
         for i, x in enumerate(X):
             z = min(b.H(t), b.top(x) - 0.008)
             y = min(y0 - d * D[j][i], b.yf(min(x, 0.70), z) - 0.012) if i < 3 else b.path(z)._at(b.path(z).s_of_x(0.80)).y - 0.004
+            if i == 3:                                 # the planes run out to a blunt point on the corner
+                z = lerp(z, b.H(0.48), 0.62)
             row.append(Vector((x if i < 3 else 0.805, y, z)))
         P.append(row)
     o = MB()
@@ -942,6 +966,10 @@ SIDE = ZONE_X - 0.018                          # where the outermost strake stan
 LANES = {'c': (-0.138, 0.138), 'r': (0.352, 0.546), 'l': (-0.546, -0.352)}     # where exhausts can come out
 
 
+def spread(a, b, n):
+    return [lerp(a, b, i / n) for i in range(n + 1)]
+
+
 class Under:
     """One diffuser being designed. `o` is always there; `fill[lane]` closes or dresses an exhaust outlet
     and is only shown while the fitted exhaust doesn't use that lane."""
@@ -1004,35 +1032,49 @@ class Under:
         zt = ZONE_Z - 0.002
         zh = min(FLOOR + 0.150, zt - 0.010)             # clears the tallest tip
 
-        def skin(xa, xb, low, n, to=None, arch=None):
+        def own(x, z):
+            for dz in (0.0, 0.01, 0.02, 0.03, 0.05, 0.08):
+                p, _ = K.front_pt(self.ctx['rb_bvh'], math.copysign(ZONE_X + 0.010, x), z + dz, front=False)
+                if p is not None:
+                    return p.y
+            return self.edge(x)
+
+        def skin(xs, low, to=None):
             rows = []
-            for i in range(n + 1):
-                x = lerp(xa, xb, i / n)
+            for x in xs:
                 y = self.edge(x) + 0.003 - proud
+                turn = smooth((abs(x) - (ZONE_X - 0.055)) / 0.050)       # out at its ends it meets the bumper's own curve
                 zl = low(x)
                 if zl > z0 + 0.05:
                     row = [(x, y, zt), (x, y, lerp(zt, zl, 0.5)), (x, y, zl), (x, y + 0.012, zl + 0.001), (x, y + 0.055, zl + 0.001), (x, y + 0.060, zl + 0.001)]
                 else:
                     row = [(x, y, zt), (x, y - lip * 0.4, lerp(zt, z0, 0.55)), (x, y - lip, z0 + 0.030), (x, y - lip + 0.006, z0 + 0.013), (x, y - lip + 0.020, z0 + 0.003), (x, y + 0.060, z0)]
+                row = [(px, min(ZONE_Y - 0.014, lerp(py, max(py, own(px, pz) + 0.002), turn)), pz) for (px, py, pz) in row]
                 rows.append(row)
-            self.add(shell(rows, mat, None, 0.005), to=to)
+            sk = shell(rows, mat, None, 0.005)
+            sk.v = [(q[0], q[1], min(q[2], zt)) for q in sk.v]            # its top edge stays under the bumper
+            self.add(sk, to=to)
         # solid between the outlets, the arch over each outlet, and the plug for it
         W = ZONE_X - 0.004
         edges = [(-W, LANES['l'][0]), (LANES['l'][1], LANES['c'][0]), (LANES['c'][1], LANES['r'][0]), (LANES['r'][1], W)]
         for (a, c) in edges:
-            skin(a, c, lambda x: z0, 8)
+            skin(spread(a, c, 8), lambda x: z0)
         for k, (a, c) in LANES.items():
             R = 0.045
 
             def low(x, a=a, c=c):
                 d = min(x - a, c - x)
                 return zh - (R - math.sqrt(max(0.0, R * R - (R - d) ** 2)) if d < R else 0.0)
-            skin(a, c, low, 30)
-            skin(a, c, lambda x: z0, 8, to=k)
+            bend = [R * (1 - math.cos(math.radians(9 * q))) for q in range(11)]       # even steps round each corner
+            skin([a + d for d in bend] + spread(a + R, c - R, 6)[1:-1] + [c - d for d in reversed(bend)], low)
+            skin(spread(a, c, 8), lambda x: z0, to=k)
             # the sides of the outlet run back into the dark
             for x, sx in ((a, 1), (c, -1)):
                 y = self.edge(x) + 0.003 - proud
-                self.add(closed(mb_box((x - sx * 0.003, y + 0.040, (z0 + zh - R) / 2 + 0.004), (0.006, 0.076, zh - R - z0 - 0.010), mat)))
+                # (shaped to stay behind the skin, which rolls under at the bottom)
+                side = [(y + 0.002, zh - R), (y + 0.002, z0 + 0.036), (y + 0.010, z0 + 0.018), (y + 0.024, z0 + 0.007), (y + 0.078, z0 + 0.005), (y + 0.078, zh - R)]
+                lo, hi = sorted((x, x - sx * 0.006))
+                self.add(closed(mb_extrude_poly(side, lo, hi, mat, plane='yz')))
         for q in range(ribs):
             z = lerp(z0 + 0.036, zt - 0.010, (q + 0.5) / ribs)
             for (a, c) in edges[1:3]:

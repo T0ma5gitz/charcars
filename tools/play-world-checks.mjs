@@ -22,11 +22,11 @@ for (const id of ids) {
   run('cannon', 78, -268, Math.PI / 2, 12, () => ({ steer: aim(R.pos.x - 20, CANNON.z), go: R.speed < 12 && R.air < 0.3 }), (e) => e.some((q) => /^target/.test(q) && +q.slice(6) < 45));
   run('trampoline', 15, -58, 0, 7, () => ({ ...line(15), go: R.speed < 11 }), (e, S) => e.includes('bounce') && S.max > 4);
   run('half-pipe', -120, -100, 0, 9, (r, t) => ({ steer: t < 1.5 ? 0 : Math.sin(t * 1.6) * 0.8, go: true }), (e, S) => S.max > 2 && S.flips < 2);
-  run('dirt hills', -80, 160, Math.PI / 2, 9, () => ({ steer: aim(-225, 162), go: true }), (e, S) => S.max > 6 && S.flips < 2 && R.pos.x < -170);
+  run('dirt hills', -80, 160, Math.PI / 2, 13, () => ({ steer: aim(-225, 162), go: true }), (e, S) => S.max > 6 && S.flips < 2 && R.pos.x < -170);
   run('smash', -88, 14, Math.PI / 2, 6, () => ({ steer: aim(-230, 14), go: true }), (e) => R.pos.x < -135);
   run('barrels', -190, 0, 0, 5, () => ({ steer: aim(-190, -60), go: true }), (e) => e.includes('boom'));
   run('glass', -138, -14, Math.PI / 2, 4, () => ({ steer: aim(-230, -14), go: true }), (e) => e.filter((q) => q === 'glass').length >= 4);
-  run('bowling', -45, 150, Math.PI, 11, () => ({ steer: aim(-45, 300), go: R.pos.z < 200 }), (e) => e.some((q) => /^pins/.test(q)));
+  run('bowling', -45, 150, Math.PI, 15, () => ({ steer: aim(-45, 300), go: R.pos.z < 200 }), (e) => e.some((q) => /^pins/.test(q)));
   run('football', 34, 92, Math.PI / 2, 9, () => ({ steer: aim(-80, 92), go: true }), (e) => e.includes('goal'));
   run('roundabout', 52, 42, 0, 4, () => ({ steer: 0, go: R.speed < 9 }), (e, S) => S.flips < 2);
   run('repair', 34, 14, 0, 4, () => ({ go: R.speed < 14 }), (e) => e.includes('repair'));

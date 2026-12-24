@@ -162,6 +162,13 @@ def cut(bm, polys, axis, sign, depth, wall_mat='trim_black', back_mat='mesh_dark
     out = MB()
     for poly in polys:
         poly = ccw(poly)
+        # run mesh edges along the outline first, so the hole's edge is clean and nothing gets dragged to it
+        from cc_sculpt import cut_iso, sd_poly
+        us, vs = [p[0] for p in poly], [p[1] for p in poly]
+        front = {v for v in bm.verts if v.normal.dot(dirv) > 0.0}
+        pts = {tuple(v.co) for v in front}
+        faces_out = lambda co: 1.0 if tuple(co) in pts else 0.0
+        cut_iso(bm, (lambda u, v: sd_poly(poly, u, v), 0.0, (min(us), max(us), min(vs), max(vs))), axis, faces_out, pad=0.03)
         was_b = {v for v in bm.verts if v.is_boundary}
         kill = []
         for f in bm.faces:
@@ -181,7 +188,8 @@ def cut(bm, polys, axis, sign, depth, wall_mat='trim_black', back_mat='mesh_dark
         for v in new_b:
             u, w = uv_of(v.co, axis)
             q = closest_on_poly(poly, u, w)
-            set_uv(v.co, axis, q.x, q.y)
+            if (q.x - u) ** 2 + (q.y - w) ** 2 < 0.02 ** 2:
+                set_uv(v.co, axis, q.x, q.y)
         bm.normal_update()
         # order new boundary verts into a loop
         loop = order_loop(new_b)
@@ -202,6 +210,16 @@ def cut(bm, polys, axis, sign, depth, wall_mat='trim_black', back_mat='mesh_dark
             out.add_f((top[i], top[i2], bot[i2], bot[i]), wall_mat)
         if back:
             out.add_f(list(reversed(bot)), back_mat)
+            # an outer shell makes the pocket a closed solid, so its walls always face the viewer
+            cen = sum((Vector(out.v[b]) for b in bot), Vector()) / n
+            far, behind = [], 0.004 if 'mesh_dark' != back_mat else 0.001
+            for b in bot:
+                p = Vector(out.v[b])
+                far.append(out.add_v(p + (p - cen).normalized() * 0.001 - dirv * behind))
+            for i in range(n):
+                i2 = (i + 1) % n
+                out.add_f((top[i2], top[i], far[i], far[i2]), wall_mat)
+            out.add_f(list(far), 'mesh_dark')           # (drawn from both sides: seen through a wire or honeycomb mesh)
     bm.normal_update()
     return out
 

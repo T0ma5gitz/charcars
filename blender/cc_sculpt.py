@@ -68,8 +68,12 @@ def ridge(a, b, h, width):
     def f(u, v):
         d = _seg_dist(Vector((u, v)), A, B)
         return h * max(0.0, 1.0 - d / width)
-    sd = lambda u, v: _seg_dist(Vector((u, v)), A, B)
-    f.creases = [(sd, 0.0, None), (sd, width, None)]
+    # cut along the crest and both feet; the crest needs a distance that changes sign across it
+    t = (B - A).normalized()
+    side = lambda u, v: (Vector((u, v)) - A).cross(t)
+    foot = lambda u, v: _seg_dist(Vector((u, v)), A, B)
+    bb = (min(A.x, B.x) - width, max(A.x, B.x) + width, min(A.y, B.y) - width, max(A.y, B.y) + width)
+    f.creases = [(side, 0.0, bb), (foot, width, bb)]
     return f
 
 
@@ -110,8 +114,11 @@ def mirror(fn):
     """Symmetric in u."""
     def f(u, v):
         return fn(abs(u), v)
-    f.creases = [((lambda g: (lambda u, v: g(abs(u), v)))(sd), lv, None)
-                 for (sd, lv, _bb) in getattr(fn, 'creases', [])]
+    def cut_both(sd, lv, bb):
+        if bb is None:
+            return [((lambda g: (lambda u, v: g(abs(u), v)))(sd), lv, None)]
+        return [(sd, lv, bb), ((lambda g: (lambda u, v: g(-u, v)))(sd), lv, (-bb[1], -bb[0], bb[2], bb[3]))]
+    f.creases = [c for q in getattr(fn, 'creases', []) for c in cut_both(*q)]
     return f
 
 
@@ -234,12 +241,12 @@ def snap_creases(bm, creases, axis, dirv, region=None, frac=0.42):
     bm.normal_update()
 
 
-def cut_iso(bm, crease, axis, region=None):
+def cut_iso(bm, crease, axis, region=None, pad=0.05):
     """Cut the mesh along one crease line (an iso-line of a 2D distance field): every edge it crosses
     is split exactly on the line and the faces are split between those points, so the fold is a real
     straight mesh edge."""
     sd, lv, bb = crease
-    pad = 0.05 + abs(lv)
+    pad = pad + abs(lv)
     val = {}
     for v in bm.verts:
         u, vv = S.uv_of(v.co, axis)

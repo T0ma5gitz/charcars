@@ -13,7 +13,7 @@ import cc_sculpt as K
 import cc_faces as FC
 from cc_lib import MB, mb_box, mb_cyl, mb_lathe, mb_tube, mb_extrude_poly, lerp, smooth
 from cc_var_kit import (front_panel, front_finish, yfront, lamp_pod, tow_hook, strap, rear_panel, Rear,
-                        bonnet_panel, pins, louvre_panel, Deck, bar_across, fog_lamp, canard, grille_tools,
+                        bonnet_panel, pins, naca_creases, louvre_panel, Deck, bar_across, fog_lamp, canard, grille_tools,
                         exhaust_zone, wing, endplate, scoop)
 from cc_spec import C as _C
 
@@ -256,6 +256,7 @@ def make_bonnet(ctx, code):
             if v > 1.64 or v < 1.28 or d <= 0:
                 return 0.0
             return -0.022 * t * min(1.0, d / 0.012)
+        naca.creases = naca_creases(0.26, 0.03, 0.08, 1.28, 1.64)
         P.shape(naca)
         P.snapshot()
         P.cut([S.rect(0.26, 1.298, 0.13, 0.022, r=0.006)], depth=0.02)

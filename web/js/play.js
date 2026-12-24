@@ -70,12 +70,13 @@ export class Play {
     const s = V(); car.root.traverse((o) => { if (o.isLight && o.visible) { o.visible = false; this.keep.lights.push(o); } if (o.isMesh && o.castShadow) { const g = o.geometry; if (!g.boundingBox) g.computeBoundingBox(); g.boundingBox.getSize(s); s.applyMatrix3(new THREE.Matrix3().setFromMatrix4(o.matrixWorld)); if (Math.max(Math.abs(s.x), Math.abs(s.y), Math.abs(s.z)) < 0.55) { o.castShadow = false; this.keep.cast.push(o); } } });
     for (const [k, w] of Object.entries(car.wheelMounts)) this.keep.y[k] = w.mount.position.y;
     const ride = this.ride = new Ride(R, W.w, this.tune, shapeOf(car)); ride.rough = (x, z, c) => W.surface(x, z, c); ride.endless = this.save.stars.length >= W.stars.length; W.rideBody = ride.body;
-    this.dmg = new Damage(R, W.w, this.scene, car, ride); this.place(PLACES[0]); this.floor = car.root.getObjectByName('UnderglowFloor'); this.floorOn = this.floor && this.floor.visible; const pw = this.floor && this.floor.material.uniforms.uPower; if (pw) { this.keep.pw = pw.value; pw.value *= 0.4; }      // (neon is gentler in daylight)
+    this.dmg = new Damage(R, W.w, this.scene, car, ride); this.place(PLACES[0]); this.floor = car.root.getObjectByName('UnderglowFloor'); this.floorOn = this.floor && this.floor.visible; const pw = this.floor && this.floor.material.uniforms.uPower; if (pw) { this.keep.pw = pw.value; pw.value *= 0.4; }      // (neon is gentler in daylight, and from behind the tubes themselves would hang in mid-air)
+    this.tubes = car.root.getObjectByName('UnderglowStrips'); if (this.tubes) this.tubes.visible = false;
     this.lap = null; this.race = null; this.air = null; this.dr = null; this.chain = null; this.slow = 1; this.shake = 0; this.stage = 0; this.sunk = 0; this.fx.clear(); this.best = this.save.best;
   }
   _return() {
     const { car, W } = this; this.dmg.free(); this.dmg = null; W.rideBody = null; W.inLoop = null; if (W.shot) W.shot.st = 0; this.ride.free(); for (const o of this.keep.lights) o.visible = true; for (const o of this.keep.cast) o.castShadow = true;
-    for (const [k, w] of Object.entries(car.wheelMounts)) { w.mount.position.y = this.keep.y[k]; w.mount.rotation.y = 0; w.spin.rotation.x = 0; } if (this.floor) { this.floor.visible = this.floorOn; if (this.keep.pw !== undefined) this.floor.material.uniforms.uPower.value = this.keep.pw; }
+    for (const [k, w] of Object.entries(car.wheelMounts)) { w.mount.position.y = this.keep.y[k]; w.mount.rotation.y = 0; w.spin.rotation.x = 0; } if (this.tubes) this.tubes.visible = true; if (this.floor) { this.floor.visible = this.floorOn; if (this.keep.pw !== undefined) this.floor.material.uniforms.uPower.value = this.keep.pw; }
     for (const f of this.X.flames()) f.visible = false; this.scene.remove(car.root); car.root.position.set(0, 0, 0); car.root.quaternion.identity(); this.rivals.forEach((r) => { r.visible = false; }); this.ghost.visible = false; W.lamps('off'); W.tidy(); this.fx.clear();
   }
   _hush() { if (!this.snd) return; this.snd.horn(false); this.snd.stop(); const a = this.X.audio; if (this._pop) { a.onPop = this._pop; this._pop = null; } a.stop(); }

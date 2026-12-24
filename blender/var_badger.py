@@ -810,7 +810,7 @@ def make_roof(R, code):
             o.extend(mb_box((x, y - 0.004, z + 0.022), (0.026, 0.030, 0.040), 'metal_dark'))
             o.extend(spot(x, y + 0.020, z + 0.122, 0.096, face='lens_yellow'))
     elif code == 'rf03':
-        return RF.sunroof(R, panoramic=True)
+        return RF.sunroof(R, panoramic=True, inset=0.065)
     elif code == 'rf04':
         z = ZR + 0.060
         bars((-1.400, -0.650, 0.080), z)

@@ -169,7 +169,6 @@ SK_B = 1.045 - 0.915 * SK_A
 SK_DZ = 0.0
 AR_DOOR = DOOR_FRONT_Y + 0.055
 AR_RDOOR = RDOOR_REAR_Y - 0.015
-AR_GILL_Z = AXLE_Z + ARCH_R + 0.058
 FB_FACE_Y = NOSE_BASE_Y + 0.04     # sculpting only touches the forward-facing nose and tail
 RB_FACE_Y = TAIL_BASE_Y - 0.0
 FB_LOW_Z = 0.25

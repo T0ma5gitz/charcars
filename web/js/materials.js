@@ -20,8 +20,10 @@ export const FINISHES = [
   ['matte', 'Matte'], ['chrome', 'Chrome'], ['carbon', 'Carbon'], ['forged', 'Forged carbon'],
 ];
 
+const BEHIND = { polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 };
+
 export const PAINT_SWATCHES = [
-  '#FF842B', '#E8E6E1', '#111214', '#8C9096', '#C8102E', '#0E3A8A', '#2F7DE1', '#1F6B3A', '#9ACD32',
+  '#FF842B', '#F2F2EE', '#111214', '#8C9096', '#C8102E', '#0E3A8A', '#2F7DE1', '#1F6B3A', '#9ACD32',
   '#FFD400', '#6A2C91', '#FF5FA2', '#3A2A1E', '#00A3A3', '#B5A27A', '#5B6E7A',
 ];
 
@@ -138,8 +140,10 @@ export function makeMaterials() {
     trim_chrome: std({ color: 0xe6e6e6, metalness: 1, roughness: 0.07 }),
     trim_satin: std({ color: 0x85888e, metalness: 0.7, roughness: 0.36 }),
     plastic_black: std({ color: 0x17181a, roughness: 0.78 }),
-    under: std({ color: 0x1d1e21, roughness: 0.9, side: THREE.DoubleSide }),
-    arch_liner: std({ color: 0x0b0b0c, roughness: 0.95, side: THREE.DoubleSide }),
+    // parts just behind the bodywork are set back a touch in depth: seen exactly edge-on they flickered
+    // through the paint as single dark dots
+    under: std({ color: 0x1d1e21, roughness: 0.9, side: THREE.DoubleSide, ...BEHIND }),
+    arch_liner: std({ color: 0x0b0b0c, roughness: 0.95, side: THREE.DoubleSide, ...BEHIND }),
     mesh_dark: std({ color: 0x0f1012, roughness: 0.6, side: THREE.DoubleSide }),
     mesh_honeycomb: std({ color: 0x1a1b1d, roughness: 0.45, metalness: 0.3, alphaMap: T.honey, alphaTest: 0.5, side: THREE.DoubleSide }),
     mesh_wire: std({ color: 0x26272a, roughness: 0.4, metalness: 0.6, alphaMap: T.wire, alphaTest: 0.5, side: THREE.DoubleSide }),
@@ -157,7 +161,7 @@ export function makeMaterials() {
     roof_glass: phys({ color: 0x07090b, metalness: 0.2, roughness: 0.06, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 1.4 }),
     top_fabric: std({ color: 0x18181a, roughness: 0.95, metalness: 0, side: THREE.DoubleSide }),
     lens_yellow: phys({ color: 0xffc21a, roughness: 0.04, transparent: true, opacity: 0.5, depthWrite: false, clearcoat: 1, emissive: 0x2a1c00 }),
-    interior_main: std({ color: 0x232427, roughness: 0.85, side: THREE.DoubleSide }),
+    interior_main: std({ color: 0x232427, roughness: 0.85, side: THREE.DoubleSide, ...BEHIND }),
     interior_trim: std({ color: 0x18191b, roughness: 0.6, side: THREE.DoubleSide }),
     stripe: phys({ color: 0xf4f2ec, roughness: 0.28, clearcoat: 1 }),
     tyre_line: std({ color: 0xc41a1c, roughness: 0.7, side: THREE.DoubleSide }),

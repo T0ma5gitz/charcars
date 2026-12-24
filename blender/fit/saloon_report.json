@@ -804,6 +804,66 @@
    "note": ""
   },
   {
+   "check": "arches vs bonnet__bn00, shut and open",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "arches vs bonnet__bn01, shut and open",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "arches vs bonnet__bn02, shut and open",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "arches vs bonnet__bn03, shut and open",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "arches vs bonnet__bn04, shut and open",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "arches vs bonnet__bn05, shut and open",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "arches vs bonnet__bn06, shut and open",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "arches vs bonnet__bn07, shut and open",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "arches vs bonnet__bn08, shut and open",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "arches vs bonnet__bn09, shut and open",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
    "check": "arches vs skirts__sk00",
    "overlaps": 0,
    "ok": true,
@@ -2044,9 +2104,9 @@
    0.0633
   ],
   "arches__ar05": [
-   0.0395,
-   0.0359,
-   0.0379
+   0.0387,
+   0.0352,
+   0.0363
   ],
   "arches__ar06": [
    0.0289,

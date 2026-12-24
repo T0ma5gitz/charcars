@@ -14,6 +14,7 @@ from cc_details import bvh_of, face_y
 from cc_body import shrink_boundary
 import cc_sculpt as K
 import cc_faces as FC
+from cc_spec import C as _S
 
 
 def oy(out, x):
@@ -46,37 +47,92 @@ def fog_lamp(x, z, yface, r=0.035, round_=True, w=0.09, h=0.04):
     return o
 
 
-def canard(xs, z, ctx, bvh, length=0.11, chord=0.13, angle=12, thick=0.006, mat='carbon'):
-    """Flat dive plane on a front corner (built for the right side then mirrored by caller)."""
-    # find the corner surface: ray from front-right diagonal
+def corner_line(bvh, z, step=0.008):
+    """The bumper's plan outline at height z round its right front corner, as (point, outward normal)
+    pairs from the middle of the nose to the side. Its convex hull, so intakes and creases are bridged."""
+    c = Vector((0.30, _S.NOSE_BASE_Y - 0.20, z))
+    pts = []
+    for d in range(-40, 116, 2):
+        a = math.radians(d)
+        o = Vector((math.sin(a), math.cos(a), 0))
+        h = bvh.ray_cast(c + o * 2.5, -o)[0]
+        if h is not None and (h - c).dot(o) > 0.05:
+            pts.append((h.x, h.y))
+    hull = []
+    for p in pts:                                      # clockwise from the nose: keep right turns only
+        while len(hull) > 1 and ((hull[-1][0] - hull[-2][0]) * (p[1] - hull[-2][1]) - (hull[-1][1] - hull[-2][1]) * (p[0] - hull[-2][0])) >= 0:
+            hull.pop()
+        hull.append(p)
+    line = []
+    for a, b in zip(hull, hull[1:]):
+        k = max(1, int(math.dist(a, b) / step))
+        line += [Vector((lerp(a[0], b[0], i / k), lerp(a[1], b[1], i / k), z)) for i in range(k)]
+    line.append(Vector((*hull[-1], z)))
+    for _ in range(3):
+        line = line[:1] + [(p + q * 2 + r) / 4 for p, q, r in zip(line, line[1:], line[2:])] + line[-1:]
+    out = []
+    for i, p in enumerate(line):
+        t = (line[min(i + 3, len(line) - 1)] - line[max(i - 3, 0)]).normalized()
+        out.append((p, Vector((-t.y, t.x, 0))))
+    return out
+
+
+def canard(xs, z, ctx, bvh, length=0.11, chord=None, angle=12, thick=0.005, mat='carbon'):
+    """A dive plane that wraps the right front corner: its root follows the bumper's own curve, it grows out
+    of the nose to its full width and climbs towards the wheel, with its outer edge curled up a little.
+    (`length` sets its width, `angle` how steeply it climbs; the caller mirrors it.)"""
     o = MB()
-    origin = Vector((1.5, 3.2, z))
-    d = Vector((-0.6, -1, 0)).normalized()
-    hit = bvh.ray_cast(origin, d)
-    if not hit[0]:
-        return o
-    p = hit[0]
-    n = Vector((hit[1].x, hit[1].y, 0)).normalized()
-    t = Vector((0, 0, 1)).cross(n).normalized()          # along surface, horizontal
-    length = length * 0.6
-    poly = [(0, -chord / 2), (length, -chord * 0.3), (length, chord * 0.05), (0, chord / 2)]
-    rot = Matrix.Rotation(math.radians(angle), 4, t)
-    for (a, b) in poly:
-        pass
-    vs = []
-    for (a, b) in poly:
-        q = p - n * 0.01 + n * a + t * b
-        vs.append(q)
-    top = [o.add_v(v + Vector((0, 0, thick / 2))) for v in vs]
-    bot = [o.add_v(v - Vector((0, 0, thick / 2))) for v in vs]
-    o.add_f(top, mat)
-    o.add_f(list(reversed(bot)), mat)
-    for i in range(4):
-        i2 = (i + 1) % 4
-        o.add_f((top[i], bot[i], bot[i2], top[i2]), mat)
-    # tilt about the attach point
-    M = Matrix.Translation(p) @ Matrix.Rotation(math.radians(angle), 4, t) @ Matrix.Translation(-p)
-    return o.transformed(M)
+    span = 0.020 + length * 0.42
+    chord = chord or 0.13 + length * 0.75
+    rise = chord * math.tan(math.radians(angle * 1.2 + 2))
+    lo, hi = corner_line(bvh, z - rise / 2), corner_line(bvh, z + rise / 2)
+    y_end = _S.WHEELBASE_F + _S.ARCH_R + 0.105         # clear of the widest arch kit
+
+    def walk(line):
+        """(point, normal) at distance 0..chord along the corner"""
+        # start where the nose has turned about 30 degrees towards the side
+        i0 = next((i for i, (_, n) in enumerate(line) if n.x > 0.5), len(line) // 2)
+        d, acc = [0.0], 0.0
+        for a, b in zip(line, line[1:]):
+            acc += (b[0] - a[0]).length
+            d.append(acc)
+        end = next((d[i] for i in range(len(line) - 1, 0, -1) if line[i][0].y > y_end), d[-1])
+        s0 = min(d[i0], end - chord)
+
+        def at(s):
+            s = max(0.0, s0 + s)
+            i = next((i for i in range(len(d) - 1) if d[i + 1] >= s), len(d) - 2)
+            t = (s - d[i]) / max(1e-6, d[i + 1] - d[i])
+            return line[i][0].lerp(line[i + 1][0], t), line[i][1].lerp(line[i + 1][1], t).normalized()
+        return at
+    A, B = walk(lo), walk(hi)
+    n, m = 20, 5
+    top, bot = [], []
+    for i in range(n + 1):
+        t = i / n
+        (p, u), (q, w) = A(t * chord), B(t * chord)
+        p, nn = p.lerp(q, t), u.lerp(w, t).normalized()
+        wide = span * (0.10 + 0.90 * smooth(t / 0.55)) * (1 - 0.10 * smooth((t - 0.86) / 0.14))
+        r0, r1 = [], []
+        for j in range(m + 1):
+            v = j / m
+            c = p + nn * lerp(-0.012, wide, v) + Vector((0, 0, 0.16 * wide * v ** 3))
+            r0.append(o.add_v(c + Vector((0, 0, thick / 2))))
+            r1.append(o.add_v(c - Vector((0, 0, thick / 2 * (1 - 0.4 * v)))))
+        top.append(r0)
+        bot.append(r1)
+    for i in range(n):
+        for j in range(m):
+            o.add_f((top[i][j], top[i + 1][j], top[i + 1][j + 1], top[i][j + 1])[::-1], mat)
+            o.add_f((bot[i][j], bot[i + 1][j], bot[i + 1][j + 1], bot[i][j + 1]), mat)
+        for j, flip in ((0, False), (m, True)):
+            q = (top[i][j], top[i + 1][j], bot[i + 1][j], bot[i][j])
+            o.add_f(q[::-1] if flip else q, mat)
+    for i, flip in ((0, True), (n, False)):
+        for j in range(m):
+            q = (top[i][j], top[i][j + 1], bot[i][j + 1], bot[i][j])
+            o.add_f(q[::-1] if flip else q, mat)
+    return o
 
 
 def fins(us, v0, v1, yfun, depth, thick=0.008, mat='trim_black'):
@@ -84,6 +140,20 @@ def fins(us, v0, v1, yfun, depth, thick=0.008, mat='trim_black'):
     for u in us:
         yf = yfun(u, (v0 + v1) / 2)
         o.extend(mb_box((u, yf - depth / 2, (v0 + v1) / 2), (thick, depth, v1 - v0), mat))
+    return o
+
+
+def slot_blades(pre, us, v0, v1, depth, inset=0.012, thick=0.007, mat='carbon'):
+    """Upright blades inside an opening: their front edges run just under the bumper's own (uncut) surface."""
+    o = MB()
+    for u in us:
+        vs = [lerp(v0, v1, i / 6) for i in range(7)]
+        front = [(face_y(pre, u, v), v) for v in vs]
+        if any(y is None for y, _ in front):
+            continue
+        front = [(y - inset, v) for y, v in front]
+        y1 = min(y for y, _ in front) - depth
+        o.extend(mb_extrude_poly(front + [(y1, v1), (y1, v0)], -thick / 2, thick / 2, mat, plane='yz', at=u))
     return o
 
 
@@ -184,7 +254,7 @@ def make_fb(ctx, code):
             w = 1.0 - smooth((abs(u) - 0.56) / 0.16)
             return max(0.0, 2.085 - cur) * w
         flat.wants_current = True
-        shape(flat, 0.03)
+        shape(flat, 0.075)
         shape(K.band(0.27, 0.335, -0.02, 0.014))
         snapshot()
         cutf([S.rect(0, 0.30, 0.56, 0.03, r=0.006)], back='mesh_dark', both=False)
@@ -260,16 +330,15 @@ def make_fb(ctx, code):
         extra.extend(bar_across(bpre, -0.62, 0.62, 0.37, 0.034, 0.02, P, inset=0.012, n=24))
     elif code == 'fb04':
         # steel bash bar, light bar with twin spot lamps, tow strap
-        y0 = yf(0, 0.48) + 0.05
-        extra.extend(mb_cyl((-0.42, y0, 0.505), (0.42, y0, 0.505), 0.012, 'metal_dark', seg=10))
+        y0, xl, zl = yf(0.375, 0.48) + 0.05, 0.375, 0.485
         for sx in (1, -1):
-            extra.extend(mb_cyl((0.25 * sx, y0 - 0.06, 0.505), (0.25 * sx, y0, 0.505), 0.01, 'metal_dark', seg=8))
+            extra.extend(mb_box((xl * sx, y0 - 0.030, zl - 0.062), (0.045, 0.075, 0.020), 'metal_dark', bevel=0.004))
             extra.extend(mb_lathe([(0.0, -0.06), (0.07, -0.05), (0.085, 0.0), (0.088, 0.012), (0.075, 0.016)],
-                                  'trim_black', seg=24, axis='y', center=(0.22 * sx, y0 + 0.02, 0.56)))
+                                  'trim_black', seg=24, axis='y', center=(xl * sx, y0 + 0.02, zl)))
             extra.extend(mb_lathe([(0.075, 0.016), (0.05, 0.026), (0.0, 0.03)], 'lens_clear', seg=24, axis='y',
-                                  center=(0.22 * sx, y0 + 0.02, 0.56)))
-            extra.extend(mb_cyl((0.22 * sx, y0 + 0.02, 0.56), (0.22 * sx, y0 + 0.03, 0.56), 0.05, 'lamp_led', seg=16))
-        extra.extend(mb_box((0.33, yf(0.33, 0.37) + 0.004, 0.37), (0.04, 0.012, 0.07), 'caliper'))
+                                  center=(xl * sx, y0 + 0.02, zl)))
+            extra.extend(mb_cyl((xl * sx, y0 + 0.02, zl), (xl * sx, y0 + 0.03, zl), 0.05, 'lamp_led', seg=16))
+        extra.extend(mb_box((0.30, yf(0.30, 0.355) + 0.008, 0.335), (0.04, 0.012, 0.075), 'caliper'))
         # lower bash plate across the slab
         extra.extend(bar_across(bvh, -0.5, 0.5, 0.355, 0.03, 0.006, 'metal'))
     elif code == 'fb05':
@@ -287,11 +356,6 @@ def make_fb(ctx, code):
             y = yf(x, 0.405) + 0.05
             extra.extend(mb_box((x, y + 0.015, 0.40), (0.05, 0.04, 0.13), 'trim_chrome', bevel=0.015))
             extra.extend(fog_lamp(0.6 * sx, 0.315, yf(0.6 * sx, 0.315) - 0.02, r=0.032))
-    elif code == 'fb07':
-        for sx in (1, -1):
-            for k in range(3):
-                x = (0.62 + k * 0.045) * sx
-                extra.extend(mb_box((x, yf(x, 0.36) - 0.03, 0.36), (0.006, 0.06, 0.10), 'carbon'))
     elif code == 'fb08':
         extra.extend(bar_across(bpre, -0.46, 0.46, 0.38, 0.022, 0.02, P, inset=0.03))
         for sx in (1, -1):
@@ -330,65 +394,55 @@ KX = getattr(_C, 'SPLIT_KX', 1.0)
 DZ = getattr(_C, 'SPLIT_DZ', 0.0)
 GAP = getattr(_C, 'SPLIT_GAP', 0.0015)       # clearance under the bumper's underside
 
-def splitter_outline(ctx, n=41):
-    """Lower front outline of the stock bumper: list of (x, y) at the bottom edge height."""
+SIDE_END = _S.WHEELBASE_F + _S.ARCH_R + 0.105      # the plate runs round the corner to here, clear of every arch kit
+
+
+def splitter_line(ctx, n=44):
+    """The bumper's bottom edge from the middle of the nose, round the right corner and back along its
+    side: evenly spaced (point, outward normal), points on the plan at the lip's height."""
+    z = ctx['fb_lip_z']
     bvh = ctx['fb_bvh']
     pts = []
-    z = ctx['fb_lip_z']
-    for i in range(n):
-        x = lerp(-0.82 * KX, 0.82 * KX, i / (n - 1))
+    for x in [0.33 * i / 11 for i in range(11)]:
         y = face_y(bvh, x, z + 0.012)
-        if y is None:
-            continue
-        pts.append((x, y))
-    return pts
-
-
-def plate_from_outline(out, z, ext_fn, thick, mat, back=-0.12, u0=-1, u1=1, under=None, rows=7):
-    """Plate: rear edge `back` m behind the outline, front edge pushed by ext_fn(x). The top surface
-    conforms to the bumper underside (under(x, y) -> z) so it never cuts into the bumper."""
-    o = MB()
-    pts = [p for p in out if u0 <= p[0] <= u1]
-
-    def zt(x, y):
-        zz = z
-        if under is not None:
-            zu = under(x, y)
-            if zu is not None:
-                zz = min(z, zu - GAP)
-        return zz
-    T, Bt = [], []
-    for (x, y) in pts:
-        e = ext_fn(x)
-        tr, br = [], []
-        for k in range(rows + 1):
-            bk = back(x) if callable(back) else back
-            yy = lerp(y + bk, y + e, k / rows)
-            zz = zt(x, yy)
-            tr.append(o.add_v((x, yy, zz)))
-            br.append(o.add_v((x, yy, zz - thick)))
-        T.append(tr)
-        Bt.append(br)
-    n = len(pts)
-    for i in range(n - 1):
-        for k in range(rows):
-            o.add_f((T[i][k], T[i + 1][k], T[i + 1][k + 1], T[i][k + 1]), mat)
-            o.add_f((Bt[i][k + 1], Bt[i + 1][k + 1], Bt[i + 1][k], Bt[i][k]), mat)
-        o.add_f((T[i][rows], T[i + 1][rows], Bt[i + 1][rows], Bt[i][rows]), mat)
-        o.add_f((Bt[i][0], Bt[i + 1][0], T[i + 1][0], T[i][0]), mat)
-    for i in (0, n - 1):
-        for k in range(rows):
-            f = (T[i][k], T[i][k + 1], Bt[i][k + 1], Bt[i][k])
-            o.add_f(f if i == 0 else tuple(reversed(f)), mat)
-    return o
+        if y is not None:
+            pts.append(Vector((x, y, z)))
+    line = [p for p, _ in corner_line(bvh, z + 0.012) if p.x > 0.33 and p.y > SIDE_END - 0.01]
+    pts += [Vector((p.x, p.y, z)) for p in line]
+    d = [0.0]
+    for a, b in zip(pts, pts[1:]):
+        d.append(d[-1] + (b - a).length)
+    out = []
+    for i in range(n + 1):
+        s = d[-1] * i / n
+        k = next((k for k in range(len(d) - 1) if d[k + 1] >= s - 1e-9), len(d) - 2)
+        out.append(pts[k].lerp(pts[k + 1], (s - d[k]) / max(1e-6, d[k + 1] - d[k])))
+    for _ in range(4):
+        out = out[:1] + [(p + q * 2 + r) / 4 for p, q, r in zip(out, out[1:], out[2:])] + out[-1:]
+    res = []
+    for i, p in enumerate(out):
+        if i == 0:
+            nn = Vector((0, 1, 0))
+        else:
+            t = (out[min(i + 1, n)] - out[i - 1]).normalized()
+            nn = Vector((-t.y, t.x, 0))
+        res.append((p, nn))
+    return res
 
 
 def make_splitter(ctx, code):
-    """Splitters hang from the common lower lip. Plates conform to the stock underside (unchanged on
-    every bumper) and anything rising toward the bumper stays in front of / below its face."""
-    out = [p for p in splitter_outline(ctx) if abs(p[0]) <= 0.74 * KX]
+    """Splitters follow the bumper's bottom edge all the way round the front corners and back towards the
+    wheels. They hang below the stock underside (the same on every bumper); anything standing up from the
+    plate stays clear of every bumper and of what is bolted to it."""
+    right = splitter_line(ctx)
+    n = len(right) - 1
+    line = [(Vector((-p.x, p.y, p.z)), Vector((-m.x, m.y, 0))) for p, m in reversed(right[1:])] + right
+    ts = [i / n - 1 for i in range(2 * n + 1)]          # -1 at the left end, 0 at the nose, 1 at the right end
     z = ctx['fb_lip_z']
     bvh = ctx['fb_bvh']
+    env = ctx.get('fb_env') or [bvh]
+    P = 'paint_splitter'
+    corner = max(ts[n:], key=lambda t: right[round(t * n)][1].dot(Vector((0.7071, 0.7071, 0))))    # where it turns
 
     def under(x, y):
         zs = []
@@ -398,167 +452,253 @@ def make_splitter(ctx, code):
                 zs.append(hit[0].z)
         return min(zs) if zs else None
 
-    def plate(zz, ext, thick, mat, back=-0.1, u0=-1, u1=1):
-        return plate_from_outline(out, zz, ext, thick, mat, back=back, u0=u0, u1=u1, under=under)
+    def roof(q):
+        """The lowest metal over q, whichever bumper is fitted."""
+        zs = [h.z for b in env + [bvh, ctx['body_bvh']] for h in [b.ray_cast(Vector((q.x, q.y, -1.0)), Vector((0, 0, 1)))[0]] if h is not None]
+        return min(zs) if zs else z
 
-    env = ctx.get('fb_env') or [bvh]
+    def at(t):
+        """Point and normal of the outline at t, by interpolation"""
+        f = min(max((t + 1) * n, 0.0), 2 * n - 1e-6)
+        i = int(f)
+        return line[i][0].lerp(line[i + 1][0], f - i), line[i][1].lerp(line[i + 1][1], f - i).normalized()
 
-    def fy(x, zz):
-        # most forward surface of ANY front bumper (and its bolt-ons) at this point
-        ys = [face_y(b, x, zz) for b in env]
-        ys = [y for y in ys if y is not None]
-        return max(ys) if ys else oy(out, x)
+    def deck(back, ext):
+        """The plate's height at each step: just under the lowest metal above it, in one smooth sweep."""
+        zs = []
+        for t, (p, m) in zip(ts, line):
+            low = z
+            for k in range(9):
+                q = p + m * lerp(-back(t), ext(t), k / 8)
+                u = under(q.x, q.y)
+                if u is not None:
+                    low = min(low, u - GAP)
+            zs.append(low)
+        for w in (2, 2):
+            low = [min(zs[max(0, i - w):i + w + 1]) for i in range(len(zs))]
+            zs = [min(a, sum(low[max(0, i - w):i + w + 1]) / len(low[max(0, i - w):i + w + 1])) for i, a in enumerate(zs)]
+        return zs
 
-    def strut(x, ext):
-        y0 = oy(out, x)
-        zs = under(x, y0 + ext * 0.6) or z
-        zs = min(zs, z) - 0.002
-        top = (x, fy(x, z + 0.03) + 0.014, z + 0.028)
-        return mb_cyl((x, y0 + ext * 0.6, zs), top, 0.005, 'metal', seg=6)
+    def plate(ext, thick, mat, back=0.09, t0=-1.0, t1=1.0, drop=0.0, lift=0.0, rows=5, web=True):
+        """ext(t): how far it stands out. lift: how far its outer edge curls up. Returns mesh and deck heights."""
+        o = MB()
+        bk = back if callable(back) else (lambda t: back)
+        zs = deck(bk, ext)
+        steps = [t0] + [t for t in ts if t0 + 1e-6 < t < t1 - 1e-6] + [t1]
+        T, B = [], []
+        for t in steps:
+            p, m = at(t)
+            f = min(max((t + 1) * n, 0.0), 2 * n - 1e-6)
+            zz = lerp(zs[int(f)], zs[int(f) + 1], f - int(f)) - drop
+            r0, r1 = [], []
+            for k in range(rows + 1):
+                s = k / rows
+                q = p + m * lerp(-bk(t), ext(t), s)
+                h = lift * (abs(t) ** 2) * smooth((s - 0.72) / 0.28)
+                edge = 0.35 * thick if k == rows else 0.0         # a slim leading edge
+                r0.append(o.add_v((q.x, q.y, zz + h - edge)))
+                r1.append(o.add_v((q.x, q.y, zz + h - thick + edge)))
+            T.append(r0)
+            B.append(r1)
+        for i in range(len(steps) - 1):
+            for k in range(rows):
+                o.add_f((T[i][k], T[i + 1][k], T[i + 1][k + 1], T[i][k + 1]), mat)
+                o.add_f((B[i][k + 1], B[i + 1][k + 1], B[i + 1][k], B[i][k]), mat)
+            o.add_f((T[i][rows], T[i + 1][rows], B[i + 1][rows], B[i][rows]), mat)
+            o.add_f((B[i][0], B[i + 1][0], T[i + 1][0], T[i][0]), mat)
+        for i in (0, -1):
+            for k in range(rows):
+                q = (T[i][k], T[i][k + 1], B[i][k + 1], B[i][k])
+                o.add_f(q if i == 0 else q[::-1], mat)
+        if web:                                       # a mounting strip closes the gap up to the bumper, set back in its shadow
+            foot, head = [], []
+            for t in steps:
+                p, m = at(t)
+                f = min(max((t + 1) * n, 0.0), 2 * n - 1e-6)
+                q = p - m * min(bk(t) * 0.6, 0.020)
+                foot.append((q, m, lerp(zs[int(f)], zs[int(f) + 1], f - int(f)) - 0.002))
+                head.append(roof(q))
+            low = [min(head[max(0, i - 1):i + 2]) for i in range(len(head))]
+            rows_ = [[o.add_v((a.x, a.y, zz)) if k < 2 else o.add_v((a.x, a.y, max(zz + 0.001, h - 0.0015)))
+                      for k, a in enumerate((q - m * 0.004, q, q, q - m * 0.004))] for (q, m, zz), h in zip(foot, low)]
+            for r0, r1 in zip(rows_, rows_[1:]):
+                for j in range(4):
+                    o.add_f((r0[j], r1[j], r1[(j + 1) % 4], r0[(j + 1) % 4]), 'rubber')
+            o.add_f(tuple(rows_[0]), 'rubber')
+            o.add_f(tuple(reversed(rows_[-1])), 'rubber')
+        return o, zs
 
-    def fin(x, ext, h, mat):
-        y0 = max([oy(out, x)] + [fy(x, z + h * k / 6) for k in range(1, 7)]) + 0.008
-        return mb_extrude_poly([(y0, z - 0.004), (y0 + ext, z - 0.004), (y0 + ext * 0.8, z - 0.004 + h),
-                                (y0, z - 0.004 + h * 0.4)], -0.003, 0.003, mat, plane='yz', at=x)
-    P = 'paint_splitter'
-    o = MB()
-    label = ''
-    xe = max(p[0] for p in out)          # the plate's outer end (right side)
+    def ends(e_front, e_side, e_tip=None, tip=0.08):
+        """Full depth across the nose, easing round the corner to e_side, and to e_tip right at the end."""
+        e_tip = e_side if e_tip is None else e_tip
+        return lambda t: lerp(lerp(e_front, e_side, smooth((abs(t) - corner + 0.12) / 0.24)), e_tip, smooth((abs(t) - 1 + tip) / tip))
 
-    def plate_top(x, y):
-        # across the endplate's whole thickness
-        zs = [under(xx, y) for xx in (x - 0.003, x, x + 0.004)]
-        zs = [q for q in zs if q is not None]
-        return min([z] + [q - GAP for q in zs])
+    def ceiling(q, z0, top):
+        """The highest anything may stand at q, below every bumper and what is bolted to it."""
+        for b in env + [ctx['body_bvh']]:
+            for dx, dy in ((0, 0), (0.004, 0), (-0.004, 0), (0, 0.006), (0, -0.006)):
+                h = b.ray_cast(Vector((q.x + dx, q.y + dy, z0 + 0.001)), Vector((0, 0, 1)), 0.4)[0]
+                if h is not None:
+                    top = min(top, h.z - 0.008)
+        return top
 
-    def clear_top(x, y, zmax, margin=0.007):
-        # highest point above the plate at (x, y) that stays in front of every front bumper
-        zz = plate_top(x, y)
-        step = 0.002
-        while zz + step <= zmax and y > fy(x, zz + step) + margin and y > fy(x + 0.004, zz + step) + margin:
-            zz += step
-        return zz
+    def fence(ext, zs, h, t0, inset=0.004, thick=0.006, mat=P, drop=0.012):
+        """An endplate standing on the plate's outer edge, from just round the corner to its end: its top rises
+        in one sweep and its back edge leans. Returns the mesh and a sampler of its outer face."""
+        o = MB()
+        steps = [lerp(t0, 1.0, i / 22) for i in range(23)]
+        raw = []
+        for t in steps:
+            p, m = at(t)
+            f = min((t + 1) * n, 2 * n - 1e-6)
+            zz = lerp(zs[int(f)], zs[int(f) + 1], f - int(f))
+            q = p + m * (ext(t) - inset)
+            u = (t - t0) / (1 - t0)
+            want = zz + h * smooth(u / 0.62)
+            raw.append((q, m, zz, max(zz + 0.001, ceiling(q, zz, want))))
+        tops = [r[3] for r in raw]
+        low = [min(tops[max(0, i - 2):i + 3]) for i in range(len(tops))]
+        tops = [min(a, sum(low[max(0, i - 2):i + 3]) / len(low[max(0, i - 2):i + 3])) for i, a in enumerate(tops)]
+        rows = []
+        for (q, m, zz, _), t_ in zip(raw, tops):
+            a, b = q - m * thick / 2, q + m * thick / 2
+            rows.append([o.add_v((a.x, a.y, zz - drop)), o.add_v((b.x, b.y, zz - drop)), o.add_v((b.x, b.y, t_ - 0.0015)), o.add_v((q.x, q.y, t_)), o.add_v((a.x, a.y, t_ - 0.0015))])
+        for r0, r1 in zip(rows, rows[1:]):
+            for j in range(5):
+                q = (j + 1) % 5
+                o.add_f((r0[j], r1[j], r1[q], r0[q]), mat)
+        o.add_f(tuple(rows[0]), mat)
+        o.add_f(tuple(reversed(rows[-1])), mat)
 
-    def endplate_end(e, back, h, thick=0.01, y_front=None, sweep=True):
-        # a vertical endplate capping the plate's right end: as deep as the plate, sitting on it, its
-        # top sweeping up towards the front only where it is clear of every bumper
-        x = xe
-        y0 = oy(out, x)
-        yb = y0 + (back(x) if callable(back) else back) + 0.012
-        yf = max(y0 + e, y_front or -9) + 0.006
-        n = 30
-        bot, top, clr = [], [], []
-        for k in range(n + 1):
-            y = lerp(yb, yf, k / n)
-            zp = plate_top(x, y)
-            u = k / n
-            want = zp + h * ((0.3 + 0.7 * smooth(u * 1.15)) if sweep else 1.0)
-            clr.append((zp, min(want, clear_top(x, y, want))))
-            bot.append((y, zp - thick - 0.012))
-        # the edge between two samples must clear the bumper at both, so each takes the lower
-        for k in range(n + 1):
-            zp, c = clr[k]
-            if k:
-                c = min(c, clr[k - 1][1])
-            if k < n:
-                c = min(c, clr[k + 1][1])
-            top.append((lerp(yb, yf, k / n), max(zp, c)))
-        # round the top front corner a little
-        y_, z_ = top[-1]
-        top[-1] = (y_, max(bot[-1][1] + 0.02, min(z_, top[-2][1]) - h * 0.2))
-        poly = bot + list(reversed(top))
-        return mb_extrude_poly(poly, -0.003, 0.004, P, plane='yz', at=x), (yb, yf, top)
+        def face(u):
+            f = min(max(u, 0.0), 1.0) * 22
+            i = min(int(f), 21)
+            g = f - i
+            return raw[i][0].lerp(raw[i + 1][0], g) + raw[i][1] * thick / 2, raw[i][1], lerp(raw[i][2], raw[i + 1][2], g), lerp(tops[i], tops[i + 1], g)
+        return o, face
 
-    def endplates(e, back, h, **kw):
-        side, info = endplate_end(e, back, h, **kw)
-        return side, info
-
-    def taper(x, e, edge=0.66):
-        return e * (1 - 0.6 * smooth((abs(x) - edge * KX) / 0.08))
-    if code == 'fs00':
-        label = 'Rubber lip'
-        o.extend(plate(z, lambda x: taper(x, 0.025), 0.012, 'rubber', back=-0.04))
-    elif code == 'fs01':
-        label = 'Flat blade'
-        o.extend(plate(z, lambda x: taper(x, 0.06, 0.74), 0.01, P))
-        ep, _ = endplates(taper(xe, 0.06, 0.74), -0.1, 0.022)
-        o.extend(ep); o.extend(ep.mirrored_x())
-    elif code == 'fs02':
-        label = 'Three piece'
-        o.extend(plate(z, lambda x: 0.05, 0.01, P, u0=-0.3 * KX, u1=0.3 * KX))
-        o.extend(plate(z, lambda x: taper(x, 0.065), 0.01, P, u0=0.33 * KX, u1=1))
-        o.extend(plate(z, lambda x: taper(x, 0.065), 0.01, P, u0=-1, u1=-0.33 * KX))
-    elif code == 'fs03':
-        label = 'Strutted plate'
-        o.extend(plate(z, lambda x: taper(x, 0.10), 0.012, P, back=-0.2))
-        for sx in (1, -1):
-            for x in (0.25, 0.55):
-                o.extend(strut(x * KX * sx, 0.1))
-    elif code == 'fs04':
-        label = 'Endplate wings'
-        o.extend(plate(z, lambda x: 0.07, 0.01, P))
-        ep, _ = endplates(0.07, -0.1, 0.06)
-        o.extend(ep); o.extend(ep.mirrored_x())
-    elif code == 'fs05':
-        label = 'Smile lip'
-        o.extend(plate(z, lambda x: 0.075 - 0.05 * (x / (0.8 * KX)) ** 2, 0.012, P))
-        for sx in (1, -1):
-            for x in (0.2, 0.42):
-                xx = x * KX * sx
-                y = oy(out, xx)
-                o.extend(mb_box((xx, y + 0.04, z - 0.03), (0.006, 0.06, 0.03), P))
-    elif code == 'fs06':
-        label = 'Double tier'
-        o.extend(plate(z, lambda x: taper(x, 0.05), 0.008, P))
-        o.extend(plate(z - 0.035, lambda x: taper(x, 0.1, 0.6), 0.008, P, back=-0.08, u0=-0.7 * KX, u1=0.7 * KX))
-        for sx in (1, -1):
-            xx = 0.68 * KX * sx
-            y = oy(out, xx)
-            o.extend(mb_box((xx, y + 0.04, z - 0.026), (0.008, 0.06, 0.034), P))
-    elif code == 'fs07':
-        label = 'Time attack plate'
-        # deep undertray, cut back at the corners to clear the front tyres on the widest track
-        bk = lambda x: -getattr(_C, 'SPLIT_BACK', 0.35) + max(0.0, abs(x) - 0.5 * KX) * 1.1
-        o.extend(plate(z, lambda x: 0.15, 0.014, P, back=bk))
-        ep, _ = endplates(0.15, bk, 0.10, thick=0.014)
-        o.extend(ep); o.extend(ep.mirrored_x())
-        for sx in (1, -1):
-            for xx in (0.3, 0.6):
-                o.extend(strut(xx * KX * sx, 0.15))
-    elif code == 'fs08':
-        label = 'Rally skid plate'
-        o.extend(plate(z - 0.03, lambda x: taper(x, -0.01, 0.55), 0.006, 'metal', back=-0.24, u0=-0.6 * KX, u1=0.6 * KX))
-        for x in (-0.4 * KX, -0.2 * KX, 0.0, 0.2 * KX, 0.4 * KX):
-            y = oy(out, x)
-            o.extend(mb_cyl((x, y - 0.1, z - 0.037), (x, y - 0.1, z - 0.041), 0.008, 'metal_dark', seg=8))
-        for sx in (1, -1):
-            y = oy(out, 0.55 * KX * sx)
-            o.extend(mb_box((0.55 * KX * sx, y + 0.01, z - 0.03), (0.03, 0.02, 0.01), 'metal'))
-    elif code == 'fs09':
-        label = 'Blade with dive planes'
-        # two dive planes on each corner, carried by an endplate on the end of the blade: they stand
-        # ahead of every bumper's corner, so they are always visibly mounted
-        planes = ((0.032, 0.075, 0.068, 9), (0.066, 0.058, 0.056, 6))     # (height above plate, span, chord, dive deg)
-        y0 = oy(out, xe)
-        yq = []
-        for (dz, L_, ch, _) in planes:
-            zz = z + dz
-            yq.append(max(fy(xe + L_ * t, zz + d) for t in (0.0, 0.25, 0.5, 0.75, 1.0) for d in (-0.012, 0.0, 0.012)) + 0.012)
-        yfront = max(q + p[2] for q, p in zip(yq, planes))
-        e_end = max(0.1, yfront - y0)
-        ext = lambda x: 0.1 + (e_end - 0.1) * smooth((abs(x) - 0.5 * KX) / (0.2 * KX))
-        o.extend(plate(z, ext, 0.01, P))
-        side, _ = endplates(e_end, -0.1, planes[-1][0] + 0.03, y_front=yfront, sweep=False)
-        for (dz, L_, ch, ang), yb in zip(planes, yq):
-            zz = z + dz
-            x0 = xe + 0.003
-            pl = mb_extrude_poly([(x0, yb), (x0 + L_, yb + ch * 0.45), (x0 + L_, yb + ch * 0.9), (x0, yb + ch)],
-                                 -0.0028, 0.0028, P, plane='xy', at=zz)
-            yc = yb + ch * 0.5
-            side.extend(pl.transformed(Matrix.Translation((0, yc, zz)) @ Matrix.Rotation(math.radians(-ang), 4, 'X')
-                                       @ Matrix.Translation((0, -yc, -zz))))
+    def both(o, side):
         o.extend(side)
         o.extend(side.mirrored_x())
+
+    def strut(t, ext, zs, up=0.062):
+        """A turnbuckle from the plate to the face of the bumper."""
+        o = MB()
+        p, m = at(t)
+        zz = zs[round((t + 1) * n)]
+        a = p + m * ext(t) * 0.72
+        def metal(h):
+            ys = [face_y(b, p.x + dx, h + dz) for b in env for dx in (-0.009, 0.0, 0.009) for dz in (-0.006, 0.0, 0.007, 0.014)]
+            return max([y for y in ys if y is not None] or [p.y])
+        # clear of every chin and shelf on the way up: stand it off, and if the plate has no room left, shorten it
+        for _ in range(8):
+            top = Vector((p.x, metal(z + up) + 0.006, z + up))
+            foot = Vector((a.x, max(a.y, top.y + 0.012), zz + 0.001))
+            off = max(metal(lerp(foot.z, top.z, k / 24)) + 0.013 - lerp(foot.y, top.y, k / 24) for k in range(22))
+            if off > 0:
+                foot.y += off
+                top.y += off
+            if foot.y < p.y + ext(t) * 0.95 or up < 0.03:
+                break
+            up -= 0.006
+        if foot.y > p.y + ext(t) * 0.95:
+            return o                                  # a shelf in the way on some bumper: no strut here
+        a = foot
+        o.extend(mb_cyl(a, top, 0.0042, 'metal', seg=10))
+        o.extend(mb_cyl(a.lerp(top, 0.30), a.lerp(top, 0.70), 0.0072, 'metal_dark', seg=6))
+        o.extend(mb_cyl(a, a + Vector((0, 0, 0.006)), 0.009, 'metal_dark', seg=10))
+        return o
+    o = MB()
+    if code == 'fs00':
+        label = 'Rubber lip'
+        m, _ = plate(ends(0.022, 0.016, 0.004), 0.012, 'rubber', back=0.03)
+        o.extend(m)
+    elif code == 'fs01':
+        label = 'Flat blade'
+        m, _ = plate(ends(0.060, 0.034, 0.006, 0.16), 0.010, P)
+        o.extend(m)
+    elif code == 'fs02':
+        label = 'Three piece'
+        for t0, t1, e in ((-0.36, 0.36, lambda t: 0.050), (0.39, 1.0, ends(0.068, 0.044, 0.010, 0.14)), (-1.0, -0.39, ends(0.068, 0.044, 0.010, 0.14))):
+            m, _ = plate(e, 0.010, P, t0=t0, t1=t1)
+            o.extend(m)
+    elif code == 'fs03':
+        label = 'Strutted plate'
+        ext = ends(0.10, 0.052, 0.012, 0.14)
+        m, zs = plate(ext, 0.012, P, back=0.14)
+        o.extend(m)
+        for x in (0.22, 0.50):
+            both(o, strut(min((t for t in ts if t > 0), key=lambda t: abs(at(t)[0].x - x * KX)), ext, zs))
+    elif code == 'fs04':
+        label = 'Endplate wings'
+        ext = ends(0.070, 0.058)
+        m, zs = plate(ext, 0.010, P)
+        o.extend(m)
+        f, _ = fence(ext, zs, 0.070, corner - 0.06)
+        both(o, f)
+    elif code == 'fs05':
+        label = 'Smile lip'
+        m, _ = plate(ends(0.066, 0.050, 0.010, 0.14), 0.011, P, lift=0.034, rows=9)
+        o.extend(m)
+    elif code == 'fs06':
+        label = 'Double tier'
+        m, zs = plate(ends(0.050, 0.030, 0.006, 0.14), 0.008, P)
+        o.extend(m)
+        e2 = lambda t: ends(0.088, 0.060, 0.012, 0.14)(t)
+        m, _ = plate(e2, 0.008, P, drop=0.030, web=False)
+        o.extend(m)
+        for t in (0.16, 0.44, 0.72):                   # short posts between the two, set back from the edge
+            t = min(ts, key=lambda q: abs(q - t))
+            p, mm = at(t)
+            zz = zs[round((t + 1) * n)]
+            q = p + mm * 0.022
+            both(o, mb_cyl((q.x, q.y, zz - 0.031), (q.x, q.y, zz - 0.007), 0.007, 'metal_dark', seg=12))
+    elif code == 'fs07':
+        label = 'Time attack plate'
+        # a deep undertray, cut back round the corners to clear the front tyres on the widest track
+        ext = ends(0.145, 0.085)
+        deep = getattr(_C, 'SPLIT_BACK', 0.35)
+        m, zs = plate(ext, 0.014, P, back=lambda t: max(0.05, deep - max(0.0, at(t)[0].x if t > 0 else -at(t)[0].x, 0.5 * KX) * 1.1 + 0.55 * KX))
+        o.extend(m)
+        f, _ = fence(ext, zs, 0.105, corner - 0.10, thick=0.008)
+        both(o, f)
+        for x in (0.28, 0.56):
+            both(o, strut(min((t for t in ts if t > 0), key=lambda t: abs(at(t)[0].x - x * KX)), ext, zs, up=0.072))
+    elif code == 'fs08':
+        label = 'Rally skid plate'
+        out = lambda x: at(min((t for t in ts if t >= 0), key=lambda t: abs(at(t)[0].x - abs(x))))[0].y
+        lim = max(t for t in ts if at(t)[0].x <= 0.62 * KX)
+        m, zs = plate(lambda t: -0.012, 0.006, 'metal', back=0.24, t0=-lim, t1=lim, drop=0.012, web=False)
+        o.extend(m)
+        for x in (-0.4 * KX, -0.2 * KX, 0.0, 0.2 * KX, 0.4 * KX):
+            t = min(ts, key=lambda q: abs(at(q)[0].x - x))
+            for d in (0.05, 0.20):
+                o.extend(mb_cyl((x, out(x) - d, zs[round((t + 1) * n)] - 0.0175), (x, out(x) - d, zs[round((t + 1) * n)] - 0.0225), 0.009, 'metal_dark', seg=12))
+    elif code == 'fs09':
+        label = 'Blade with dive planes'
+        # an endplate at each corner carries two dive planes that reach out past the wheel's line
+        ext = ends(0.090, 0.050)
+        m, zs = plate(ext, 0.010, P)
+        o.extend(m)
+        side, face = fence(ext, zs, 0.092, corner - 0.08)
+        for v, u0, u1, wide in ((0.36, 0.30, 0.98, 0.050), (0.88, 0.46, 0.98, 0.040)):
+            rows = []
+            for i in range(15):
+                k = i / 14
+                p, mm, zz, zt = face(lerp(u0, u1, k))
+                top = min(zt - 0.004, zz + 0.092 * v)
+                h = max(zz + 0.012, top) + 0.010 * (k - 1)
+                w = wide * (0.06 + 0.94 * smooth(k / 0.6))
+                q = p + mm * w
+                p = p - mm * 0.003
+                rows.append([side.add_v((p.x, p.y, h + 0.0022)), side.add_v((q.x, q.y, h + 0.0022 + w * 0.10)), side.add_v((q.x, q.y, h - 0.0012 + w * 0.10)), side.add_v((p.x, p.y, h - 0.0022))])
+            for r0, r1 in zip(rows, rows[1:]):
+                for j in range(4):
+                    q = (j + 1) % 4
+                    side.add_f((r0[j], r1[j], r1[q], r0[q]), P)
+            side.add_f(tuple(rows[0]), P)
+            side.add_f(tuple(reversed(rows[-1])), P)
+        both(o, side)
     return o, label
 
 
