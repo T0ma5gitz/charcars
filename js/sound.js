@@ -28,9 +28,18 @@ class Music {
     this.lp = this.ctx.createBiquadFilter(); this.lp.type = 'lowpass'; this.lp.frequency.value = 2600;
     this.out.connect(this.lp).connect(a.bus.music);
     const send = this.ctx.createGain(); send.gain.value = 0.55; this.lp.connect(send).connect(a.verb);
-    this.style = 'workshop';
+    // the beat and the plucks have faders of their own, so a change of scene slides from one to the other
+    this.beat = this.ctx.createGain(); this.beat.connect(this.out);
+    this.koto = this.ctx.createGain(); this.koto.gain.value = 0; this.koto.connect(this.out);
+    this.style = 'workshop'; this.until = 0;
     this.bpm = 70;
     this.step = 0; this.next = 0; this.timer = 0;
+  }
+  setStyle(id, dur) {
+    const was = this.style === 'fuji', is = id === 'fuji'; this.style = id;
+    if (was === is) return;
+    const t = this.ctx.currentTime; fadeTo(this.beat.gain, is ? 0 : 1, t, dur); fadeTo(this.koto.gain, is ? 1 : 0, t, dur);
+    this.until = t + dur;      // both play until the slide is over
   }
   start() {
     if (this.timer) return;
@@ -62,11 +71,13 @@ class Music {
     }
     if (beat === 5 && !fuji) this._keys(mtof(ch[2] + 12), t, spb * 2, 0.03);
     if (beat === 4) this._bass(mtof(ch[(bar % 2) ? 2 : 0] - 12), t, spb * 3);
-    if (!fuji) {
+    const both = t < this.until;
+    if (!fuji || both) {
       if (beat === 0 || beat === 5) this._kick(t);
       if (beat === 4) this._snare(t);
       if (beat % 2 === 1 || Math.random() < 0.25) this._hat(t, beat % 2 ? 0.022 : 0.012);
-    } else if (Math.random() < (beat % 2 ? 0.18 : 0.32)) {
+    }
+    if ((fuji || both) && Math.random() < (beat % 2 ? 0.18 : 0.32)) {
       this._pluck(mtof(pick(PENTA)), t + rand(0, 0.04));
     }
   }
@@ -104,13 +115,13 @@ class Music {
     const c = this.ctx, o = c.createOscillator(), g = c.createGain();
     o.frequency.setValueAtTime(110, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.14);
     g.gain.setValueAtTime(0.16, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
-    o.connect(g).connect(this.out); o.start(t); o.stop(t + 0.32);
+    o.connect(g).connect(this.beat); o.start(t); o.stop(t + 0.32);
   }
   _noise(t, dur, type, freq, amp, q = 0.7) {
     const c = this.ctx, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
     s.buffer = this.a.noiseBuf; f.type = type; f.frequency.value = freq; f.Q.value = q;
     g.gain.setValueAtTime(amp, t); g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
-    s.connect(f).connect(g).connect(this.out); s.start(t, Math.random() * 1.5); s.stop(t + dur + 0.02);
+    s.connect(f).connect(g).connect(this.beat); s.start(t, Math.random() * 1.5); s.stop(t + dur + 0.02);
   }
   _snare(t) { this._noise(t, 0.22, 'bandpass', 1800, 0.05, 0.6); }
   _hat(t, amp) { this._noise(t, 0.05, 'highpass', 7000, amp); }
@@ -120,31 +131,43 @@ class Music {
     o.type = 'triangle'; o.frequency.value = f;
     fl.type = 'lowpass'; fl.frequency.setValueAtTime(f * 6, t); fl.frequency.exponentialRampToValueAtTime(f * 1.2, t + 0.5);
     g.gain.setValueAtTime(0.045, t); g.gain.exponentialRampToValueAtTime(0.001, t + 1.6);
-    o.connect(fl).connect(g).connect(this.out); o.start(t); o.stop(t + 1.7);
+    o.connect(fl).connect(g).connect(this.koto); o.start(t); o.stop(t + 1.7);
   }
 }
 
 // ------------------------------------------------------------------ ambience
+// Every scene's sound plays in a room of its own: one fader for all of it, long one-shots (cicadas, a car
+// going by) and reverb included. Changing scene fades one room out as the next fades in.
+const fadeTo = (param, v, t, dur) => { const now = param.value; param.cancelScheduledValues(t); param.setValueAtTime(now, t); param.linearRampToValueAtTime(v, t + dur); };
 class Ambience {
   constructor(a) {
     this.a = a; this.ctx = a.ctx;
-    this.out = this.ctx.createGain(); this.out.gain.value = 1;
-    this.out.connect(a.bus.amb);
-    this.send = this.ctx.createGain(); this.send.gain.value = 0.6; this.send.connect(a.verb);
-    this.scene = null; this.beds = []; this.timers = [];
+    this.scene = null; this.room = null; this.beds = []; this.timers = [];
   }
-  set(scene) {
+  get out() { return this.room.out; }
+  get send() { return this.room.send; }
+  set(scene, dur = 1.4) {
     if (scene === this.scene) return;
-    this.stop();
+    this.stop(dur);
     this.scene = scene;
+    const t = this.ctx.currentTime;
+    keepNodes(() => { this.room = { out: this.ctx.createGain(), send: this.ctx.createGain() }; });
+    const { out, send } = this.room;
+    out.gain.setValueAtTime(0, t); out.gain.linearRampToValueAtTime(1, t + dur); out.connect(this.a.bus.amb);
+    send.gain.setValueAtTime(0, t); send.gain.linearRampToValueAtTime(0.6, t + dur); send.connect(this.a.verb);
     if (scene === 'fuji') this._fuji(); else if (scene === 'whilton') this._whilton(); else if (scene === 'home') this._home(); else this._workshop();
   }
-  stop() {
-    const t = this.ctx.currentTime;
-    for (const b of this.beds) { b.g.gain.setTargetAtTime(0, t, 0.6); setTimeout(() => b.nodes.forEach((n) => { try { n.stop(); } catch { /* done */ } }), 3000); }
-    this.beds = [];
+  stop(dur = 0.8) {
     this.timers.forEach((x) => clearTimeout(x.id)); this.timers = [];
     this.scene = null;
+    const room = this.room, beds = this.beds; this.room = null; this.beds = [];
+    if (!room) return;
+    const t = this.ctx.currentTime;
+    fadeTo(room.out.gain, 0, t, dur); fadeTo(room.send.gain, 0, t, dur * 0.8);   // (the reverb rings on a little)
+    setTimeout(() => {
+      for (const b of beds) b.nodes.forEach((n) => { try { n.stop(); } catch { /* done */ } });
+      room.out.disconnect(); room.send.disconnect();
+    }, dur * 1000 + 200);
   }
   _loop(fn, min, max) {
     // one timer per loop, re-armed each time (the list no longer grows while a scene is on)
@@ -157,7 +180,7 @@ class Ambience {
     const c = this.ctx, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
     s.buffer = this.a.noiseBuf; s.loop = true; s.playbackRate.value = rand(0.7, 1);
     f.type = type; f.frequency.value = freq; f.Q.value = q;
-    g.gain.value = 0; g.gain.setTargetAtTime(level, c.currentTime, 1.2);
+    g.gain.value = 0; g.gain.setTargetAtTime(level, c.currentTime, 0.15);   // (the room does the slow fade)
     s.connect(f).connect(g).connect(this.out);
     const nodes = [s];
     if (lfoRate) {
@@ -186,7 +209,7 @@ class Ambience {
     const c = this.ctx;
     const hum = c.createOscillator(), hg = c.createGain(), hf = c.createBiquadFilter();
     hum.type = 'sawtooth'; hum.frequency.value = 100; hf.type = 'lowpass'; hf.frequency.value = 400;
-    hg.gain.value = 0; hg.gain.setTargetAtTime(0.004, c.currentTime, 1.5);
+    hg.gain.value = 0; hg.gain.setTargetAtTime(0.004, c.currentTime, 0.15);
     hum.connect(hf).connect(hg).connect(this.out); hum.start();
     this.beds.push({ g: hg, nodes: [hum] });
     this._loop(() => {
@@ -414,11 +437,12 @@ export class Sound {
     this.setScene(this.scene);
     if (this.musicOn) this.music.start();   // fades in over 4 s
   }
-  setScene(id) {
+  // dur: seconds to slide from the last scene's sound to this one's (the picture's cross-fade)
+  setScene(id, dur = 1.4) {
     this.scene = id;
     if (!this.music || this.holdBg) return;
-    this.music.style = id;
-    if (this.ambOn) this.amb.set(id);
+    this.music.setStyle(id, dur);
+    if (this.ambOn) this.amb.set(id, dur);
   }
   setMusic(on) {
     this.musicOn = on; localStorage.setItem('charcars.music', on ? '1' : '0');

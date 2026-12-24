@@ -1021,7 +1021,7 @@ function panelScene(P) {
   P.append(secLabel('BACKDROP'));
   const g = h('div', { class: 'grid2 prime', 'data-key': 'scenes' });
   for (const s of SCENES.filter((x) => x.ready)) {
-    g.append(h('button', { class: 'scene-card' + (build.scene === s.id ? ' on' : ''), onclick: () => { build.scene = s.id; backdrops.set(s.id, SCENE_FADE); zoomLimit(); sfx.setScene(s.id); sfx.whoosh(); frame(overviewKey(), undefined, false, SCENE_FADE); commit(false); renderPanel(); requestRender(); } }, h('b', {}, s.name)));
+    g.append(h('button', { class: 'scene-card' + (build.scene === s.id ? ' on' : ''), onclick: () => { build.scene = s.id; backdrops.set(s.id, SCENE_FADE); zoomLimit(); sfx.setScene(s.id, SCENE_FADE); sfx.whoosh(); frame(overviewKey(), undefined, false, SCENE_FADE); commit(false); renderPanel(); requestRender(); } }, h('b', {}, s.name)));
   }
   P.append(g);
 }
@@ -1217,7 +1217,7 @@ function renderPhotoPanel() {
   } else if (t === 'light') {
     const lightUI = (sceneId, colour) => (L) => {
       L.append(phChips(SCENES.filter((x) => x.ready).map((x) => ({ id: x.id, name: x.name })), sceneId, (v) => {
-        build.scene = v; photoSceneFade(); backdrops.set(v); zoomLimit(); sfx.setScene(v); sfx.whoosh(); frame(overviewKey(), undefined, false, SCENE_FADE); commit(false);
+        build.scene = v; photoSceneFade(); backdrops.set(v); zoomLimit(); sfx.setScene(v, SCENE_FADE); sfx.whoosh(); frame(overviewKey(), undefined, false, SCENE_FADE); commit(false);
       }));
       const isOn = (key) => key === 'tail' ? (build.fx.tail ?? build.fx.lights) : key === 'sig' ? build.fx.sig !== false : key === 'glow' ? build.glow.on : build.fx.lights;
       const lamp = (key, label) => h('button', { class: 'ph-toggle' + (isOn(key) ? ' on' : ''), 'data-lamp': key, onclick: () => {
