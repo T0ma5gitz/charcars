@@ -35,6 +35,17 @@
 <body class="booting">
 <div id="stage"><canvas id="view" aria-label="3D garage view"></canvas></div>
 
+<!-- the sticker in hand: its outline, the grip that sizes and turns it, and its tools -->
+<svg id="stk" aria-hidden="true"><polygon points=""/></svg>
+<button id="stkGrip" type="button" aria-label="Size and turn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M11 7h6v6M13 17H7v-6"/></svg></button>
+<div id="stkBar" class="ui" role="toolbar" aria-label="Decal tools">
+  <button id="stkFlip" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M9 7 4 17h5zM15 7l5 10h-5z"/></svg>Flip</button>
+  <button id="stkSides" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16M8 8l-4 4 4 4M16 8l4 4-4 4"/></svg>Both sides</button>
+  <button id="stkCopy" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8.5" y="8.5" width="11" height="11" rx="2.5"/><path d="M15.5 8.5V7A2.5 2.5 0 0 0 13 4.5H7A2.5 2.5 0 0 0 4.500 7v6A2.500 2.500 0 0 0 7 15.500h1.500"/></svg>Copy</button>
+  <button id="stkBin" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V4.500h4V7M7 7l1 12.500h8L17 7M10.500 10.500v5.500M13.500 10.500v5.500"/></svg>Bin</button>
+  <button id="stkDone" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.500 4.500 4.500L19 7.500"/></svg>Done</button>
+</div>
+
 <!-- Splash (cold launch only) -->
 <div id="splash">
   <div class="splash-mark">
@@ -161,7 +172,7 @@
 
 <div id="loadPage" hidden role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100"><div class="lp-ring"><svg viewBox="0 0 64 64" aria-hidden="true"><circle class="lp-track" cx="32" cy="32" r="28"/><circle class="lp-fill" cx="32" cy="32" r="28"/></svg><i class="lp-spin"></i><b class="lp-pct">0</b></div><div class="lp-msg" aria-live="polite"></div><div class="lp-dots" aria-hidden="true"><i></i><i></i><i></i></div></div>
 <div id="loader" class="ui"><div class="ld-ring"></div><div class="ld-text">Loading the car <span id="ldPct">0%</span></div></div>
-<button id="ver" type="button" aria-label="App version"></button>
+<div id="ver"></div>
 <div id="toast" role="status" aria-live="polite"></div>
 <noscript><p style="color:#fff;padding:2rem">CharCars needs JavaScript and WebGL.</p></noscript>
 

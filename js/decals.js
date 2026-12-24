@@ -1,7 +1,9 @@
-// Text and shape decals projected onto a single paint panel. Each decal is parented to the
-// panel's pivot (door/bonnet/boot hinge or car root), so it moves with hinges and stays in photos.
+// Stickers: words, shapes and pictures wrapped over the car's painted skin (js/surface.js). A sticker is
+// saved by the panel its middle is on, the spot and the direction it faces (in that panel's own space),
+// its width and its turn. `wrap` lets it run over the gaps onto the panels around it; stickers from before
+// v4.28 don't have it and stay cut to their own panel until they are moved.
 import * as THREE from 'three';
-import { DecalGeometry } from 'three/addons/geometries/DecalGeometry.js';
+import { Surface } from './surface.js';
 import { pic, loadPic } from './pics.js';
 
 export const SHAPES = [
@@ -122,22 +124,27 @@ export function mirrorLook(d) {
 // (the hinges and the body mirror each other, so this holds in each panel's own space)
 export const mirrored = (d) => ({ ...d, ...mirrorLook(d), panel: otherSide(d.panel), p: [-d.p[0], d.p[1], d.p[2]], n: [-d.n[0], d.n[1], d.n[2]] });
 
+const V = (a) => new THREE.Vector3().fromArray(a), DEG = Math.PI / 180;
+const r4 = (v) => v.toArray().map((x) => Math.round(x * 1e4) / 1e4);
+export const onTop = (n) => Math.abs(n[1]) > 0.8;      // a flat panel: "up" is towards the nose there
+
 export class DecalManager {
   constructor(car, requestRender) {
     this.car = car;
     this.items = new Map(); // id -> {data, meshes:[]}
     this.requestRender = requestRender;
-    this._o = new THREE.Object3D();
+    this.surf = new Surface(car);
   }
 
   clear() {
     for (const id of [...this.items.keys()]) this.remove(id);
   }
+  _strip(it) { for (const m of it.meshes) { m.parent && m.parent.remove(m); m.geometry.dispose(); } it.meshes = []; }
 
   remove(id) {
     const it = this.items.get(id);
     if (!it) return;
-    for (const m of it.meshes) { m.parent && m.parent.remove(m); m.geometry.dispose(); }
+    this._strip(it);
     if (it.mat) { it.mat.map && it.mat.map.dispose(); it.mat.dispose(); }
     this.items.delete(id);
   }
@@ -163,60 +170,61 @@ export class DecalManager {
     this._project(it);
   }
 
-  rebuildAll() { for (const it of this.items.values()) this._project(it); }
-  rebuildPanel(panel) { for (const it of this.items.values()) if (it.data.panel === panel || (it.data.mirror && otherSide(it.data.panel) === panel)) this._project(it); }
+  rebuildAll() { const list = this.surf.list(true); for (const it of this.items.values()) this._project(it, list); }
 
-  _project(it) {
-    for (const m of it.meshes) { m.parent && m.parent.remove(m); m.geometry.dispose(); }
-    it.meshes = [];
-    this.car.root.updateMatrixWorld(true);
-    this._place(it, it.data);
-    if (it.data.mirror) this._place(it, mirrored(it.data), true);
-    this.requestRender();
+  _project(it, list = this.surf.list(true)) {
+    this._strip(it);
+    this._place(it, it.data, list);
+    if (it.data.mirror) this._place(it, mirrored(it.data), list, true);
+    this._order(); this.requestRender();
+  }
+  // later stickers lie over earlier ones
+  _order() { let i = 0; for (const it of this.items.values()) { i++; for (const m of it.meshes) m.renderOrder = 2 + i * 0.001; } }
+  // put one on top of the pile
+  raise(id) { const it = this.items.get(id); if (it) { this.items.delete(id); this.items.set(id, it); this._order(); } }
+
+  // where a sticker lies: its middle and axes in rest space (z out of the car), and its size
+  frame(d) {
+    const it = this.items.get(d.id), rest = this.surf.rest(this.car.framePivot(d.panel));
+    const c = V(d.p).applyMatrix4(rest), z = V(d.n).transformDirection(rest);
+    const up = (onTop(d.n) ? new THREE.Vector3(0, 0, -1) : new THREE.Vector3(0, 1, 0)).transformDirection(rest);
+    const x = new THREE.Vector3().crossVectors(up, z).normalize(), y = new THREE.Vector3().crossVectors(z, x), a = -(d.rot || 0) * DEG;
+    x.applyAxisAngle(z, a); y.applyAxisAngle(z, a);
+    return { c, x, y, z, w: d.size, h: d.size / ((it && it.aspect) || 1) };
+  }
+  // set a sticker down at a spot in rest space
+  put(d, panel, p, n) {
+    const inv = this.surf.rest(this.car.framePivot(panel)).invert();
+    d.panel = panel; d.p = r4(p.clone().applyMatrix4(inv)); d.n = r4(n.clone().transformDirection(inv)); d.wrap = true;
   }
 
-  _place(it, d, copy = false) {
-    const car = this.car, pivot = car.framePivot(d.panel);
-    const pos = new THREE.Vector3().fromArray(d.p).applyMatrix4(pivot.matrixWorld);
-    const nrm = new THREE.Vector3().fromArray(d.n).transformDirection(pivot.matrixWorld).normalize();
-    // orientation: decal +Z along the surface normal, up roughly world-up (or car-forward on flat panels)
-    // (in the panel's own space, so an open door or bonnet makes no difference)
-    const up = (Math.abs(d.n[1]) > 0.8 ? new THREE.Vector3(0, 0, -1) : new THREE.Vector3(0, 1, 0)).transformDirection(pivot.matrixWorld);
-    const mtx = new THREE.Matrix4().lookAt(new THREE.Vector3(), nrm.clone().negate(), up); // local +Z = surface normal
-    const q = new THREE.Quaternion().setFromRotationMatrix(mtx);
-    q.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), THREE.MathUtils.degToRad(-(d.rot || 0))));
-    if (d.flip) q.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI));
-    const e = new THREE.Euler().setFromQuaternion(q);
-    const w = d.size, h = d.size / (it.aspect || 1);
-    if (copy && pivot === car.framePivot(it.data.panel)) {
-      // one on the centre line would lie over its own copy: it stays single until it's clear of the middle
-      const ax = (v) => Math.abs(v.applyQuaternion(q).transformDirection(new THREE.Matrix4().copy(pivot.matrixWorld).invert()).x);
-      if (Math.abs(d.p[0]) < (ax(new THREE.Vector3(1, 0, 0)) * w + ax(new THREE.Vector3(0, 1, 0)) * h) / 2) return;
-    }
-    const size = new THREE.Vector3(w, h, Math.max(0.12, Math.min(w, h) * 0.8));
-    const inv = new THREE.Matrix4().copy(pivot.matrixWorld).invert();
-    for (const target of car.meshesWith('paint_' + d.panel)) {
-      let geo;
-      try { geo = new DecalGeometry(target, pos, e, size); } catch (err) { continue; }
-      if (!geo.attributes.position || geo.attributes.position.count === 0) { geo.dispose(); continue; }
-      geo.applyMatrix4(inv);
-      const mesh = new THREE.Mesh(geo, it.mat); mesh.receiveShadow = true;   // decals darken with the body in shadow
-      mesh.renderOrder = 2; mesh.name = 'Decal_' + d.id; mesh.userData.decal = d.id;
-      pivot.add(mesh);
+  _place(it, d, list, copy = false) {
+    const F = this.frame(d), car = this.car;
+    // one on the centre line would lie over its own copy: it stays single until it's clear of the middle
+    if (copy && (d.wrap || car.framePivot(d.panel) === car.framePivot(it.data.panel)) && Math.abs(F.c.x) < (Math.abs(F.x.x) * F.w + Math.abs(F.y.x) * F.h) / 2) return;
+    const big = Math.max(F.w, F.h);
+    if (d.wrap) { F.front = 0.06 + 0.12 * big; F.back = 0.1 + 0.28 * big; }
+    else { F.front = F.back = Math.max(0.12, Math.min(F.w, F.h) * 0.8) / 2; list = list.filter((q) => q.mesh.material.name === 'paint_' + d.panel); }
+    for (const { mesh: on, geometry } of this.surf.wrap(F, list, { flip: !!d.flip, minZ: d.wrap ? 0.25 : 0.01 })) {
+      const mesh = new THREE.Mesh(geometry, it.mat); mesh.receiveShadow = true;   // decals darken with the body in shadow
+      mesh.name = 'Decal_' + d.id; mesh.userData.decal = d.id;
+      on.add(mesh); mesh.updateMatrixWorld(true);
       it.meshes.push(mesh);
     }
   }
 
-  setVisible(v) { for (const it of this.items.values()) for (const m of it.meshes) m.visible = v; }
-}
+  // the topmost sticker at a spot on the skin (from surf.cast): { d, copy } (copy: its mirrored twin)
+  at(hit, pad = 0.015) {
+    const v = new THREE.Vector3();
+    for (const it of [...this.items.values()].reverse()) {
+      if (!it.meshes.length) continue;
+      for (const copy of it.data.mirror ? [false, true] : [false]) {
+        const F = this.frame(copy ? mirrored(it.data) : it.data); v.copy(hit.p).sub(F.c);
+        if (hit.n.dot(F.z) > 0.2 && Math.abs(v.dot(F.x)) < F.w / 2 + pad && Math.abs(v.dot(F.y)) < F.h / 2 + pad && Math.abs(v.dot(F.z)) < 0.12 + 0.28 * Math.max(F.w, F.h)) return { d: it.data, copy };
+      }
+    }
+    return null;
+  }
 
-// Convert a world-space hit into pivot-local position/normal for storage
-export function hitToLocal(car, panel, point, normalWorld) {
-  const pivot = car.framePivot(panel);
-  pivot.updateMatrixWorld(true);
-  const inv = new THREE.Matrix4().copy(pivot.matrixWorld).invert();
-  const p = point.clone().applyMatrix4(inv);
-  const n = normalWorld.clone().transformDirection(inv).normalize();
-  const r = (v) => Math.round(v * 10000) / 10000;
-  return { p: [r(p.x), r(p.y), r(p.z)], n: [r(n.x), r(n.y), r(n.z)] };
+  setVisible(v) { for (const it of this.items.values()) for (const m of it.meshes) m.visible = v; }
 }

@@ -4,14 +4,14 @@
 // page fills it (keepCar in main.js), and each car's address carries its content hash, so a car is fetched
 // again only when it has changed.
 // Install fetches with cache:'reload' so a new version never copies stale files from the HTTP cache.
-const CACHE = 'charcars-v4.27.0';
+const CACHE = 'charcars-v4.28.0';
 const CARS = 'charcars-cars';
 const CORE = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
-  'js/main.js', 'js/cars.js', 'js/car.js', 'js/materials.js', 'js/decals.js', 'js/audio.js', 'js/scenes.js', 'js/garage.js', 'js/splash.js', 'js/sheet.js', 'js/sound.js', 'js/photofx.js', 'js/underglow.js', 'js/tops.js', 'js/sharecard.js', 'js/scenekit.js', 'js/scene-fuji.js', 'js/scene-whilton.js', 'js/scene-home.js', 'js/home-props.js', 'js/scene-workshop.js', 'js/tour.js', 'js/kitlock.js', 'js/pace.js', 'js/pics.js', 'js/version.js',
+  'js/main.js', 'js/cars.js', 'js/car.js', 'js/materials.js', 'js/decals.js', 'js/audio.js', 'js/scenes.js', 'js/garage.js', 'js/splash.js', 'js/sheet.js', 'js/sound.js', 'js/photofx.js', 'js/underglow.js', 'js/tops.js', 'js/sharecard.js', 'js/scenekit.js', 'js/scene-fuji.js', 'js/scene-whilton.js', 'js/scene-home.js', 'js/home-props.js', 'js/scene-workshop.js', 'js/tour.js', 'js/kitlock.js', 'js/pace.js', 'js/pics.js', 'js/surface.js', 'js/stickers.js', 'js/version.js',
   'vendor/three/three.module.min.js',
   'vendor/three/addons/controls/OrbitControls.js', 'vendor/three/addons/loaders/GLTFLoader.js',
-  'vendor/three/addons/libs/meshopt_decoder.module.js', 'vendor/three/addons/geometries/DecalGeometry.js',
+  'vendor/three/addons/libs/meshopt_decoder.module.js',
   'vendor/three/addons/environments/RoomEnvironment.js', 'vendor/three/addons/utils/BufferGeometryUtils.js',
   'fonts/unbounded-latin-800-normal.woff2', 'fonts/unbounded-latin-600-normal.woff2',
   'fonts/manrope-latin-500-normal.woff2', 'fonts/manrope-latin-700-normal.woff2', 'fonts/manrope-latin-800-normal.woff2',
