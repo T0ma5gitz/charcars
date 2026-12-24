@@ -1374,7 +1374,7 @@ addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#photoResult'
 // Each build's card shows a studio shot: the car as built, always in the workshop, from the same
 // three-quarter front angle, framed to the car. The workshop is swapped in behind the car for one
 // draw into the canvas, copied off, and the view drawn again, all before the screen shows a frame.
-const THUMB_V = 4, TW = 640, TH = 320;
+const THUMB_V = 5, TW = 640, TH = 320;
 const thumbCam = new THREE.PerspectiveCamera(28, 2, 0.1, 200);
 const _tb = new THREE.Box3(), _tbo = new THREE.Box3(), _tv = new THREE.Vector3(), _tdir = new THREE.Vector3(0.95, 0.24, -1.12).normalize();
 let thumbDirty = true;
@@ -1512,7 +1512,7 @@ function renderLibrary() {
 function svgEl(tag, attrs) { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); return e; }
 // the car's name in its own lettering, small, on its cards
 function carMark(id) {
-  const t = { hatch: 'ROCKET', saloon: '浪人', coupe: 'キツネ', muscle: 'Outlaw' }[id];
+  const t = { hatch: 'ROCKET', saloon: '浪人', coupe: 'キツネ', muscle: 'Outlaw', razor: 'RAZOR' }[id];
   return h('span', { class: `gc-mark m-${id}`, 'aria-hidden': 'true' }, t || '');
 }
 // open a saved build: it drives into the bay (the one on show drives out)
@@ -1573,9 +1573,10 @@ const SR_TITLES = {
   saloon: () => h('div', { class: 't-ronin' }, h('i', { class: 'hanko' }), h('b', { class: 'kanji', lang: 'ja' }, h('span', {}, '浪'), h('span', {}, '人')), h('i', { class: 'slash' }), h('em', {}, 'RONIN')),
   coupe: () => h('div', { class: 't-kitsune' }, h('b', { class: 'kana', lang: 'ja' }, ...[...'キツネ'].map((c, i) => h('span', { style: `--i:${i}` }, c))), h('em', {}, ...[...'KITSUNE'].map((c, i) => h('span', { style: `--i:${i}` }, c)))),
   muscle: () => h('div', { class: 't-outlaw' }, h('i', { class: 'smoke' }), h('b', {}, 'Outlaw'), h('i', { class: 'tail' }), h('em', {}, 'V8')),
+  razor: () => h('div', { class: 't-razor' }, h('i', { class: 'grid' }), h('span', { class: 'cut a' }, h('b', {}, 'RAZOR')), h('span', { class: 'cut b', 'aria-hidden': 'true' }, h('b', {}, 'RAZOR')), h('i', { class: 'blade' })),
 };
 // the names' lettering is tiny and loaded up front, so a name never arrives in a stand-in font
-if (document.fonts) for (const [f, t] of [['70px "Yuji Boku"', '浪人'], ['60px "Mochiy Pop One"', 'キツネKITSUNE'], ['74px "Racing Sans One"', 'ROCKET'], ['80px "Yellowtail"', 'Outlaw']]) document.fonts.load(f, t).catch(() => {});
+if (document.fonts) for (const [f, t] of [['70px "Yuji Boku"', '浪人'], ['60px "Mochiy Pop One"', 'キツネKITSUNE'], ['74px "Racing Sans One"', 'ROCKET'], ['80px "Yellowtail"', 'Outlaw'], ['64px "Monoton"', 'RAZOR']]) document.fonts.load(f, t).catch(() => {});
 let sr = null, srBusy = false;
 const inShowroom = () => !!sr;
 function srTitle(i, dir) {
