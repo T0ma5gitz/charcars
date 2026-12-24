@@ -220,8 +220,57 @@ def razor_tail(F):
     return L.mb
 
 
-EYES = {'razor': razor_eye, 'hatch': rocket_eye, 'saloon': ronin_eye, 'coupe': kitsune_eye, 'muscle': outlaw_eye}
-TAILS = {'razor': razor_tail, 'muscle': outlaw_tail}
+def badger_eye(F):
+    # one honest round lamp a side, its top cut off by a straight steel brow: gruff, but on your side.
+    # An amber lamp and a clear one sit stacked beside it.
+    L = LP.Lamp(F)
+    z = F.c.z
+    cx, cz, r = 0.648, z - 0.004, 0.0865
+    c = uv_pt(F, cx, cz)
+    small = [(0.795, z + 0.042, 'lamp_amber'), (0.795, z - 0.046, 'lens_clear')]
+    cs = [(uv_pt(F, x, zz), m) for x, zz, m in small]
+    L.add(LP.plate_holes(F, 0.0006, 'trim_black', [(c[0], c[1], r + 0.008)] + [(q[0], q[1], 0.0305) for q, _ in cs]))
+    L.at(LP.ring(r, r + 0.013, -0.02, 0.012, 'trim_chrome', seg=48), *c)
+    L.at(LP.cup(r + 0.001, r * 0.46, 'trim_chrome', -0.002, seg=48), *c)
+    L.at(LP.annulus(r * 0.86, r * 0.97, 'lamp_sig', -0.003, 48), *c)
+    L.at(LP.dome(r * 0.30, r * 0.2, 'lamp_led', -r * 0.34, seg=22), *c)
+    L.at(LP.dome(r, r * 0.20, 'lens_clear', 0.004, seg=48), *c)
+    for q, m in cs:
+        L.at(LP.ring(0.0265, 0.0325, -0.016, 0.008, 'trim_chrome', seg=30), *q)
+        L.at(LP.cup(0.027, 0.012, 'trim_chrome', -0.002, seg=26), *q)
+        L.at(LP.dome(0.026, 0.010, m, 0.002, seg=26), *q)
+        if m == 'lens_clear':
+            L.at(LP.dome(0.009, 0.006, 'lamp_led', -0.010, seg=16), *q)
+    # the brow
+    q = [uv_pt(F, x, zz) for x, zz in ((0.532, z + 0.050), (0.742, z + 0.066), (0.742, z + 0.098), (0.532, z + 0.098))]
+    L.add(LP.plate(F, q, 0.0225, 'paint_body', res=0.02))
+    q2 = [uv_pt(F, x, zz) for x, zz in ((0.532, z + 0.046), (0.742, z + 0.062), (0.742, z + 0.067), (0.532, z + 0.051))]
+    L.add(LP.plate(F, q2, 0.0220, 'trim_black', res=0.02))
+    return L.mb
+
+
+def badger_tail(F):
+    # three round lamps stacked up each corner post: stop, blink, reverse
+    L = LP.Lamp(F)
+    u0, u1, v0, v1 = F.rect(0.004)
+    L.add(LP.plate(F, F.star(0.001, 96), -0.002, 'trim_black'))
+    W, H = u1 - u0, v1 - v0
+    r = min(W * 0.40, H * 0.142)
+    zc = F.c.z
+    xs = 0.803
+    for dz, m, glow in ((0.095, 'lens_red', 'lamp_red'), (0.0, 'lamp_amber', None), (-0.095, 'lens_red', 'lamp_red')):
+        q = uv_pt(F, xs, zc + dz)
+        L.at(LP.ring(r, r + 0.0055, -0.008, 0.014, 'trim_chrome', seg=34), *q)
+        if glow:
+            L.at(LP.annulus(r * 0.50, r * 0.90, glow, 0.002, 34), *q)
+            L.at(LP.annulus(r * 0.14, r * 0.38, 'lamp_sig_red', 0.002, 26), *q)
+            L.at(LP.disc(r, 'trim_gloss', 0.001, seg=30), *q)
+        L.at(LP.dome(r, r * 0.24, m, 0.008, seg=34), *q)
+    return L.mb
+
+
+EYES = {'badger': badger_eye, 'razor': razor_eye, 'hatch': rocket_eye, 'saloon': ronin_eye, 'coupe': kitsune_eye, 'muscle': outlaw_eye}
+TAILS = {'badger': badger_tail, 'razor': razor_tail, 'muscle': outlaw_tail}
 
 
 def factory_eye(car, bm_right):

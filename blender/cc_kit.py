@@ -26,6 +26,11 @@ def mirror(sx, bvh, y, z, reach=0.11, style='round'):
         prof = [(0.0, 0.05), (0.018, 0.044), (0.036, 0.026), (0.045, 0.004), (0.046, -0.012)]
         sxr, szr = 1.12, 1.0
         shell_mat = 'trim_chrome'
+    elif style == 'truck':
+        # a tall square box
+        sq = 7.0
+        prof = [(0.0, 0.034), (0.040, 0.033), (0.062, 0.022), (0.068, 0.0), (0.069, -0.022)]
+        sxr, szr = 1.12, 1.42
     elif style == 'aero':
         # slim, angular housing for the coupe
         prof = [(0.0, 0.03), (0.026, 0.029), (0.046, 0.018), (0.054, 0.0), (0.055, -0.016)]
@@ -36,17 +41,23 @@ def mirror(sx, bvh, y, z, reach=0.11, style='round'):
     seg = 24
     rows = []
     shell = MB()
+    if style == 'truck':
+        seg = 40
+        cs = lambda a: math.copysign(abs(math.cos(a)) ** (2 / sq), math.cos(a))
+        sn = lambda a: math.copysign(abs(math.sin(a)) ** (2 / sq), math.sin(a))
+    else:
+        cs, sn = math.cos, math.sin
     for k in range(seg + 1):
         a = 2 * math.pi * k / seg
-        rows.append([shell.add_v((c.x + math.cos(a) * r * sxr, c.y + yy, c.z + math.sin(a) * r * szr)) for (r, yy) in prof])
+        rows.append([shell.add_v((c.x + cs(a) * r * sxr, c.y + yy, c.z + sn(a) * r * szr)) for (r, yy) in prof])
     for k in range(seg):
         for i in range(len(prof) - 1):
             shell.add_f((rows[k][i], rows[k + 1][i], rows[k + 1][i + 1], rows[k][i + 1]), shell_mat)
     o.extend(shell)
     gl = MB()
     rr = prof[-1][0] - 0.004
-    ring = [gl.add_v((c.x + math.cos(2 * math.pi * k / seg) * rr * sxr, c.y + prof[-1][1] + 0.001,
-                      c.z + math.sin(2 * math.pi * k / seg) * rr * szr)) for k in range(seg)]
+    ring = [gl.add_v((c.x + cs(2 * math.pi * k / seg) * rr * sxr, c.y + prof[-1][1] + 0.001,
+                      c.z + sn(2 * math.pi * k / seg) * rr * szr)) for k in range(seg)]
     gl.add_f(list(reversed(ring)), 'trim_chrome')
     o.extend(gl)
     o.extend(mb_box((c.x + 0.02, c.y + 0.02, c.z - rr * szr + 0.004), (0.07, 0.02, 0.006), 'lamp_amber'))
@@ -154,7 +165,15 @@ def bucket(cx, cy, z=0.30, w=0.50):
 
 
 def interior(k):
-    """Cabin from layout dict k (see the car specs)."""
+    """Cabin from layout dict k (see the car specs). dz lifts the whole layout (tall cars)."""
+    o = _interior(k)
+    if k.get('grab'):
+        import cc_offroad
+        o.extend(cc_offroad.cabin_extras(k))
+    return o.transformed(Matrix.Translation((0, 0, k['dz']))) if k.get('dz') else o
+
+
+def _interior(k):
     o = MB()
     fl = k['floor']                                  # (y0, y1, z)
     o.extend(mb_box((0, (fl[0] + fl[1]) / 2, fl[2]), (1.56, fl[1] - fl[0], 0.02), 'carpet'))
@@ -279,11 +298,12 @@ def engine_bay(k):
     top = k['top']                                    # strut-tower top z
     ln = rad - fw
     zt = top + 0.06                                   # firewall top, under the scuttle
-    o.extend(mb_box((0, fw, (0.29 + zt) / 2), (1.46, 0.03, zt - 0.29), 'metal_dark'))
+    base = k.get('base', 0.37)
+    o.extend(mb_box((0, fw, (base - 0.08 + zt) / 2), (1.46, 0.03, zt - (base - 0.08)), 'metal_dark'))
     o.extend(mb_box((0, fw + 0.05, top - 0.01), (1.4, 0.1, 0.04), 'mesh_dark'))     # scuttle grille
     for sx in (1, -1):
         wt = k.get('wing_top', top)
-        o.extend(mb_box((wx * sx, (fw + rad) / 2, (0.37 + wt) / 2), (0.03, ln, wt - 0.37), 'metal_dark'))
+        o.extend(mb_box((wx * sx, (fw + rad) / 2, (base + wt) / 2), (0.03, ln, wt - base), 'metal_dark'))
         o.extend(mb_lathe([(0.0, top), (0.07, top), (0.075, top - 0.04), (0.1, top - 0.22)], 'metal_dark', seg=16,
                           axis='z', center=((wx - 0.06) * sx, ty, 0)))
         for q in range(3):
@@ -356,6 +376,9 @@ def engine_bay(k):
 
 # ---------------------------------------------------------------- underside (rear-wheel drive)
 def underside(k):
+    if k.get('style') == '4x4':
+        import cc_offroad
+        return cc_offroad.chassis(k, B)
     o = MB()
     yf, yr = B.WHEELBASE_F, B.WHEELBASE_R
     z0 = k.get('floor_z', 0.17)

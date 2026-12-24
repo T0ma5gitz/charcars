@@ -8,6 +8,7 @@
 @font-face{font-family:"Racing Sans One";src:url(../fonts/racing-sans-one-0.woff2) format("woff2");unicode-range:U+43,U+45,U+4B,U+4F,U+52,U+54;font-display:block}
 @font-face{font-family:"Yellowtail";src:url(../fonts/yellowtail-latin-400-normal.woff2) format("woff2");font-display:block}
 @font-face{font-family:"Monoton";src:url(../fonts/monoton-latin-400-normal.woff2) format("woff2");font-display:block}
+@font-face{font-family:"Black Ops One";src:url(../fonts/black-ops-one-latin-400-normal.woff2) format("woff2");font-display:block}
 @font-face{font-family:"Manrope";src:url(../fonts/manrope-latin-500-normal.woff2) format("woff2");font-weight:500;font-display:swap}
 @font-face{font-family:"Manrope";src:url(../fonts/manrope-latin-700-normal.woff2) format("woff2");font-weight:700;font-display:swap}
 @font-face{font-family:"Manrope";src:url(../fonts/manrope-latin-800-normal.woff2) format("woff2");font-weight:800;font-display:swap}
@@ -727,6 +728,22 @@ body.sr-leave #sheet{transition:transform .65s cubic-bezier(.2,.9,.25,1)}
 .t-razor.out-l,.t-razor.out-r{animation:rzOut .36s steps(4) forwards}
 @keyframes rzOut{30%{opacity:.3}50%{opacity:.9}100%{opacity:0}}
 .gc-mark.m-razor{font-family:"Monoton",cursive;font-size:21px;color:#ffe9fb;text-shadow:0 0 4px #ff3fc8,0 0 11px #ff2bb8}
+/* Badger: stencil letters that dig themselves up through a tyre track, throwing mud */
+.t-badger{padding:0 6px 22px}
+.t-badger b{position:relative;z-index:1;display:flex;overflow:hidden;padding:4px 4px 0;font-family:"Black Ops One",Unbounded,sans-serif;font-weight:400;font-size:62px;line-height:1.02;letter-spacing:.01em;filter:drop-shadow(0 6px 12px rgba(0,0,0,.6))}
+.t-badger b span{background:linear-gradient(180deg,#fff 0 36%,#17181b 36% 60%,#f4efe4 60% 82%,#a87b4c 94%);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-stroke:1.2px rgba(255,255,255,.9)}
+.t-badger .track{position:absolute;left:50%;bottom:6px;width:330px;height:20px;margin-left:-165px;border-radius:3px;background:repeating-linear-gradient(64deg,#6b4a2c 0 9px,transparent 9px 15px) 0 0/100% 48% no-repeat,repeating-linear-gradient(-64deg,#6b4a2c 0 9px,transparent 9px 15px) 0 100%/100% 48% no-repeat,#33241a;-webkit-mask-image:linear-gradient(90deg,transparent,#000 14% 86%,transparent);mask-image:linear-gradient(90deg,transparent,#000 14% 86%,transparent)}
+.t-badger .mud{position:absolute;left:50%;bottom:22px;z-index:2}
+.t-badger .mud i{position:absolute;width:var(--s);height:var(--s);border-radius:46% 54% 60% 40%;background:#6b4a2c;opacity:0}
+.t-badger.in .track{animation:bgRoll .5s cubic-bezier(.3,.8,.3,1) backwards}
+.t-badger.in b span{animation:bgDig .62s calc(.3s + var(--i)*.06s) cubic-bezier(.2,1.5,.4,1) backwards}
+.t-badger.in .mud i{animation:bgMud .8s calc(.34s + var(--i)*.03s) cubic-bezier(.2,.6,.6,1)}
+@keyframes bgRoll{0%{clip-path:inset(0 100% 0 0)}100%{clip-path:inset(0)}}
+@keyframes bgDig{0%{transform:translateY(105%) rotate(9deg)}55%{transform:translateY(24%) rotate(-5deg)}}
+@keyframes bgMud{0%{opacity:1;transform:none}55%{opacity:1;transform:translate(calc(var(--x)*.8),var(--y))}100%{opacity:0;transform:translate(var(--x),26px)}}
+.t-badger.out-l,.t-badger.out-r{animation:bgOut .36s ease-in forwards}
+@keyframes bgOut{to{opacity:0;transform:translateY(46px)}}
+.gc-mark.m-badger{font-family:"Black Ops One",sans-serif;font-size:21px;color:#f4efe4;text-shadow:0 2px 0 #6b4a2c,0 3px 8px rgba(0,0,0,.6)}
 @media (prefers-reduced-motion:reduce){.sr-arrow::after,.sr-arrow svg,.t-kitsune .kana span,.t-razor .grid::before{animation:none!important}}
 
 /* ---------------------------------------------------------------- garage: full screen, sliding up */

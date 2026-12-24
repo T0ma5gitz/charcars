@@ -8,7 +8,7 @@ const STEPS = [
   { id: 'car', title: 'Spin it', text: 'Drag to spin the car and pinch to zoom. Tap a door, the bonnet or the boot to open it.', live: true },
   { id: 'tabs', sel: '#tabs', title: 'Mod it', text: 'Parts, stance, paint, livery, lights, cabin, sound and scene. Pick a tab, then pick a part.' },
   { id: 'photo', sel: '#btnPhoto', title: 'Show it off', text: 'Photo Mode: pick a lens, add effects, then share a card with your mates.' },
-  { id: 'garage', sel: '#btnGarage', title: 'Your garage', text: 'Every build you make gets a card in here. Tap + at the end to start a new one on any of the five cars.' },
+  { id: 'garage', sel: '#btnGarage', title: 'Your garage', text: 'Every build you make gets a card in here. Tap + at the end to start a new one on any of the six cars.' },
 ];
 
 export function tourDue() {

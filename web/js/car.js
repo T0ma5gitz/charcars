@@ -61,7 +61,7 @@ export class Car {
     for (const [k, [node, ax]] of Object.entries(HINGE_NODES)) {
       const obj = root.getObjectByName(node);
       if (!obj) continue;
-      const axis = k.includes('door') ? this.spec.doorAxis || ax : ax;
+      const axis = k.includes('door') ? this.spec.doorAxis || ax : k === 'boot' ? this.spec.bootAxis || ax : ax;
       const angle = THREE.MathUtils.degToRad(this.spec.open[k] ?? 0);
       this.hinge[k] = { obj, axis, angle, t: 0, target: 0, base: obj.rotation[axis] };
     }
@@ -84,7 +84,9 @@ export class Car {
     // the body rides on its springs: everything but the wheels goes in a group that can roll and
     // pitch (engine torque, braking), while the wheels stay planted on the ground
     this.body = new THREE.Group(); this.body.name = 'Body';
-    for (const c of [...root.children]) if (!/^Wheel_/.test(c.name)) this.body.add(c);
+    // (and live axles, which stay down with their wheels; the springs between stretch as the body lifts)
+    for (const c of [...root.children]) if (!/^(Wheel_|LiveAxles|Springs)/.test(c.name)) this.body.add(c);
+    this.springs = root.getObjectByName('Springs') || null;
     root.add(this.body);
     root.traverse((o) => { if (o.isMesh) { o.frustumCulled = true; } });
     this.stanceInfo = root.userData.stance || null;
@@ -376,7 +378,8 @@ export class Car {
     return Math.max(0, Number.isFinite(lim) ? lim : 0);
   }
   // s = {height 0..1 (share of the deepest drop the parts allow), rake -1..1 (+ leans forward: the
-  // rear rises), camber 0..1, size (inches)}
+  // rear rises), camber 0..1, size (inches)}. A car with `lift` in its spec goes up instead: height is
+  // the share of that lift
   setStance(s = {}) {
     const info = this.stanceInfo;
     const CMAX = info ? info.cambers[info.cambers.length - 1] : 0;
@@ -384,11 +387,13 @@ export class Car {
     const D = this.dropLimit(cam);
     const hgt = Math.max(0, Math.min(1, s.height || 0)), rk = Math.max(-1, Math.min(1, s.rake || 0));
     const K = info ? info.rake : 0;
-    let df = hgt * D, dr = hgt * D;
+    const L = this.spec.lift || 0, h0 = L ? -hgt * L : hgt * D;
+    let df = h0, dr = h0;
     if (rk > 0) dr -= rk * K; else df += rk * K;
     const yf = info ? info.yf : 1.2, yr = info ? info.yr : -1.2;
     const pitch = (dr - df) / (yf - yr);
-    this.stance = { pitch, lift: -df - yf * pitch, frac: hgt, camber: cam, size: s.size || 18, drop: (df + dr) / 2, max: D };
+    this.stance = { pitch, lift: -df - yf * pitch, frac: hgt, camber: cam, size: s.size || 18, drop: (df + dr) / 2, max: L || D };
+    if (this.springs) this.springs.scale.y = 1 - (df + dr) / 2 / 0.2;
     // wheels
     const rad = THREE.MathUtils.degToRad(cam), k = this.stance.size / 18, lifts = {};
     this._fitTyres(this.stance.size);
@@ -399,7 +404,7 @@ export class Car {
     this.setBodyAttitude(0, 0, 0);
   }
   // how much of the engine's rocking a lowered car keeps (cc_stance.py allows for a little)
-  get rock() { return 1 - 0.75 * this.stance.frac; }
+  get rock() { return this.spec.lift ? 1 + 0.6 * this.stance.frac : 1 - 0.75 * this.stance.frac; }
 
   // Meshes currently visible that carry a given material name
   meshesWith(matName) {

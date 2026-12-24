@@ -309,7 +309,7 @@ def make_arches(ctx, code):
                 if len(path) > 1:
                     side.extend(K.strip(path, 0.005, 0.008, 'trim_black'))
         if code == 'ar06' and front:
-            side.extend(mb_box((0.80 + AR_DX, 0.935 + AR_DY, 0.13 + AR_DZ), (0.18, 0.008, 0.18), 'rubber', bevel=0.003))
+            side.extend(mb_box((0.80 + AR_DX, 0.935 + AR_DY + getattr(_C, 'AR_FLAP_DY', 0.0), 0.13 + AR_DZ), (0.18, 0.008, 0.18), 'rubber', bevel=0.003))
         if code == 'ar08' and front:
             # three raked gills on the wing above the arch, each a dark slot with a body-colour lip
             for k2 in range(3):

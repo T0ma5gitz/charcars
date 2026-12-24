@@ -15,9 +15,10 @@ It is a standalone, buildless static web app with its own URL, manifest scope an
 - `web/`: the deployed site and nothing else. `index.html`, `css/`, `js/`, `vendor/three` (r170),
   `fonts/` (OFL), `icons/`, `assets/cars/<id>.glb`, `manifest.webmanifest`,
   `sw.js`.
-- `blender/`: the cars' source. Five cars: `hatch` (Rocket), `saloon` (Ronin), `coupe` (Kitsune),
+- `blender/`: the cars' source. Six cars: `hatch` (Rocket), `saloon` (Ronin), `coupe` (Kitsune),
   `muscle` (Outlaw), `razor` (Razor, mid-engined: `cc_mid.py` has its luggage tub, V12 and rear bay;
-  its `bonnet` is the front lid and its `boot` the engine cover).
+  its `bonnet` is the front lid and its `boot` the engine cover),
+  `badger` (Badger, off-roader: `cc_offroad.py` has its ladder chassis, live axles, springs and shared hardware).
   - `build_car.py` rebuilds one car from scratch (`CC_CAR=<id>`): body, details, wheels, 14 slots × 10
     variants, the automated fitment checks, `<id>.blend` and `out/<id>-raw.glb` (git-ignored).
   - `car_<id>.py` is each car's spec: body loft, doors (`RDOOR_*` for rear doors), glass, lamps,
@@ -31,6 +32,10 @@ It is a standalone, buildless static web app with its own URL, manifest scope an
     `cc_var_front.py` / `cc_var_rear.py` (which also has the exhausts); the others are `var_<id>.py` (named by `PARTS` in the
     spec), built on the helpers in `cc_var_kit.py`. Splitters, skirts, arches, exhausts and alloys
     are shared and refit from the spec.
+  - A `PARTS` module may also bring its own set for any shared slot, just by defining `make_splitter`,
+    `make_skirt`, `make_arches`, `make_roof` (with `RF_CODES`/`RF_LABELS`), `make_diffuser` or
+    `RB_DESIGNS` (`part_modules()` in `build_car.py`). The Badger does for all of them; its limits
+    (what swings where, what stays on the ground) are at the top of `var_badger.py`.
   - `cc_kit.py` holds the per-car detail kit (factory lamps, wipers, engine bay, interior, underside).
   - `cc_lamps.py` holds the swappable lamps (`headlight hl00-09`, `taillight tl00-09`, the same ten
     designs on every car; `hl00`/`tl00` are the car's factory lamps). A `LampFrame` maps a car's
@@ -53,7 +58,7 @@ Blender runs as the `bpy` 5.x Python module (pip), in a venv at `/opt/bvenv`:
 
 ```
 python3 -m venv /opt/bvenv && /opt/bvenv/bin/pip install bpy
-cd tools && npm install && npm run car   # all five cars: build + checks + meshopt into web/assets/cars
+cd tools && npm install && npm run car   # all six cars: build + checks + meshopt into web/assets/cars
 CARS=saloon npm run car                  # one car
 ```
 
@@ -395,6 +400,13 @@ not ship a GLB from a run with failures.
   task. `thumb()` reshoots only when `thumbDirty` (set by `commit()`) or `thumbV !== THUMB_V`.
   `reshootOld()` dresses idle cars (`dress()`) to photograph old builds while the garage is open.
 
+## Per-car behaviour (`web/js/cars.js`)
+- `doorAxis: 'x'` scissor doors; `bootAxis: 'y'` a side-hinged tailgate; `names` / `panels` rename slots
+  and paint panels in the UI (`slotName`, `panelName`); `geo.fit` pulls whole-car views back for a tall car.
+- `lift` (metres): the Stance height slider raises the body instead of lowering it. `LiveAxles` and
+  `Springs` stay with the wheels, and `setStance` stretches `Springs` (0.20 m long at stock height).
+- Every Blender material name needs an entry in `materials.js`; the console logs `unmapped material` if not.
+
 ## Garage and showroom (v4.15)
 - `#library` is a list of `.gc` cards (`renderLibrary`): filters (`garView`) show once there are 2+
   builds; the last item is `.gc-new`, which calls `enterShowroom()`. The modal opens and closes with
@@ -408,7 +420,7 @@ not ship a GLB from a run with failures.
 - `switchCar(id, opts)`: `opts.build` may be the same car (it drives out and back in).
 - Stock paint is `STOCK_PAINT` (gloss white) for every car; a new install seeds one stock Rocket.
 - Display fonts (OFL, licences in web/fonts): Racing Sans One, Yuji Boku and Mochiy Pop One
-  (and Yellowtail, whole Latin set),
+  (and Yellowtail, Monoton and Black Ops One, whole Latin sets),
   subset to just the letters used (`unicode-range`). Add a letter, re-subset (fontTools).
 
 ## Welcome tour (v4.7)

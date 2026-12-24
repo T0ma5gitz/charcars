@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "Build, compress, serve and test tools for CharCars (not deployed)",
   "scripts": {
-    "car": "cd .. && for c in ${CARS:-hatch saloon coupe muscle razor}; do CC_CAR=$c /opt/bvenv/bin/python blender/build_car.py && tools/node_modules/.bin/gltf-transform meshopt blender/out/$c-raw.glb web/assets/cars/$c.glb --level medium || exit 1; done",
+    "car": "cd .. && for c in ${CARS:-hatch saloon coupe muscle razor badger}; do CC_CAR=$c /opt/bvenv/bin/python blender/build_car.py && tools/node_modules/.bin/gltf-transform meshopt blender/out/$c-raw.glb web/assets/cars/$c.glb --level medium || exit 1; done",
     "icons": "node icon/render.mjs ../web/icons",
     "serve": "node serve.mjs .. 8099",
     "test:mobile": "node apptest.mjs ../test-shots",

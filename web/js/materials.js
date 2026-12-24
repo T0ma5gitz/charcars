@@ -176,6 +176,8 @@ export function makeMaterials() {
     battery: std({ color: 0x222326, roughness: 0.6 }),
     coolant: std({ color: 0x3a7be0, roughness: 0.3, emissive: 0x081830 }),
     hose: std({ color: 0x0f0f10, roughness: 0.7 }),
+    canvas: std({ color: 0x8c7f5a, roughness: 0.95 }),
+    wood: std({ color: 0x9a6a3c, roughness: 0.7 }),
     exhaust_tip: std({ color: 0xd8d8d8, metalness: 1, roughness: 0.16 }),
     exhaust_burnt: phys({ color: 0xb6a0d8, metalness: 1, roughness: 0.22, iridescence: 1, iridescenceIOR: 1.8, iridescenceThicknessRange: [250, 700] }),
     exhaust_inner: std({ color: 0x050505, roughness: 1, side: THREE.DoubleSide }),

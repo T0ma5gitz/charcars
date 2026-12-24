@@ -931,7 +931,7 @@ def prepare(ctx):
 
 
 def make_rb(ctx, code):
-    label, fn = DESIGNS[CAR][int(code[2:])]
+    label, fn = (ctx.get('rb_designs') or DESIGNS[CAR])[int(code[2:])]
     b = Tail(ctx, code)
     fn(b)
     return b.finish(label)

@@ -259,9 +259,13 @@ def build_details_kit(root, parts):
     KT.interior(k['cabin']).to_obj('Interior', parent=root)
     KT.engine_bay(k['bay']).to_obj('EngineBay', parent=root)
     KT.underside(k['under']).to_obj('Underside', parent=root)
-    pz = k['rear_plate_z']
-    yb = D.face_y(D.bvh_of([parts['boot']]), 0.0, pz, front=False)
-    pr = L.empty('PlateMount_R', (0, yb - 0.006, pz), hinges['boot'])
+    if k['under'].get('style') == '4x4':
+        import cc_offroad
+        cc_offroad.live_axles(B).to_obj('LiveAxles', parent=root)
+        cc_offroad.springs(B).to_obj('Springs', parent=root).location.z = B.AXLE_Z + 0.045
+    pz, px = k['rear_plate_z'], k.get('rear_plate_x', 0.0)
+    yb = D.face_y(D.bvh_of([parts['boot']]), px, pz, front=False)
+    pr = L.empty('PlateMount_R', (px, yb - 0.006, pz), hinges['boot'])
     D.plate_mesh(mat='plate_rear').transformed(Matrix.Rotation(math.pi, 4, 'Z')).to_obj('Plate_R', parent=pr, local=True)
     pf = L.empty('PlateMount_F', (0, C.NOSE_Y + 0.03, 0.40), root)
     D.plate_mesh(mat='plate_front').to_obj('Plate_F', parent=pf, local=True)
@@ -440,12 +444,17 @@ def add_variant(slot_empty, name, mesh_ob=None, extra=None, label='', props=None
 
 
 def part_modules():
-    """Per-car designs for the car-specific slots; the shared kit always comes from the cc_var modules."""
+    """Per-car designs for the car-specific slots; the rest comes from the shared cc_var modules."""
+    import cc_rear as RR
+    import cc_roof as RF
     if hasattr(C, 'PARTS'):
         import importlib
         M = importlib.import_module(C.PARTS)
-        return dict(fb=M, bn=M, gr=M, sp=M)
-    return dict(fb=VF, bn=VS, gr=VF, sp=VR)
+        # a car can bring its own set for any of the shared slots too (the Badger does for all of them)
+        own = lambda fn, shared: M if hasattr(M, fn) else shared
+        return dict(fb=M, bn=M, gr=M, sp=M, fs=own('make_splitter', VF), sk=own('make_skirt', VS), ar=own('make_arches', VS),
+                    rf=own('make_roof', RF), df=own('make_diffuser', RR))
+    return dict(fb=VF, bn=VS, gr=VF, sp=VR, fs=VF, sk=VS, ar=VS, rf=RF, df=RR)
 
 
 def build_variants(root, parts):
@@ -472,6 +481,7 @@ def build_variants(root, parts):
     ctx['rear_tip_y'] = ctx['rear_face_y'] - 0.018
     import cc_rear as RR
     RR.prepare(ctx)
+    ctx['rb_designs'] = getattr(PM['fb'], 'RB_DESIGNS', None)
     fit = {'front_lip_z': ctx['fb_lip_z'], 'rear_face_y': ctx['rear_face_y'], 'rear_tip_y': ctx['rear_tip_y'],
            'exhaust_zone': {'x': VR.ZONE_X, 'z': VR.ZONE_Z}, 'skirt_y': VS.SKIRT_Y, 'skirt_top_z': VS.SKIRT_Z,
            'arch_radius': B.ARCH_R, 'axle_z': B.AXLE_Z, 'wheelbase': [B.WHEELBASE_F, B.WHEELBASE_R],
@@ -498,7 +508,7 @@ def build_variants(root, parts):
         add_variant(e, 'rbumper__' + code, ob, extra, label)
     e = slot('diffuser', root)
     for code in pick(RR.DF_CODES):
-        mb, fill, label = RR.make_diffuser(ctx, code)
+        mb, fill, label = PM['df'].make_diffuser(ctx, code)
         ob = add_variant(e, 'diffuser__' + code, None, mb, label)
         for lane, f in fill.items():
             if f.f:
@@ -510,7 +520,7 @@ def build_variants(root, parts):
         add_variant(e, 'bonnet__' + code, ob, extra, label)
     e = slot('splitter', root)
     for code in pick(VF.SPLIT_CODES):
-        mb, label = VF.make_splitter(ctx, code)
+        mb, label = PM['fs'].make_splitter(ctx, code)
         add_variant(e, 'splitter__' + code, None, mb, label)
     e = slot('grille', root)
     for code in pick(PM['gr'].GRILLE_CODES):
@@ -518,11 +528,11 @@ def build_variants(root, parts):
         add_variant(e, 'grille__' + code, None, mb, label)
     e = slot('skirts', root)
     for code in pick(VS.SK_CODES):
-        mb, label = VS.make_skirt(ctx, code)
+        mb, label = PM['sk'].make_skirt(ctx, code)
         add_variant(e, 'skirts__' + code, None, mb, label)
     e = slot('arches', root)
     for code in pick(VS.AR_CODES):
-        mb, label, track = VS.make_arches(ctx, code)
+        mb, label, track = PM['ar'].make_arches(ctx, code)
         add_variant(e, 'arches__' + code, None, mb, label, {'track': track})
     e = slot('spoiler', hinges['boot'])
     for code in pick(PM['sp'].SP_CODES):
@@ -534,9 +544,9 @@ def build_variants(root, parts):
     roof = RF.Roof([o for o in (parts['body'], parts.get('canopy')) if o is not None])
     ctx['roof'] = roof
     e = slot('roof', root)
-    for code in pick(RF.RF_CODES):
-        mb = RF.make_roof(roof, code)
-        ob = add_variant(e, 'roof__' + code, None, mb, RF.RF_LABELS[code])
+    for code in pick(PM['rf'].RF_CODES):
+        mb = PM['rf'].make_roof(roof, code)
+        ob = add_variant(e, 'roof__' + code, None, mb, PM['rf'].RF_LABELS[code])
     if getattr(C, 'CONVERTIBLE', False):
         import cc_tops as TP
         TP.build_tops(e, root, parts, add_variant, RF.RF_LABELS)

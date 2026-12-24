@@ -22,7 +22,7 @@ export default async function (p, out) {
   const chips = await p.$$eval('#panel .hscroll[data-key="slots"] .chip', (l) => l.map((e) => e.textContent));
   ok(chips.includes('Headlights') && chips.includes('Taillights'), 'lamp slots in the parts menu: ' + chips.join(', '));
 
-  for (const id of ['hatch', 'saloon', 'coupe', 'muscle', 'razor']) {
+  for (const id of ['hatch', 'saloon', 'coupe', 'muscle', 'razor', 'badger']) {
     if (id !== 'hatch') { await p.evaluate((i) => window.__charcars.switchCar(i), id); await waitSwap(p); await p.waitForTimeout(400); }
     const n = await p.evaluate(() => { const c = window.__charcars.car; return { hl: c.labels.headlight?.length, tl: c.labels.taillight?.length, pop: Object.keys(c.popups), sel: [c.sel.headlight, c.sel.taillight], vis: ['headlight', 'taillight'].map((s) => Object.values(c.slots[s]).filter((o) => o.visible).length) }; });
     ok(n.hl === 10 && n.tl === 10 && n.pop.join() === 'hl06' && n.vis.join() === '1,1', `${id}: 10 + 10 lamp designs, one of each shown, pop-ups on hl06: ${JSON.stringify(n)}`);

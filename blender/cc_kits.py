@@ -49,6 +49,20 @@ def _kit(base, **kw):
 
 
 KITS = {
+    'badger': [
+        dict(code='k1', label='Desert Raid', track=0.05, addons=['flaps', 'rivets', 'snorkel'],      # wide, square and high at both ends
+             parts=dict(fbumper='fb05', rbumper='rb04', diffuser='df04', bonnet='bn03', grille='gr01', headlight='hl01', taillight='tl01',
+                        spoiler='sp08', splitter='fs09', skirts='sk08', arches='ar00', exhaust='ex03'),
+             warp=_kit(RALLY, flare=dict(A=0.080, shape=4.0, rin=0.02, rout=0.15), nose=dict(dy=0.02, dam=-0.030), tail=dict(dy=0.0, dif=-0.03), bulge=dict(h=0.0, w=0.3))),
+        dict(code='k2', label='Mud Monster', track=0.05, addons=['rivets', 'snorkel'],               # everything bolted on, everything black
+             parts=dict(fbumper='fb01', rbumper='rb05', diffuser='df09', bonnet='bn09', grille='gr08', headlight='hl07', taillight='tl08',
+                        spoiler='sp00', splitter='fs05', skirts='sk01', arches='ar00', exhaust='ex06'),
+             warp=_kit(WIDE, flare=dict(A=0.090, shape=6.0, rin=0.02, rout=0.12), nose=dict(dy=0.0, dam=0.0), tail=dict(dy=0.0, dif=0.0), sill=dict(dx=0.03, dz=0.0))),
+        dict(code='k3', label='Kerb King', track=0.045, addons=[],                        # the town car: smooth, wide, one colour
+             parts=dict(fbumper='fb04', rbumper='rb02', diffuser='df03', bonnet='bn02', grille='gr02', headlight='hl02', taillight='tl02',
+                        spoiler='sp01', splitter='fs07', skirts='sk06', arches='ar00', exhaust='ex05'),
+             warp=_kit(WIDE, flare=dict(A=0.070, shape=2.6, rin=0.01, rout=0.22), nose=dict(dy=0.05, dam=0.03), tail=dict(dy=0.02, dif=0.02), sill=dict(dx=0.05, dz=0.02))),
+    ],
     'razor': [
         dict(code='k1', label='Outrun', track=0.03, addons=['strakes'],          # longer, lower, bladed from end to end
              parts=dict(fbumper='fb05', rbumper='rb01', diffuser='df03', bonnet='bn02', grille='gr02', headlight='hl06', taillight='tl00',
@@ -405,6 +419,12 @@ def spots(bvh, W):
     return o
 
 
+def snorkel_on(parts):
+    from var_badger import snorkel
+    from cc_details import bvh_of
+    return snorkel(bvh_of([parts['body']]), -1)
+
+
 def strakes(bvh, bvh0, W):
     """Three blades across each side scallop, flush with the old skin: the hollow reads as an intake."""
     o = MB()
@@ -476,7 +496,7 @@ def build_kits(root, parts, slots, add_variant):
         gmb = {g.name: warped_mb([g], W) for g in ground}
         bvh0 = bvh_mb(MBS[code]['kit'][1])
         for a in k['addons']:
-            main.extend(outward({'canards': lambda: canards(bvh, W),
+            main.extend(outward({'snorkel': lambda: snorkel_on(parts), 'canards': lambda: canards(bvh, W),
                          'flaps': lambda: flaps(bvh, W, k['track']), 'rivets': lambda: rivets(bvh, W, k), 'spots': lambda: spots(bvh, W), 'strakes': lambda: strakes(bvh, bvh0, W)}[a]()))
         ob = add_variant(slots['kit'], 'kit__' + code, None, main, k['label'],
                          {'track': k['track'], 'hide': ','.join(hide), 'slots': ','.join(OVERRIDES),

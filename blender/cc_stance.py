@@ -201,7 +201,7 @@ def mesh_tree(ob):
 
 # chassis parts that sit inside the shell (and the suspension that reaches into the wheels by
 # design): the arch liners close the wheel wells off from them, so they only need to clear the ground
-GROUND_ONLY = ('EngineBay', 'Interior', 'Underside')
+GROUND_ONLY = ('EngineBay', 'Interior', 'Underside', 'LiveAxles', 'Springs')
 
 
 def analyse(root, slots, extra_fixed_exclude=(), arch_slot='arches'):

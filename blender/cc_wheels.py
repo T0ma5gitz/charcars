@@ -395,7 +395,49 @@ def al_star_dish():
     return m.extend(hub(0.052, r=0.060))
 
 
-OWN = {'razor': {'al00': ('Phone dial', al_dial), 'al05': ('Turbine', al_turbine), 'al09': ('Deep star', al_star_dish)},
+# ---------------------------------------------------------------- the Badger's own
+def al_wagon():
+    """Eight flat slabs of steel welded into a deep rim: the off-road classic."""
+    m = barrel(face_x=0.106, dish=(0.196, 0.060))
+    for k in range(8):
+        a = 2 * math.pi * (k + 0.5) / 8
+        m.extend(spoke(a, 0.052, 0.204, 0.050, 0.092, 0.018, 0.066, 0.058, bevel=0.003))
+    m.extend(mb_lathe([(0.066, 0.030), (0.066, 0.068), (0.060, 0.074), (0.040, 0.074), (0.038, 0.100), (0.033, 0.106), (0.0, 0.106)], 'rim', seg=32, axis='x'))
+    for k in range(6):
+        a = 2 * math.pi * k / 6
+        p = Vector((0.074, math.cos(a) * 0.051, math.sin(a) * 0.051))
+        m.extend(mb_cyl(p - Vector((0.004, 0, 0)), p + Vector((0.008, 0, 0)), 0.0068, 'metal', seg=6))
+    return m
+
+
+def al_beadlock():
+    """A bolted clamp ring round a six-window dish."""
+    m = barrel(face_x=0.106, lip_mat='metal')
+    m.extend(mb_lathe([(0.2335, 0.104), (0.2335, 0.116), (0.228, 0.120), (0.200, 0.120), (0.196, 0.114), (0.196, 0.098)], 'rim_lip', seg=56, axis='x'))
+    m.extend(rivets(0.2145, 0.121, 24, 0.0075, 'metal_dark'))
+    H = []
+    for k in range(6):
+        a = 2 * math.pi * k / 6
+        H += [(a - 0.17, 0.150, 0.0270), (a + 0.17, 0.150, 0.0270)]
+    m.extend(_pierced(0.060, 0.050, 0.205, [h for i, h in enumerate(H) if i % 2 == 0], 0.020, mat='rim'))
+    for k in range(6):
+        m.extend(spoke(2 * math.pi * (k + 0.55) / 6, 0.066, 0.200, 0.024, 0.030, 0.020, 0.078, 0.086))
+    m.extend(mb_lathe([(0.070, 0.040), (0.070, 0.070), (0.062, 0.078), (0.042, 0.078), (0.040, 0.108), (0.034, 0.114), (0.0, 0.114)], 'rim_lip', seg=32, axis='x'))
+    return m
+
+
+def al_farm():
+    """A plain pressed steel wheel, one ring of holes and a chrome cap."""
+    m = barrel(lip_mat='rim')
+    m.extend(mb_lathe([(0.214, 0.028), (0.206, 0.040), (0.192, 0.044)], 'rim', seg=56, axis='x'))
+    H = [(2 * math.pi * k / 14, 0.160, 0.0165) for k in range(14)]
+    m.extend(_pierced(0.044, 0.100, 0.192, H, 0.010))
+    m.extend(mb_lathe([(0.112, 0.043), (0.106, 0.060), (0.094, 0.066), (0.070, 0.066), (0.060, 0.088), (0.040, 0.096), (0.0, 0.098)], 'trim_chrome', seg=40, axis='x'))
+    return m
+
+
+OWN = {'badger': {'al00': ('Wagon eight', al_wagon), 'al05': ('Beadlock', al_beadlock), 'al09': ('Farm steel', al_farm)},
+       'razor': {'al00': ('Phone dial', al_dial), 'al05': ('Turbine', al_turbine), 'al09': ('Deep star', al_star_dish)},
        'muscle': {'al00': ('Magnum five', al_magnum), 'al05': ('Steelie', al_steelie), 'al09': ('Drag pack', al_drag)}}
 
 

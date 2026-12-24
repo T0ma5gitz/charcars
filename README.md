@@ -1,7 +1,27 @@
-# CharCars v4.22
+# CharCars v4.23
 
-Charlie's true-3D car-customisation garage: five bespoke cars, 130 swappable parts each, paint,
+Charlie's true-3D car-customisation garage: six bespoke cars, 130 swappable parts each, paint,
 decals, sounds, four scenes and a photo mode. It's a Wardstar Games app.
+
+## New in v4.23: the Badger
+- **A sixth car: the Badger**, an original boxy two-door off-roader on mud tyres. Round lamps under a
+  gruff steel brow, a slotted grille, live axles on show underneath, and a tailgate that swings
+  sideways with the spare wheel on it.
+- **It goes up, not down.** The Stance tab lifts it by up to 160 mm: the body rises, the axles stay on
+  the ground and the springs stretch between them.
+- **Hardware instead of aero**, ten of each:
+  - **Front bumpers:** steel channel, winch bumper, bull bar, stubby, city, rally lamps, chrome beam,
+    stinger, tugboat and a snow plough.
+  - **Snorkel & arches:** a snorkel that climbs from the wing up the windscreen pillar, twin chrome
+    stacks, and arches from subtle to wide.
+  - **Roof rack:** expedition rack, spot lamps, glass roof, roof tent, canoe, surfboards, light blade,
+    storm chaser and ski box.
+  - **Tailgate gear:** spare wheel, hard cover, jerrycans, ladder, tool wall, roof peak, cargo box,
+    clean gate, double stack and a wing.
+  - Bash plates, side steps, rear guards, rear bumpers, grilles and bonnets of its own too.
+- **Its own wheels** (Wagon eight, Beadlock and Farm steel) and a diesel engine sound.
+- **Three body kits:** Desert Raid, Mud Monster (both with the snorkel) and Kerb King.
+- Its name digs itself out of the mud in the showroom.
 
 ## New in v4.22: the Razor
 - **A fifth car: the Razor**, an original eighties mid-engined wedge. A doorstop nose, a cabin pushed

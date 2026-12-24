@@ -59,6 +59,24 @@ export const CARS = [
       spoiler: [1, 6, 5, 6, 7, 10, 4, 5, 4, 9], alloy: [1, 3, 3, 5, 6, 4, 6, 6, 4, 6],
     },
   },
+  {
+    id: 'badger', name: 'Badger', kind: 'Off-roader', blurb: 'Boxy two-door that goes up, not down',
+    url: 'assets/cars/badger.glb',
+    bootAxis: 'y',              // the tailgate swings sideways, spare wheel and all
+    lift: 0.16,                 // Stance raises the body by up to this (metres) instead of dropping it
+    open: { door_l: -62, door_r: 62, bonnet: 52, boot: -84 },
+    geo: { nose: -1.98, fAxle: -1.22, rAxle: 1.16, tail: 1.90, roof: 1.846, fit: 1.17 },
+    stock: { color: '#6E8FA3', finish: 'gloss', plate: 'B4D G3R', engine: 'diesel' },
+    // what its slots and panels are called: it wears hardware where the road cars wear aero
+    names: { splitter: 'Bash plate', arches: 'Snorkel & arches', skirts: 'Side steps', diffuser: 'Rear guard', spoiler: 'Tailgate gear', roof: 'Roof rack' },
+    panels: { boot: 'Tailgate', splitter: 'Bash plate', skirts: 'Side steps', spoiler: 'Tailgate gear' },
+    intensity: {
+      fbumper: [1, 6, 5, 5, 2, 7, 3, 8, 6, 10], rbumper: [1, 3, 2, 4, 5, 6, 3, 6, 7, 10], grille: [1, 3, 2, 5, 6, 6, 8, 3, 7, 4],
+      bonnet: [1, 6, 3, 4, 5, 4, 7, 7, 6, 9], spoiler: [2, 3, 5, 4, 6, 3, 6, 1, 8, 10], splitter: [1, 4, 5, 5, 6, 5, 3, 7, 4, 10],
+      skirts: [1, 6, 3, 4, 5, 9, 4, 5, 7, 8], arches: [1, 3, 8, 7, 7, 9, 4, 9, 5, 10], roof: [1, 7, 5, 2, 8, 7, 5, 6, 10, 4],
+      diffuser: [1, 3, 4, 5, 5, 6, 8, 4, 7, 10], alloy: [1, 2, 3, 4, 6, 8, 8, 6, 7, 3],
+    },
+  },
 ];
 export const CAR_IDS = CARS.map((c) => c.id);
 export const carSpec = (id) => CARS.find((c) => c.id === id) || CARS[0];
@@ -80,7 +98,7 @@ export function mapPreset(spec, p, whole) {
   const my = (y) => y * (1 + (roofK - 1) * Math.min(1, Math.max(0, (y - 0.3) / 0.8)));
   const [cam, tgt] = p;
   const t2 = [tgt[0], my(tgt[1]), mz(tgt[2])];
-  const lenK = whole ? (G.tail - G.nose) / (H.tail - H.nose) : 1;
+  const lenK = whole ? (G.tail - G.nose) / (H.tail - H.nose) * (G.fit || 1) : 1;
   const off = [cam[0] - tgt[0], cam[1] - tgt[1], cam[2] - tgt[2]].map((v) => v * lenK);
   return [[t2[0] + off[0], t2[1] + off[1], t2[2] + off[2]], t2];
 }

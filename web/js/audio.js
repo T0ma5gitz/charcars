@@ -22,6 +22,7 @@ export const ENGINE_PRESETS = [
   { id: 'v8', name: 'Muscle V8', cyl: 8, redline: 6200, idle: 650, response: 0.4, bass: 0.9, burble: 0.95, growl: 0.65, rasp: 0.25, bright: 0.3, metal: 0.1, drive: 0.6 },
   { id: 'v10', name: 'F1 V10', cyl: 10, redline: 18000, idle: 3800, response: 0.95, bass: 0.1, burble: 0, growl: 0.3, rasp: 0.9, bright: 0.95, metal: 0.55, drive: 0.7 },
   { id: 'v12', name: 'V12 GT', cyl: 12, redline: 9000, idle: 900, response: 0.7, bass: 0.3, burble: 0, growl: 0.4, rasp: 0.55, bright: 0.8, metal: 0.3, drive: 0.4 },
+  { id: 'diesel', name: 'Farm diesel', cyl: 4, redline: 4800, idle: 700, response: 0.3, bass: 0.65, burble: 0.45, growl: 0.8, rasp: 0.15, bright: 0.35, metal: 0.45, drive: 0.55 },
 ];
 export function enginePreset(id) {
   const p = ENGINE_PRESETS.find((x) => x.id === id) || ENGINE_PRESETS[2];
