@@ -1,7 +1,15 @@
-# CharCars v4.23
+# CharCars v4.23.1
 
 Charlie's true-3D car-customisation garage: six bespoke cars, 130 swappable parts each, paint,
 decals, sounds, four scenes and a photo mode. It's a Wardstar Games app.
+
+## New in v4.23.1: stays smooth
+- **Fixed: the engine could get stuck on.** Swapping cars quickly, or tapping two engine sounds in a row,
+  left it running for good, so the phone kept drawing flat out, got hot and slowed down until the app
+  was left and reopened. It now stays on only if the player started it.
+- An engine ticking over is drawn at 30 frames a second, which halves the work.
+- If the phone can't keep up, the 3D view drops its resolution a step while things move and is sharp
+  again as soon as they stop.
 
 ## New in v4.23: the Badger
 - **A sixth car: the Badger**, an original boxy two-door off-roader on mud tyres. Round lamps under a

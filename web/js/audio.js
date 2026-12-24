@@ -112,6 +112,7 @@ export class EngineAudio {
     this.ctx = null;
     this.muted = false; try { localStorage.removeItem('charcars.muted'); } catch { /* ignore */ }   // no mute button any more
     this.running = false;
+    this.borrowed = false;   // running only for a car swap or a preview, not because the player started it
     this.rpm = 900; this.target = 900;
     this.engine = enginePreset('hatch');
     this.V = voiceOf(this.engine);
@@ -216,10 +217,13 @@ export class EngineAudio {
   // Start the engine. With crank (the default) the starter motor turns it over first and it fires up
   // after a moment; the promise resolves once it has caught. Without, it is simply running (a car
   // arriving in the bay).
-  async start({ crank = true } = {}) {
+  // borrow: the app wants the sound for a moment and will switch it off again; a start by the player
+  // makes the engine theirs, and it stays on
+  async start({ crank = true, borrow = false } = {}) {
     await this.unlock();
     clearTimeout(this._previewT);
-    if (this.running) return this._caught;
+    if (this.running) { if (!borrow) this.borrowed = false; return this._caught; }
+    this.borrowed = borrow; this._toned = null;
     const ctx = this.ctx, V = this.V;
     this.running = true;
     // Firing pulse train: sawtooth + square at firing frequency, sub-harmonic burble and a high
@@ -360,13 +364,16 @@ export class EngineAudio {
       try { this.shaper.disconnect(lp); } catch { /* not connected */ }
       for (const n of [...nodes, ...chain]) { try { n.disconnect(); } catch { /* already */ } }
     }, 700);
-    this.running = false; this.target = 0;
+    this.running = false; this.borrowed = false; this.target = 0;
     cancelAnimationFrame(this._raf);
     this.onRpm(0);
   }
 
   _tone() {
-    const t = this.ctx.currentTime, r = this.rpm, V = this.V;
+    const t = this.ctx.currentTime, r = this.rpm, V = this.V, T = this._toned;
+    // steady revs need no new automation: a dozen events every frame add up on the audio thread
+    if (T && T.V === V && T.turbo === this.turbo && Math.abs(T.r - r) < r * 0.0015) return;
+    this._toned = { r, V, turbo: this.turbo };
     const fire = r / 60 * V.cyl / 2; // 4-stroke: each cylinder fires every other turn
     this.oA.frequency.setTargetAtTime(fire, t, 0.02);
     this.oB.frequency.setTargetAtTime(fire * 2.01, t, 0.02);
@@ -406,6 +413,7 @@ export class EngineAudio {
   throttle(on) {
     if (!this.running) return;
     clearTimeout(this._previewT);
+    if (on) this.borrowed = false;   // a foot on the pedal: it's the player's now
     if (this.cranking) { this._caught.then(() => this.throttle(on && this._held)); this._held = on; return; }
     this._held = on;
     this.target = on ? this.V.max : this.V.idle;
@@ -424,8 +432,8 @@ export class EngineAudio {
 
   // Hear a tip without leaving the engine running: start, blip twice, then switch off again
   async preview() {
-    const was = this.running;
-    await this.start();
+    const was = this.running && !this.borrowed;   // (a preview still running from the last tap isn't the player's)
+    await this.start({ borrow: !was });
     if (!this.running) return;
     setTimeout(() => this.blip(0.7), was ? 0 : 450);
     setTimeout(() => this.blip(0.85), was ? 700 : 1300);

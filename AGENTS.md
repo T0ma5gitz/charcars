@@ -400,6 +400,15 @@ not ship a GLB from a run with failures.
   task. `thumb()` reshoots only when `thumbDirty` (set by `commit()`) or `thumbV !== THUMB_V`.
   `reshootOld()` dresses idle cars (`dress()`) to photograph old builds while the garage is open.
 
+## Staying cool (v4.23.1)
+- The view is drawn on demand: with the engine off and nothing moving, **zero** frames may be drawn
+  (count `renderer.info.render.frame`). Anything that keeps `anim`/`dirty` on for good heats the phone
+  until iOS slows it down; it shows as a frame rate that sinks and only recovers after a minute away.
+- `audio.borrowed`: the app itself started the engine (`start({ borrow: true })`: car swaps, previews) and
+  must stop it. Never use `audio.running` alone to decide whether the player wants the engine on.
+- `js/pace.js` picks the resolution from frame times (pure logic, run it in node); `paceView()` applies
+  it. It gives up for a minute when fewer pixels don't help (Low Power Mode caps pages at 30 fps).
+
 ## Per-car behaviour (`web/js/cars.js`)
 - `doorAxis: 'x'` scissor doors; `bootAxis: 'y'` a side-hinged tailgate; `names` / `panels` rename slots
   and paint panels in the UI (`slotName`, `panelName`); `geo.fit` pulls whole-car views back for a tall car.

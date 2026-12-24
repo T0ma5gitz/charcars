@@ -15,6 +15,7 @@ import { initSheet } from './sheet.js';
 import { Underglow } from './underglow.js';
 import { makeCard, prepareCard } from './sharecard.js';
 import { runTour, tourDue, resetTour } from './tour.js';
+import { Pace } from './pace.js';
 import { kitsUnlocked, unlockKits, glassChip, kitSplash } from './kitlock.js';
 
 const $ = (s) => document.querySelector(s);
@@ -1393,6 +1394,7 @@ function visibleBox(root) {
   return _tb;
 }
 function studioShot(root = car.root) {
+  if (!inPhoto() && renderer.getPixelRatio() !== DPR) renderer.setPixelRatio(DPR);   // always a sharp portrait
   const W = backdrops.cache.workshop, cur = backdrops.current, r = renderer, S = scene;
   const box = visibleBox(root), ctr = box.getCenter(new THREE.Vector3());
   const size = r.getSize(new THREE.Vector2()), vw = size.x, vh = Math.min(size.y, Math.round(vw / 2));
@@ -1464,7 +1466,8 @@ async function reshootOld() {
   } finally { reshooting = false; }
 }
 
-function saveNow() { clearTimeout(saveTimer); build.thumb = thumb(); garage.save(build); }
+// (a showroom car isn't saved, so it needs no portrait)
+function saveNow() { clearTimeout(saveTimer); if (build.preview) return; build.thumb = thumb(); garage.save(build); }
 
 function openBuild(id) {
   saveNow();
@@ -1706,9 +1709,28 @@ window.addEventListener('pagehide', () => { try { garage.save(build); } catch (e
 // ------------------------------------------------------------------ loop
 const clock = new THREE.Clock();
 const bodyRoll = { a: 0, v: 0 };
+const pace = new Pace();
+let streak = 0, still = 0, lastDraw = 0;
+// Resolution for this frame (js/pace.js): lowered only during sustained movement on a phone that isn't
+// keeping up, and full again as soon as it stops. Returns true if a sharp frame is due.
+function paceView(moving, ms) {
+  if (inPhoto() || backdrops.fade || coverScene) { streak = 0; pace.reset(); return false; }
+  const now = renderer.getPixelRatio();
+  if (moving) {
+    still = 0;
+    if (++streak > 2 && ms) pace.frame(ms); else pace.reset();   // (ms 0: drawn slowly on purpose)
+    const want = DPR * pace.scale;
+    if (streak > 8 && Math.abs(now - want) > 1e-3) renderer.setPixelRatio(want);
+    return false;
+  }
+  streak = 0; still += ms;
+  if (still < 160 || Math.abs(now - DPR) < 1e-3) return false;
+  renderer.setPixelRatio(DPR);
+  return true;
+}
 function loop() {
   requestAnimationFrame(loop);
-  const dt = Math.min(clock.getDelta(), 0.05);
+  const raw = clock.getDelta(), dt = Math.min(raw, 0.05);
   let anim = false, rock = false;
   const camTween = stepTween(dt);
   if (car.root) {
@@ -1718,7 +1740,7 @@ function loop() {
     const V = audio.V, load = audio.running ? Math.min(1, Math.max(0, (audio.rpm - V.idle) / (V.max - V.idle))) : 0;
     const R = bodyRoll;
     R.v += ((-0.016 * load ** 0.8 - R.a) * 70 - R.v * 8.5) * dt; R.a += R.v * dt;
-    if (audio.running || Math.abs(R.a) > 1e-5 || Math.abs(R.v) > 1e-4) {
+    if (audio.running || Math.abs(R.a) > 1e-4 || Math.abs(R.v) > 1e-3) {
       if (!switching) {
         const t = performance.now() / 1000, fire = audio.rpm / 60 * V.cyl / 2;
         const shake = audio.running ? (audio.cranking ? 0.0014 : 0.0005 + 0.0007 * load) * (V.cyl <= 2 ? 2.2 : V.cyl >= 8 ? 0.7 : 1) : 0;
@@ -1736,8 +1758,8 @@ function loop() {
   }
   // the car moved or opened: redraw the shadows. Engine rock and shake move the body by millimetres,
   // so while that is all that's happening the shadows follow at a lower rate
-  if (anim || (rock && (loop.n = (loop.n || 0) + 1) % 6 === 0)) renderer.shadowMap.needsUpdate = true;
-  if (camTween || rock) anim = true;
+  if (anim || (rock && (loop.n = (loop.n || 0) + 1) % 8 === 0)) renderer.shadowMap.needsUpdate = true;
+  if (camTween) anim = true;
   if (controls.update()) anim = true;
   if (backdrops.fade) anim = true;
   const photo = document.body.classList.contains('photo');
@@ -1746,7 +1768,14 @@ function loop() {
     if (ph.roll) camera.rotateZ(THREE.MathUtils.degToRad(-ph.roll));
     if (particles.active) { particles.uni.uTime.value += dt; anim = true; }
   }
+  // an engine ticking over with nothing else going on: 30 frames a second is plenty for its shiver, and
+  // half the heat
+  const now = performance.now();
+  const ticking = rock && !anim && !dirty && !(audio.running && audio.target > audio.V.idle * 1.2);
+  if (rock && !(ticking && now - lastDraw < 30)) anim = true;
+  if (paceView(anim || dirty || ticking, ticking ? 0 : raw * 1000)) anim = true;
   if ((anim || dirty) && !coverScene) {
+    lastDraw = now;
     // keep the near plane as far out as the view allows: much finer depth precision on phone GPUs
     const nn = THREE.MathUtils.clamp(camera.position.distanceTo(controls.target) * 0.04, 0.03, 0.3);
     if (Math.abs(nn - camera.near) > 0.004) { camera.near = nn; camera.updateProjectionMatrix(); }
@@ -1959,7 +1988,7 @@ async function switchCar(id, opts = {}) {
   switching = true;
   document.body.classList.add('swapping');
   saveNow();
-  const wasRunning = audio.running;
+  const wasRunning = audio.running && !audio.borrowed;   // (not one still ticking over from the last swap)
   for (const k of Object.keys(car.hinge)) car.setHinge(k, false);
   const old = car;
   const next = loadCar(id).catch((e) => { console.error(e); return null; });
@@ -1967,7 +1996,7 @@ async function switchCar(id, opts = {}) {
   if (!fast) await sleep(300);
   // fire it up (the starter turns it over first if it was off), then pull away, the sound panning
   // off with it
-  await audio.start(fast ? { crank: false } : undefined);
+  await audio.start({ crank: !fast, borrow: !wasRunning });
   audio.hold(0.6); audio.sweep(0.85, 0.05, 1.05);
   sfx.driveOff();
   // pull away: accelerate forwards (-Z) with the nose lifting, wheels rolling
@@ -2005,7 +2034,7 @@ async function switchCar(id, opts = {}) {
   try { if (renderer.compileAsync) await renderer.compileAsync(scene, camera); } catch (e) { /* draw compiles */ }
   frame(opts.view === 'showroom' ? 'showroom' : 'swap', 1, false, 0.5);
   // the next car arrives already running, its engine coming in from the left
-  await audio.start({ crank: false });
+  await audio.start({ crank: false, borrow: !wasRunning });
   audio.place(-0.85, 0.05); audio.hold(0.4); audio.sweep(0, 1, 1.1);
   setTimeout(() => audio.hold(0), 650);
   sfx.driveIn();
@@ -2021,7 +2050,7 @@ async function switchCar(id, opts = {}) {
   await animate(fast ? 0.5 : 0.7, (k) => car.setBodyAttitude(0.007 * car.rock * Math.sin(k * Math.PI * 2.5) * (1 - k), 0, -0.007 * car.rock * Math.sin(k * Math.PI * 2.5) * (1 - k)));
   car.setBodyAttitude(0, 0, 0); car.root.position.set(0, 0, 0); shadow.position.z = 0;
   // it keeps running if it was running before; otherwise it ticks over a moment, then switches off
-  if (!wasRunning) setTimeout(() => { if (!switching && audio.running) { audio.stop(); renderPanelSoundState(); } }, 1400);
+  if (!wasRunning) setTimeout(() => { if (!switching && audio.running && audio.borrowed) { audio.stop(); renderPanelSoundState(); } }, 1400);
   frame(opts.view === 'showroom' ? 'showroom' : overviewKey(), 1, false, 1.1);
   if (!opts.quiet) toast(`${build.name} · ${car.spec.name}`);
   endSwitch();
