@@ -4,7 +4,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { Car, SLOTS } from './car.js';
 import { PANELS, PANEL_KEYS, FINISHES, PAINT_SWATCHES, panelsFor, applyFinish } from './materials.js';
 import { CARS, carSpec, mapPreset } from './cars.js';
-import { DecalManager, hitToLocal, SHAPES, DECAL_FONTS } from './decals.js';
+import { DecalManager, hitToLocal, SHAPES, DECAL_FONTS, otherSide, mirrorLook, mirrored } from './decals.js';
 import { EngineAudio, ENGINE_PRESETS, CYLS, enginePreset } from './audio.js';
 import { Sound } from './sound.js';
 import { Backdrops, LIGHT_DEFAULT, LIGHT_COLOURS, timeLabel, SCENES } from './scenes.js';
@@ -204,8 +204,10 @@ canvas.addEventListener('pointerdown', (e) => {
   tween = null;
   if (tab === 'decals' && selDecal && decalMove && e.isPrimary) {
     const d = build.decals.find((x) => x.id === selDecal);
-    const hit = d && pick(e.clientX, e.clientY, (o) => o.material.name === 'paint_' + d.panel);
+    const twin = d && d.mirror ? 'paint_' + otherSide(d.panel) : null;   // a mirrored decal can be dragged by either side
+    const hit = d && pick(e.clientX, e.clientY, (o) => o.material.name === 'paint_' + d.panel || o.material.name === twin);
     if (hit) {
+      placeDecal(d, hit);
       dragging = d; controls.enabled = false;
       canvas.setPointerCapture(e.pointerId);
     }
@@ -231,6 +233,16 @@ const endPointer = (e) => {
 canvas.addEventListener('pointerup', endPointer);
 canvas.addEventListener('pointercancel', endPointer);
 
+// put a decal where the car was touched. Moving a mirrored one across the car swaps it with its copy, so
+// each side keeps its look
+const rootX = (panel, p) => car.root.worldToLocal(car.framePivot(panel).localToWorld(V3(p))).x;
+function placeDecal(d, hit) {
+  const was = rootX(d.panel, d.p);
+  d.panel = hit.object.material.name.slice(6);
+  Object.assign(d, hitToLocal(car, d.panel, hit.point, hitNormal(hit)));
+  if (d.mirror && was * rootX(d.panel, d.p) < 0) Object.assign(d, mirrorLook(d));
+}
+
 let decalQueued = null;
 function scheduleDecal(d) {
   if (decalQueued) { decalQueued = d; return; }
@@ -253,8 +265,7 @@ function onTap(x, y) {
   if (tab === 'decals' && selDecal) {
     const d = build.decals.find((q) => q.id === selDecal);
     if (!mat.startsWith('paint_') || mat === 'paint_mirrors' || mat === 'paint_hardtop') { toast('Tap a painted body panel'); return; }
-    d.panel = mat.slice(6);
-    Object.assign(d, hitToLocal(car, d.panel, hit.point, hitNormal(hit)));
+    placeDecal(d, hit);
     decals.set(d); sfx.decal(); commit(false); renderPanel();
     return;
   }
@@ -696,7 +707,7 @@ function panelTopPaint(P, paint) {
 }
 
 function newDecal(kind) {
-  const d = { id: uid(), kind, text: kind === 'text' ? 'CHARLIE' : kind === 'roundel' ? '7' : '', font: 'Unbounded', color: kind === 'text' ? '#FFFFFF' : '#111214', outline: null, panel: 'door_r', p: [0.05, -0.12, 0.7], n: [1, 0, 0], size: kind === 'stripes' ? 1.2 : kind === 'text' ? 0.7 : 0.4, rot: 0 };
+  const d = { id: uid(), kind, text: kind === 'text' ? 'CHARLIE' : kind === 'roundel' ? '7' : '', font: 'Unbounded', color: kind === 'text' ? '#FFFFFF' : '#111214', outline: null, panel: 'door_r', p: [0.05, -0.12, 0.7], n: [1, 0, 0], size: kind === 'stripes' ? 1.2 : kind === 'text' ? 0.7 : 0.4, rot: 0, mirror: !!build.mirror };
   // Place it where the camera is looking, if that is a paint panel
   const [cx, cy] = viewCentre();
   const hit = pick(cx, cy, (o) => o.material.name.startsWith('paint_') && o.material.name !== 'paint_mirrors' && o.material.name !== 'paint_hardtop');
@@ -728,7 +739,20 @@ function nudge(d, dx, dy) {
   decals.set(d); commit(false);
 }
 
+// One side or both: applies to every decal on the car and to new ones. A decal that already has a
+// matching one opposite (put there by hand) is left alone.
+function setMirror(on) {
+  build.mirror = on;
+  const twin = (d) => { const m = mirrored(d); return build.decals.some((e) => e !== d && e.kind === d.kind && e.text === d.text && e.panel === m.panel && V3(e.p).distanceTo(V3(m.p)) < 0.12); };
+  const paired = on ? build.decals.filter(twin) : [];
+  for (const d of build.decals) { d.mirror = on && !paired.includes(d); decals.set(d); }
+  if (build.decals.length) sfx.decal(); else sfx.click();
+  commit(false); renderPanel();
+}
+
 function panelDecals(P) {
+  P.append(h('div', { class: 'seg', id: 'decalSides', style: 'margin-bottom:12px' },
+    ...[[false, 'One side'], [true, 'Both sides']].map(([v, n]) => h('button', { class: !!build.mirror === v ? 'on' : '', onclick: () => { if (!!build.mirror !== v) setMirror(v); } }, n))));
   P.append(secLabel('ADD A DECAL'));
   const add = h('div', { class: 'hscroll prime', 'data-key': 'add' });
   for (const [k, n] of SHAPES) add.append(h('button', { class: 'chip', onclick: () => newDecal(k) }, '+ ' + n));
@@ -739,7 +763,7 @@ function panelDecals(P) {
   for (const d of build.decals) {
     const name = d.kind === 'text' ? `“${d.text}”` : SHAPES.find((s) => s[0] === d.kind)[1];
     list.append(h('button', { class: 'decal-item' + (d.id === selDecal ? ' on' : ''), onclick: () => { selDecal = d.id === selDecal ? null : d.id; renderPanel(); } },
-      h('span', { class: 'dot', style: `background:${d.color}` }), name, h('span', { class: 'meta' }, panelName(d.panel))));
+      h('span', { class: 'dot', style: `background:${d.color}` }), name, h('span', { class: 'meta' }, panelName(d.panel) + (d.mirror ? ' ⇄' : ''))));
   }
   P.append(list);
   const d = build.decals.find((x) => x.id === selDecal);
@@ -766,6 +790,7 @@ function panelDecals(P) {
       h('span'), h('button', { 'aria-label': 'Move down', onclick: () => nudge(d, 0, -S) }, '↓'), h('span')),
     h('div', { style: 'display:flex;flex-direction:column;gap:8px;flex:1' },
       h('button', { class: 'btn small' + (decalMove ? ' on' : ''), onclick: () => { decalMove = !decalMove; renderPanel(); } }, decalMove ? 'Drag to move: on' : 'Drag to move: off'),
+      h('button', { class: 'btn small' + (d.mirror ? ' on' : ''), id: 'decalMirror', onclick: () => { d.mirror = !d.mirror; decals.set(d); sfx.decal(); commit(false); renderPanel(); } }, d.mirror ? 'Both sides: on' : 'Both sides: off'),
       h('button', { class: 'btn small', onclick: () => { const c = { ...JSON.parse(JSON.stringify(d)), id: uid() }; build.decals.push(c); selDecal = c.id; decals.set(c); sfx.decal(); commit(false); renderPanel(); } }, 'Duplicate'),
       h('button', { class: 'btn small', onclick: () => { build.decals = build.decals.filter((x) => x.id !== d.id); decals.remove(d.id); selDecal = null; sfx.decal(); commit(false); renderPanel(); requestRender(); } }, 'Delete'))));
 }
@@ -1380,7 +1405,7 @@ addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#photoResult'
 // Each build's card shows a studio shot: the car as built, always in the workshop, from the same
 // three-quarter front angle, framed to the car. The workshop is swapped in behind the car for one
 // draw into the canvas, copied off, and the view drawn again, all before the screen shows a frame.
-const THUMB_V = 6, TW = 640, TH = 320;
+const THUMB_V = 7, TW = 640, TH = 320;
 const thumbCam = new THREE.PerspectiveCamera(28, 2, 0.1, 200);
 const _tb = new THREE.Box3(), _tbo = new THREE.Box3(), _tv = new THREE.Vector3(), _tdir = new THREE.Vector3(0.95, 0.24, -1.12).normalize();
 let thumbDirty = true;
