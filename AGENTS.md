@@ -531,3 +531,13 @@ tests. `VW=420 VH=912 node apptest.mjs ../test-shots car-checks.mjs` runs the mu
   about 120 mm of the front arch; the checks then include every arch against every bonnet.
 - The same flag carries a body kit's front swell over the wheel (`over` in `cc_kits.py`) and leaves out the
   stock arch moulding.
+
+## Memory (v4.27)
+- iOS closes a page that holds too much memory, with no error. Anything made per scene change, per slider
+  step or per swap must be freed.
+- `pmrem.fromScene()` returns a render target: dispose the target, never its `.texture` (that frees nothing).
+  `Backdrops._setEnv` does it. A scene's environment map is only rebuilt when the light has changed (`envKey`).
+- `photoFX.dispose()` and `backdrops.trim()` run after the launch warm-up, on leaving Photo Mode and after a
+  scene fade. three.js makes the targets again by itself on the next draw; the shaders stay compiled.
+- Splashes (`.ks`): one opaque background layer. No `backdrop-filter` over the 3D view, no animated layers
+  bigger than the screen.

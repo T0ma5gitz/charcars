@@ -1,7 +1,14 @@
-# CharCars v4.26
+# CharCars v4.27
 
 Charlie's true-3D car-customisation garage: six bespoke cars, 130 swappable parts each, paint,
 decals, sounds, four scenes and a photo mode. It's a Wardstar Games app.
+
+## New in v4.27: far less memory
+- **Fixed: the app could close at the picture splash.** Every change of scene or light kept about 6 MB of
+  graphics memory for good, and the launch alone did that dozens of times. By then a phone had so little
+  left that opening a splash or the photo picker could make iOS close the app.
+- Photo Mode and scene fades hand back their memory when they finish, and the splash screens are drawn in
+  one simple layer instead of a blur and a huge spinning one.
 
 ## New in v4.26: updates that arrive
 - **Updates are about 2 MB instead of 62 MB.** Each one used to download all six cars again in one go, and

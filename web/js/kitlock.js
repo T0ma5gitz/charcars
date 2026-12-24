@@ -203,7 +203,7 @@ export function kitSplash({ kits, carName, sfx, onGo }) {
   el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'ksTitle');
   const names = kits.map((k, i) => `<li style="--i:${i}"><b>${String(i + 1).padStart(2, '0')}</b>${k.label}</li>`).join('');
   el.innerHTML = `
-    <div class="ks-bg"><i class="ks-rays"></i><i class="ks-stripe a"></i><i class="ks-stripe b"></i><i class="ks-stripe c"></i></div>
+    <div class="ks-bg"><i class="ks-stripe a"></i><i class="ks-stripe b"></i><i class="ks-stripe c"></i></div>
     <div class="ks-card">
       <div class="ks-kick"><span>UNLOCKED</span></div>
       <h1 id="ksTitle" class="ks-title"><span class="l1">BODY</span><span class="l2">KITS</span></h1>
