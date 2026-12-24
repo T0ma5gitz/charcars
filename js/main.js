@@ -1380,7 +1380,7 @@ addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#photoResult'
 // Each build's card shows a studio shot: the car as built, always in the workshop, from the same
 // three-quarter front angle, framed to the car. The workshop is swapped in behind the car for one
 // draw into the canvas, copied off, and the view drawn again, all before the screen shows a frame.
-const THUMB_V = 5, TW = 640, TH = 320;
+const THUMB_V = 6, TW = 640, TH = 320;
 const thumbCam = new THREE.PerspectiveCamera(28, 2, 0.1, 200);
 const _tb = new THREE.Box3(), _tbo = new THREE.Box3(), _tv = new THREE.Vector3(), _tdir = new THREE.Vector3(0.95, 0.24, -1.12).normalize();
 let thumbDirty = true;
