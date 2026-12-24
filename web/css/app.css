@@ -7,6 +7,7 @@
 @font-face{font-family:"Mochiy Pop One";src:url(../fonts/mochiy-pop-one-2.woff2) format("woff2");unicode-range:U+30AD,U+30C4,U+30CD;font-display:block}
 @font-face{font-family:"Racing Sans One";src:url(../fonts/racing-sans-one-0.woff2) format("woff2");unicode-range:U+43,U+45,U+4B,U+4F,U+52,U+54;font-display:block}
 @font-face{font-family:"Yellowtail";src:url(../fonts/yellowtail-latin-400-normal.woff2) format("woff2");font-display:block}
+@font-face{font-family:"Monoton";src:url(../fonts/monoton-latin-400-normal.woff2) format("woff2");font-display:block}
 @font-face{font-family:"Manrope";src:url(../fonts/manrope-latin-500-normal.woff2) format("woff2");font-weight:500;font-display:swap}
 @font-face{font-family:"Manrope";src:url(../fonts/manrope-latin-700-normal.woff2) format("woff2");font-weight:700;font-display:swap}
 @font-face{font-family:"Manrope";src:url(../fonts/manrope-latin-800-normal.woff2) format("woff2");font-weight:800;font-display:swap}
@@ -702,7 +703,31 @@ body.sr-leave #sheet{transition:transform .65s cubic-bezier(.2,.9,.25,1)}
 .t-outlaw.out-l,.t-outlaw.out-r{animation:olOut .38s ease-in forwards}
 @keyframes olOut{to{opacity:0;transform:translateX(-160px) rotate(-6deg)}}
 .gc-mark.m-muscle{font-family:"Yellowtail",cursive;font-size:29px;bottom:3px;background:linear-gradient(180deg,#fff 10%,#9aa6b4 48%,#4d5764 54%,#fff 88%);-webkit-background-clip:text;background-clip:text;color:transparent;padding-right:6px}
-@media (prefers-reduced-motion:reduce){.sr-arrow::after,.sr-arrow svg,.t-kitsune .kana span{animation:none!important}}
+/* Razor: neon tubes that flicker on over a grid running to the horizon, then a blade slices them through */
+.t-razor{padding:0 10px 26px}
+.t-razor b{display:block;font-family:"Monoton",Unbounded,cursive;font-weight:400;font-size:62px;line-height:1.15;letter-spacing:.02em;color:#ffe9fb;text-shadow:0 0 5px #ff3fc8,0 0 16px #ff2bb8,0 0 38px rgba(255,30,180,.75)}
+.t-razor .cut{display:block;position:relative;z-index:1}
+.t-razor .cut.a{clip-path:polygon(-20% -40%,120% -40%,120% 40%,-20% 62%)}
+.t-razor .cut.b{position:absolute;left:10px;right:10px;top:0;clip-path:polygon(-20% 64%,120% 42%,120% 150%,-20% 150%)}
+.t-razor .cut.b b{color:#e6fbff;text-shadow:0 0 5px #29d3ff,0 0 16px #14b8ff,0 0 38px rgba(0,170,255,.75)}
+.t-razor .grid{position:absolute;left:50%;bottom:-16px;width:340px;height:62px;margin-left:-170px;overflow:hidden;-webkit-mask-image:radial-gradient(60% 100% at 50% 0,#000 20%,transparent);mask-image:radial-gradient(60% 100% at 50% 0,#000 20%,transparent)}
+.t-razor .grid::before{content:"";position:absolute;left:-60%;right:-60%;top:0;height:190px;transform-origin:50% 0;transform:perspective(120px) rotateX(64deg);background:linear-gradient(90deg,rgba(41,211,255,.85) 1.5px,transparent 1.5px) 50% 0/34px 100%,linear-gradient(180deg,rgba(255,63,200,.85) 1.5px,transparent 1.5px) 0 0/100% 34px;animation:rzRoad 1.1s linear infinite}
+.t-razor .blade{position:absolute;z-index:2;left:-12%;right:-12%;top:46%;height:2px;margin-top:-13px;border-radius:2px;background:linear-gradient(90deg,transparent,#fff 30%,#fff 70%,transparent);box-shadow:0 0 12px 2px rgba(255,255,255,.8);transform:rotate(-4deg);opacity:0}
+.t-razor.in .grid{animation:rzFade .7s backwards}
+.t-razor.in b{animation:rzNeon .75s .1s steps(1) backwards}
+.t-razor.in .blade{animation:rzBlade .42s .9s cubic-bezier(.6,0,.2,1)}
+.t-razor.in .cut.a{animation:rzCutA .7s 1.06s cubic-bezier(.2,.9,.25,1)}
+.t-razor.in .cut.b{animation:rzCutB .7s 1.06s cubic-bezier(.2,.9,.25,1)}
+@keyframes rzRoad{to{background-position:50% 0,0 34px}}
+@keyframes rzFade{0%{opacity:0}}
+@keyframes rzNeon{0%{opacity:0}18%{opacity:.9}26%{opacity:.1}44%{opacity:1}52%{opacity:.25}66%{opacity:1}74%{opacity:.5}100%{opacity:1}}
+@keyframes rzBlade{0%{opacity:1;transform:rotate(-4deg) translateX(-110%)}60%{opacity:1}100%{opacity:0;transform:rotate(-4deg) translateX(110%)}}
+@keyframes rzCutA{35%{transform:translate(9px,-4px)}}
+@keyframes rzCutB{35%{transform:translate(-9px,4px)}}
+.t-razor.out-l,.t-razor.out-r{animation:rzOut .36s steps(4) forwards}
+@keyframes rzOut{30%{opacity:.3}50%{opacity:.9}100%{opacity:0}}
+.gc-mark.m-razor{font-family:"Monoton",cursive;font-size:21px;color:#ffe9fb;text-shadow:0 0 4px #ff3fc8,0 0 11px #ff2bb8}
+@media (prefers-reduced-motion:reduce){.sr-arrow::after,.sr-arrow svg,.t-kitsune .kana span,.t-razor .grid::before{animation:none!important}}
 
 /* ---------------------------------------------------------------- garage: full screen, sliding up */
 #library.modal{align-items:stretch;background:rgba(8,8,10,.5)}

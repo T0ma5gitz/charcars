@@ -325,6 +325,7 @@ FB_CODES = ['fb%02d' % i for i in range(10)]
 # ---------------------------------------------------------------- splitters
 # the shared splitters are drawn for the hatch and refitted to other noses by x scale and z offset
 from cc_spec import C as _C
+CHIN_ENV = getattr(_C, 'CHIN_ENV', False)
 KX = getattr(_C, 'SPLIT_KX', 1.0)
 DZ = getattr(_C, 'SPLIT_DZ', 0.0)
 GAP = getattr(_C, 'SPLIT_GAP', 0.0015)       # clearance under the bumper's underside
@@ -391,7 +392,7 @@ def make_splitter(ctx, code):
 
     def under(x, y):
         zs = []
-        for b in (bvh, ctx['body_bvh']):
+        for b in [bvh, ctx['body_bvh']] + (ctx.get('fb_env', []) if CHIN_ENV else []):
             hit = b.ray_cast(Vector((x, y, -1.0)), Vector((0, 0, 1)))
             if hit[0]:
                 zs.append(hit[0].z)

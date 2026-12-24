@@ -90,6 +90,10 @@ def build_body(root):
         elif g == 'bonnet':
             parts['bonnet_bm'] = bmg      # variants derive from this
         elif g == 'boot':
+            hook = getattr(part_modules()['bn'], 'boot_detail', None)
+            extra = hook(bmg) if hook else None         # louvres and the like, which ride on the lid
+            if extra:
+                parts['boot_extras'] = [extra.to_obj('BootDetail', parent=hinge_bt, recalc=False)]
             parts['boot'] = B.bm_to_named_obj(bmg, 'Boot', regions, gap=0.0022, parent=hinge_bt)
         elif g == 'fbumper':
             parts['fbumper_bm'] = bmg
@@ -138,6 +142,15 @@ def inset_face(root, holes):
                 for i in range(k):
                     j = (i + 1) % k
                     o.add_f((a[i], a[j], b[j], b[i]), m)
+            if getattr(C, 'INSET_BACK', False):      # a dark plate closes the tunnel behind the lamps
+                deep = [o.add_v(p + back * 3.5) for p in loop]
+                for i in range(k):
+                    j = (i + 1) % k
+                    o.add_f((rings[-1][i], rings[-1][j], deep[j], deep[i]), 'trim_black')
+                bm.verts.index_update()
+                idx = [o.add_v(v.co + back * 3.4) for v in bm.verts]
+                for f in bm.faces:
+                    o.add_f(tuple(idx[v.index] for v in f.verts), 'trim_black')
             bm.free()
         for n in names:
             for v in holes[n].verts:
@@ -413,10 +426,10 @@ def hinge_matrix(hinge, axis, deg):
 OPEN = getattr(C, 'OPEN', {'door_l': ('Z', -62), 'door_r': ('Z', 62), 'bonnet': ('X', 52), 'boot': ('X', -75)})
 
 
-def add_variant(slot_empty, name, mesh_ob=None, extra=None, label='', props=None):
+def add_variant(slot_empty, name, mesh_ob=None, extra=None, label='', props=None, recalc=True):
     """Attach a variant: mesh_ob (already parented) or an MB `extra` becomes the main object."""
     if mesh_ob is None:
-        mesh_ob = extra.to_obj(name, parent=slot_empty)
+        mesh_ob = extra.to_obj(name, parent=slot_empty, recalc=recalc)
     else:
         if extra is not None and extra.f:
             extra.to_obj(name + '_x', parent=mesh_ob)

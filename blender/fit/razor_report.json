@@ -1,0 +1,2819 @@
+{
+ "counts": {
+  "fbumper": 10,
+  "rbumper": 10,
+  "diffuser": 10,
+  "bonnet": 10,
+  "splitter": 10,
+  "grille": 10,
+  "skirts": 10,
+  "arches": 10,
+  "spoiler": 10,
+  "headlight": 10,
+  "taillight": 10,
+  "popup": 1,
+  "roof": 8,
+  "exhaust": 10,
+  "kit": 3,
+  "kitbonnet": 3,
+  "kitboot": 3,
+  "kitdoor_l": 3,
+  "kitdoor_r": 3,
+  "alloys": 10
+ },
+ "checks": [
+  {
+   "check": "doors open vs skirts__sk00",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "doors closed vs skirts__sk00",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "doors open vs skirts__sk01",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "doors closed vs skirts__sk01",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "doors open vs skirts__sk02",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "doors closed vs skirts__sk02",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "doors open vs skirts__sk03",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "doors closed vs skirts__sk03",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "doors open vs skirts__sk04",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "doors closed vs skirts__sk04",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "doors open vs skirts__sk05",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "doors closed vs skirts__sk05",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "doors open vs skirts__sk06",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "doors closed vs skirts__sk06",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "doors open vs skirts__sk07",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "doors closed vs skirts__sk07",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "doors open vs skirts__sk08",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "doors closed vs skirts__sk08",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "doors open vs skirts__sk09",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "doors closed vs skirts__sk09",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "doors open vs arches__ar00",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "doors closed vs arches__ar00",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "doors open vs arches__ar01",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "doors closed vs arches__ar01",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "doors open vs arches__ar02",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "doors closed vs arches__ar02",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "doors open vs arches__ar03",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "doors closed vs arches__ar03",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "doors open vs arches__ar04",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "doors closed vs arches__ar04",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "doors open vs arches__ar05",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "doors closed vs arches__ar05",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "doors open vs arches__ar06",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "doors closed vs arches__ar06",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "doors open vs arches__ar07",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "doors closed vs arches__ar07",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "doors open vs arches__ar08",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "doors closed vs arches__ar08",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "doors open vs arches__ar09",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "doors closed vs arches__ar09",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "boot open: spoiler__sp00 vs body+glass",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "boot closed: spoiler__sp00 vs body+glass",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "boot open: spoiler__sp01 vs body+glass",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "boot closed: spoiler__sp01 vs body+glass",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "boot open: spoiler__sp02 vs body+glass",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "boot closed: spoiler__sp02 vs body+glass",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "boot open: spoiler__sp03 vs body+glass",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "boot closed: spoiler__sp03 vs body+glass",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "boot open: spoiler__sp04 vs body+glass",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "boot closed: spoiler__sp04 vs body+glass",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "boot open: spoiler__sp05 vs body+glass",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "boot closed: spoiler__sp05 vs body+glass",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "boot open: spoiler__sp06 vs body+glass",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "boot closed: spoiler__sp06 vs body+glass",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "boot open: spoiler__sp07 vs body+glass",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "boot closed: spoiler__sp07 vs body+glass",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "boot open: spoiler__sp08 vs body+glass",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "boot closed: spoiler__sp08 vs body+glass",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "boot open: spoiler__sp09 vs body+glass",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "boot closed: spoiler__sp09 vs body+glass",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "bonnet open: bonnet__bn00 vs body+glass",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "bonnet closed: bonnet__bn00 vs engine bay",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "bonnet open: bonnet__bn01 vs body+glass",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "bonnet closed: bonnet__bn01 vs engine bay",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "bonnet open: bonnet__bn02 vs body+glass",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "bonnet closed: bonnet__bn02 vs engine bay",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "bonnet open: bonnet__bn03 vs body+glass",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "bonnet closed: bonnet__bn03 vs engine bay",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "bonnet open: bonnet__bn04 vs body+glass",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "bonnet closed: bonnet__bn04 vs engine bay",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "bonnet open: bonnet__bn05 vs body+glass",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "bonnet closed: bonnet__bn05 vs engine bay",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "bonnet open: bonnet__bn06 vs body+glass",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "bonnet closed: bonnet__bn06 vs engine bay",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "bonnet open: bonnet__bn07 vs body+glass",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "bonnet closed: bonnet__bn07 vs engine bay",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "bonnet open: bonnet__bn08 vs body+glass",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "bonnet closed: bonnet__bn08 vs engine bay",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "bonnet open: bonnet__bn09 vs body+glass",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "bonnet closed: bonnet__bn09 vs engine bay",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "exhausts vs rbumper__rb00",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "exhausts vs rbumper__rb01",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "exhausts vs rbumper__rb02",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "exhausts vs rbumper__rb03",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "exhausts vs rbumper__rb04",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "exhausts vs rbumper__rb05",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "exhausts vs rbumper__rb06",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "exhausts vs rbumper__rb07",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "exhausts vs rbumper__rb08",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "exhausts vs rbumper__rb09",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "diffusers vs rbumper__rb00",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "boot open vs rbumper__rb00",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "diffusers vs rbumper__rb01",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "boot open vs rbumper__rb01",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "diffusers vs rbumper__rb02",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "boot open vs rbumper__rb02",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "diffusers vs rbumper__rb03",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "boot open vs rbumper__rb03",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "diffusers vs rbumper__rb04",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "boot open vs rbumper__rb04",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "diffusers vs rbumper__rb05",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "boot open vs rbumper__rb05",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "diffusers vs rbumper__rb06",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "boot open vs rbumper__rb06",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "diffusers vs rbumper__rb07",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "boot open vs rbumper__rb07",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "diffusers vs rbumper__rb08",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "boot open vs rbumper__rb08",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "diffusers vs rbumper__rb09",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "boot open vs rbumper__rb09",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "exhausts vs diffuser__df00",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "exhausts vs diffuser__df01",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "exhausts vs diffuser__df02",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "exhausts vs diffuser__df03",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "exhausts vs diffuser__df04",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "exhausts vs diffuser__df05",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "exhausts vs diffuser__df06",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "exhausts vs diffuser__df07",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "exhausts vs diffuser__df08",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "exhausts vs diffuser__df09",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "splitters vs fbumper__fb00",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "splitters vs fbumper__fb01",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "splitters vs fbumper__fb02",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "splitters vs fbumper__fb03",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "splitters vs fbumper__fb04",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "splitters vs fbumper__fb05",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "splitters vs fbumper__fb06",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "splitters vs fbumper__fb07",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "splitters vs fbumper__fb08",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "splitters vs fbumper__fb09",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "arches vs skirts__sk00",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "arches vs skirts__sk01",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "arches vs skirts__sk02",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "arches vs skirts__sk03",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "arches vs skirts__sk04",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "arches vs skirts__sk05",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "arches vs skirts__sk06",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "arches vs skirts__sk07",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "arches vs skirts__sk08",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "arches vs skirts__sk09",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "arches vs fbumper__fb00",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "arches vs fbumper__fb01",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "arches vs fbumper__fb02",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "arches vs fbumper__fb03",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "arches vs fbumper__fb04",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "arches vs fbumper__fb05",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "arches vs fbumper__fb06",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "arches vs fbumper__fb07",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "arches vs fbumper__fb08",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "arches vs fbumper__fb09",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "arches vs rbumper__rb00",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "arches vs rbumper__rb01",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "arches vs rbumper__rb02",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "arches vs rbumper__rb03",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "arches vs rbumper__rb04",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "arches vs rbumper__rb05",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "arches vs rbumper__rb06",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "arches vs rbumper__rb07",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "arches vs rbumper__rb08",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "arches vs rbumper__rb09",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "bonnet closed: bonnet__bn00 vs body+glass",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "bonnet closed: bonnet__bn01 vs body+glass",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "bonnet closed: bonnet__bn02 vs body+glass",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "bonnet closed: bonnet__bn03 vs body+glass",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "bonnet closed: bonnet__bn04 vs body+glass",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "bonnet closed: bonnet__bn05 vs body+glass",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "bonnet closed: bonnet__bn06 vs body+glass",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "bonnet closed: bonnet__bn07 vs body+glass",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "bonnet closed: bonnet__bn08 vs body+glass",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "bonnet closed: bonnet__bn09 vs body+glass",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "headlights vs fbumper__fb00",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "headlights vs fbumper__fb01",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "headlights vs fbumper__fb02",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "headlights vs fbumper__fb03",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "headlights vs fbumper__fb04",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "headlights vs fbumper__fb05",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "headlights vs fbumper__fb06",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "headlights vs fbumper__fb07",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "headlights vs fbumper__fb08",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "headlights vs fbumper__fb09",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "headlights vs grille__gr00",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "headlights vs grille__gr01",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "headlights vs grille__gr02",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "headlights vs grille__gr03",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "headlights vs grille__gr04",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "headlights vs grille__gr05",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "headlights vs grille__gr06",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "headlights vs grille__gr07",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "headlights vs grille__gr08",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "headlights vs grille__gr09",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "headlights vs bonnet__bn00",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "headlights vs bonnet__bn01",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "headlights vs bonnet__bn02",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "headlights vs bonnet__bn03",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "headlights vs bonnet__bn04",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "headlights vs bonnet__bn05",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "headlights vs bonnet__bn06",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "headlights vs bonnet__bn07",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "headlights vs bonnet__bn08",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "headlights vs bonnet__bn09",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "headlights vs splitter__fs00",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "headlights vs splitter__fs01",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "headlights vs splitter__fs02",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "headlights vs splitter__fs03",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "headlights vs splitter__fs04",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "headlights vs splitter__fs05",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "headlights vs splitter__fs06",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "headlights vs splitter__fs07",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "headlights vs splitter__fs08",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "headlights vs splitter__fs09",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "taillights vs rbumper__rb00",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "taillights vs rbumper__rb01",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "taillights vs rbumper__rb02",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "taillights vs rbumper__rb03",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "taillights vs rbumper__rb04",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "taillights vs rbumper__rb05",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "taillights vs rbumper__rb06",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "taillights vs rbumper__rb07",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "taillights vs rbumper__rb08",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "taillights vs rbumper__rb09",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "taillights vs exhaust__ex00",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "taillights vs exhaust__ex01",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "taillights vs exhaust__ex02",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "taillights vs exhaust__ex03",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "taillights vs exhaust__ex04",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "taillights vs exhaust__ex05",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "taillights vs exhaust__ex06",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "taillights vs exhaust__ex07",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "taillights vs exhaust__ex08",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "taillights vs exhaust__ex09",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "taillights vs spoiler__sp00",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "taillights vs spoiler__sp01",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "taillights vs spoiler__sp02",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "taillights vs spoiler__sp03",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "taillights vs spoiler__sp04",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "taillights vs spoiler__sp05",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "taillights vs spoiler__sp06",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "taillights vs spoiler__sp07",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "taillights vs spoiler__sp08",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "taillights vs spoiler__sp09",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "taillights vs boot closed",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "taillights vs boot open",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "PopPod_L raised vs glass",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "PopPod_L.001 raised vs glass",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "PopPod_L2 raised vs glass",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "PopPod_R raised vs glass",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "PopPod_R.001 raised vs glass",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "PopPod_R2 raised vs glass",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "pop-up lids lie on bonnet__bn00",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "pop-up lids lie on bonnet__bn01",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "pop-up lids lie on bonnet__bn02",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "pop-up lids lie on bonnet__bn03",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "pop-up lids lie on bonnet__bn04",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "pop-up lids lie on bonnet__bn05",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "pop-up lids lie on bonnet__bn06",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "pop-up lids lie on bonnet__bn07",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "pop-up lids lie on bonnet__bn08",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "pop-up lids lie on bonnet__bn09",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "tyres (track +0.000) vs body + arches__ar00",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "tyres (track +0.012) vs body + arches__ar01",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "tyres (track +0.030) vs body + arches__ar02",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "tyres (track +0.022) vs body + arches__ar03",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "tyres (track +0.035) vs body + arches__ar04",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "tyres (track +0.050) vs body + arches__ar05",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "tyres (track +0.005) vs body + arches__ar06",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "tyres (track +0.040) vs body + arches__ar07",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "tyres (track +0.008) vs body + arches__ar08",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "tyres (track +0.045) vs body + arches__ar09",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "tyres (widest track) vs skirts__sk00",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "tyres (widest track) vs skirts__sk01",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "tyres (widest track) vs skirts__sk02",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "tyres (widest track) vs skirts__sk03",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "tyres (widest track) vs skirts__sk04",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "tyres (widest track) vs skirts__sk05",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "tyres (widest track) vs skirts__sk06",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "tyres (widest track) vs skirts__sk07",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "tyres (widest track) vs skirts__sk08",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "tyres (widest track) vs skirts__sk09",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "tyres (widest track) vs fbumper__fb00",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "tyres (widest track) vs fbumper__fb01",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "tyres (widest track) vs fbumper__fb02",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "tyres (widest track) vs fbumper__fb03",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "tyres (widest track) vs fbumper__fb04",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "tyres (widest track) vs fbumper__fb05",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "tyres (widest track) vs fbumper__fb06",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "tyres (widest track) vs fbumper__fb07",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "tyres (widest track) vs fbumper__fb08",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "tyres (widest track) vs fbumper__fb09",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "tyres (widest track) vs rbumper__rb00",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "tyres (widest track) vs rbumper__rb01",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "tyres (widest track) vs rbumper__rb02",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "tyres (widest track) vs rbumper__rb03",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "tyres (widest track) vs rbumper__rb04",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "tyres (widest track) vs rbumper__rb05",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "tyres (widest track) vs rbumper__rb06",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "tyres (widest track) vs rbumper__rb07",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "tyres (widest track) vs rbumper__rb08",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "tyres (widest track) vs rbumper__rb09",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "tyres (widest track) vs splitter__fs00",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "tyres (widest track) vs splitter__fs01",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "tyres (widest track) vs splitter__fs02",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "tyres (widest track) vs splitter__fs03",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "tyres (widest track) vs splitter__fs04",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "tyres (widest track) vs splitter__fs05",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "tyres (widest track) vs splitter__fs06",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "tyres (widest track) vs splitter__fs07",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "tyres (widest track) vs splitter__fs08",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "tyres (widest track) vs splitter__fs09",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "roof: roof__rf01 vs body + glass + wipers",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "roof: roof__rf01 vs doors open + closed",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "roof: roof__rf01 vs boot closed + open",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "roof: roof__rf01 vs spoilers (boot closed and open)",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "roof: roof__rf02 vs body + glass + wipers",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "roof: roof__rf02 vs doors open + closed",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "roof: roof__rf02 vs boot closed + open",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "roof: roof__rf02 vs spoilers (boot closed and open)",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "roof: roof__rf03 vs body + glass + wipers",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "roof: roof__rf03 vs doors open + closed",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "roof: roof__rf03 vs boot closed + open",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "roof: roof__rf03 vs spoilers (boot closed and open)",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "roof: roof__rf04 vs body + glass + wipers",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "roof: roof__rf04 vs doors open + closed",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "roof: roof__rf04 vs boot closed + open",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "roof: roof__rf04 vs spoilers (boot closed and open)",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "roof: roof__rf05 vs body + glass + wipers",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "roof: roof__rf05 vs doors open + closed",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "roof: roof__rf05 vs boot closed + open",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "roof: roof__rf05 vs spoilers (boot closed and open)",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "roof: roof__rf06 vs body + glass + wipers",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "roof: roof__rf06 vs doors open + closed",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "roof: roof__rf06 vs boot closed + open",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "roof: roof__rf06 vs spoilers (boot closed and open)",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "roof: roof__rf07 vs body + glass + wipers",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "roof: roof__rf07 vs doors open + closed",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "roof: roof__rf07 vs boot closed + open",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "roof: roof__rf07 vs spoilers (boot closed and open)",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "kit k1 Outrun: shell vs its doors, bonnet and boot (closed and open)",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "kit k1 Outrun: every piece vs cabin, glass, engine bay, floor and door fittings",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "kit k1 Outrun: tyres (track +0.030) vs every piece",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "kit k2 Turbo Wedge: shell vs its doors, bonnet and boot (closed and open)",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "kit k2 Turbo Wedge: every piece vs cabin, glass, engine bay, floor and door fittings",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "kit k2 Turbo Wedge: tyres (track +0.060) vs every piece",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "kit k3 Le Sarthe: shell vs its doors, bonnet and boot (closed and open)",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "kit k3 Le Sarthe: every piece vs cabin, glass, engine bay, floor and door fittings",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "kit k3 Le Sarthe: tyres (track +0.040) vs every piece",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  }
+ ],
+ "failed": [],
+ "stance": {
+  "arches__ar00": [
+   0.048,
+   0.0426,
+   0.0367
+  ],
+  "arches__ar01": [
+   0.0449,
+   0.0426,
+   0.0367
+  ],
+  "arches__ar02": [
+   0.0406,
+   0.0379,
+   0.0367
+  ],
+  "arches__ar03": [
+   0.0418,
+   0.0406,
+   0.0367
+  ],
+  "arches__ar04": [
+   0.0398,
+   0.0363,
+   0.0352
+  ],
+  "arches__ar05": [
+   0.0316,
+   0.027,
+   0.0242
+  ],
+  "arches__ar06": [
+   0.0359,
+   0.0359,
+   0.0359
+  ],
+  "arches__ar07": [
+   0.041,
+   0.0352,
+   0.034
+  ],
+  "arches__ar08": [
+   0.0457,
+   0.0426,
+   0.0367
+  ],
+  "arches__ar09": [
+   0.0391,
+   0.0348,
+   0.0328
+  ],
+  "fbumper__fb00": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "fbumper__fb01": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "fbumper__fb02": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "fbumper__fb03": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "fbumper__fb04": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "fbumper__fb05": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "fbumper__fb06": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "fbumper__fb07": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "fbumper__fb08": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "fbumper__fb09": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "rbumper__rb00": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "rbumper__rb01": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "rbumper__rb02": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "rbumper__rb03": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "rbumper__rb04": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "rbumper__rb05": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "rbumper__rb06": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "rbumper__rb07": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "rbumper__rb08": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "rbumper__rb09": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "diffuser__df00": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "diffuser__df01": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "diffuser__df02": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "diffuser__df03": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "diffuser__df04": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "diffuser__df05": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "diffuser__df06": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "diffuser__df07": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "diffuser__df08": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "diffuser__df09": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "bonnet__bn00": [
+   0.0691,
+   0.0695,
+   0.0656
+  ],
+  "bonnet__bn01": [
+   0.0691,
+   0.0695,
+   0.0656
+  ],
+  "bonnet__bn02": [
+   0.0691,
+   0.0695,
+   0.0656
+  ],
+  "bonnet__bn03": [
+   0.0691,
+   0.0695,
+   0.0656
+  ],
+  "bonnet__bn04": [
+   0.0691,
+   0.0695,
+   0.0656
+  ],
+  "bonnet__bn05": [
+   0.0691,
+   0.0695,
+   0.0656
+  ],
+  "bonnet__bn06": [
+   0.0691,
+   0.0695,
+   0.0656
+  ],
+  "bonnet__bn07": [
+   0.0691,
+   0.0695,
+   0.0656
+  ],
+  "bonnet__bn08": [
+   0.0691,
+   0.0695,
+   0.0656
+  ],
+  "bonnet__bn09": [
+   0.0691,
+   0.0695,
+   0.0656
+  ],
+  "splitter__fs00": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "splitter__fs01": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "splitter__fs02": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "splitter__fs03": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "splitter__fs04": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "splitter__fs05": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "splitter__fs06": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "splitter__fs07": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "splitter__fs08": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "splitter__fs09": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "grille__gr00": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "grille__gr01": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "grille__gr02": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "grille__gr03": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "grille__gr04": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "grille__gr05": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "grille__gr06": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "grille__gr07": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "grille__gr08": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "grille__gr09": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "skirts__sk00": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "skirts__sk01": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "skirts__sk02": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "skirts__sk03": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "skirts__sk04": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "skirts__sk05": [
+   0.0039,
+   0.0039,
+   0.0039
+  ],
+  "skirts__sk06": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "skirts__sk07": [
+   0.0938,
+   0.0938,
+   0.0938
+  ],
+  "skirts__sk08": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "skirts__sk09": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "spoiler__sp00": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "spoiler__sp01": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "spoiler__sp02": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "spoiler__sp03": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "spoiler__sp04": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "spoiler__sp05": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "spoiler__sp06": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "spoiler__sp07": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "spoiler__sp08": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "spoiler__sp09": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "headlight__hl00": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "headlight__hl01": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "headlight__hl02": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "headlight__hl03": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "headlight__hl04": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "headlight__hl05": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "headlight__hl06": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "headlight__hl07": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "headlight__hl08": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "headlight__hl09": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "taillight__tl00": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "taillight__tl01": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "taillight__tl02": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "taillight__tl03": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "taillight__tl04": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "taillight__tl05": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "taillight__tl06": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "taillight__tl07": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "taillight__tl08": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "taillight__tl09": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "popup__hl06": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "roof__rf00": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "roof__rf01": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "roof__rf02": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "roof__rf03": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "roof__rf04": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "roof__rf05": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "roof__rf06": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "roof__rf07": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "exhaust__ex00": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "exhaust__ex01": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "exhaust__ex02": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "exhaust__ex03": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "exhaust__ex04": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "exhaust__ex05": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "exhaust__ex06": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "exhaust__ex07": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "exhaust__ex08": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "exhaust__ex09": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "kit__k1": [
+   0.0363,
+   0.0359,
+   0.0367
+  ],
+  "kit__k2": [
+   0.0348,
+   0.0293,
+   0.0258
+  ],
+  "kit__k3": [
+   0.0355,
+   0.0324,
+   0.0324
+  ],
+  "kitbonnet__k1": [
+   0.0691,
+   0.0695,
+   0.0656
+  ],
+  "kitbonnet__k2": [
+   0.0691,
+   0.0695,
+   0.0656
+  ],
+  "kitbonnet__k3": [
+   0.0691,
+   0.0695,
+   0.0656
+  ],
+  "kitboot__k1": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "kitboot__k2": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "kitboot__k3": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "kitdoor_l__k1": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "kitdoor_l__k2": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "kitdoor_l__k3": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "kitdoor_r__k1": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "kitdoor_r__k2": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "kitdoor_r__k3": [
+   0.1,
+   0.1,
+   0.1
+  ]
+ }
+}

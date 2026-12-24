@@ -15,8 +15,9 @@ It is a standalone, buildless static web app with its own URL, manifest scope an
 - `web/`: the deployed site and nothing else. `index.html`, `css/`, `js/`, `vendor/three` (r170),
   `fonts/` (OFL), `icons/`, `assets/cars/<id>.glb`, `manifest.webmanifest`,
   `sw.js`.
-- `blender/`: the cars' source. Four cars: `hatch` (Rocket), `saloon` (Ronin), `coupe` (Kitsune),
-  `muscle` (Outlaw).
+- `blender/`: the cars' source. Five cars: `hatch` (Rocket), `saloon` (Ronin), `coupe` (Kitsune),
+  `muscle` (Outlaw), `razor` (Razor, mid-engined: `cc_mid.py` has its luggage tub, V12 and rear bay;
+  its `bonnet` is the front lid and its `boot` the engine cover).
   - `build_car.py` rebuilds one car from scratch (`CC_CAR=<id>`): body, details, wheels, 14 slots × 10
     variants, the automated fitment checks, `<id>.blend` and `out/<id>-raw.glb` (git-ignored).
   - `car_<id>.py` is each car's spec: body loft, doors (`RDOOR_*` for rear doors), glass, lamps,
@@ -52,13 +53,16 @@ Blender runs as the `bpy` 5.x Python module (pip), in a venv at `/opt/bvenv`:
 
 ```
 python3 -m venv /opt/bvenv && /opt/bvenv/bin/pip install bpy
-cd tools && npm install && npm run car   # all four cars: build + checks + meshopt into web/assets/cars
+cd tools && npm install && npm run car   # all five cars: build + checks + meshopt into web/assets/cars
 CARS=saloon npm run car                  # one car
 ```
 
 Each car must print `fitment checks: N run, 0 failed` (v4.3: hatch 351, saloon 354, coupe 354). Do
 not ship a GLB from a run with failures.
 
+- Kit pieces keep their source windings (`recalc=False`): recalculating normals on an open panel can turn
+  it inside out, which the app (front faces only) shows as a hole. Give new parts the right winding.
+- `doorAxis: 'x'` in a car's `cars.js` entry makes scissor doors; it must match `OPEN` in the spec.
 - `cc_stance.py`: after the fitment checks, every variant gets a `drop` extra (how far the body can
   come down at each of `CAMBERS`) and the root a `stance` extra; the app's Drop slider stops at the
   lowest of the fitted parts. Variants with a `hide` extra are measured with the fixed parts they

@@ -803,6 +803,100 @@ def bustle(b, d=0.085):
     b.refl(0.56, 0.18, 0.30, 0.024)
 
 
+def stock_razor(b):
+    # a flat wall: one knife-cut line, and black strakes let into the lower corners
+    K.refine(b.P.bm, 0.022)
+    b.shape(K.ridge((0.95, b.H(0.66)), (-0.95, b.H(0.66)), 0.010, 0.022))
+    for k in range(3):
+        b.refl(0.735, 0.16 + 0.16 * k, 0.22, 0.012, mat='trim_black')
+    b.refl(0.40, 0.30, 0.22, 0.020)
+
+
+def blades(b, n=4, d=0.080):
+    # full-width blades wrapped round both corners, each one standing further out than the one above
+    zz = [lerp(b.H(0.10), b.H(0.88), k / (n - 1)) for k in range(n)]
+    p = b.path((zz[0] + zz[-1]) / 2)
+    b.add(b.beam(p, rr(-0.03, 0.006, zz[0] - 0.012, zz[-1] + 0.010, 0.004, 2), mat='trim_black', taper=0.04))
+    for k, z in enumerate(zz):
+        q = lerp(d, d * 0.45, k / (n - 1))
+        b.add(b.beam(p, [(-0.02, z - 0.007), (q - 0.004, z - 0.010), (q, z - 0.007), (q, z - 0.003), (-0.02, z + 0.009)], mat=PB, taper=0.05))
+
+
+def neon_tail(b):
+    # a black screen with lines of light running to a vanishing point
+    z0, z1 = b.H(0.08), b.H(0.86)
+    b.shape(K.plateau([(-0.80, z0), (0.80, z0), (0.70, z1), (-0.70, z1)], -0.022, 0.005))
+    b.plate([(-0.785, z0 + 0.004), (0.785, z0 + 0.004), (0.690, z1 - 0.004), (-0.690, z1 - 0.004)], 'trim_gloss', t=0.002, both=False, res=0.03)
+    h = z1 - z0
+    for t in (0.10, 0.36, 0.58, 0.76, 0.90):
+        w = lerp(0.765, 0.695, t)
+        n = 12
+        for k in range(n):
+            a, c = lerp(-w, w, k / n), lerp(-w, w, (k + 1) / n)
+            b.plate(S.rect((a + c) / 2, z0 + h * t, c - a - 0.001, 0.0045), 'lamp_red', t=0.004, both=False)
+    for k in range(1, 8):
+        xa, xb = 0.102 * k, 0.102 * k * 0.88
+        b.plate([(xa - 0.002, z0 + 0.008), (xa + 0.002, z0 + 0.008), (xb + 0.002, z1 - 0.008), (xb - 0.002, z1 - 0.008)], 'lamp_red', t=0.0035)
+
+
+def skeleton(b):
+    # no skin: the space frame, the gearbox cradle and two dampers, for the mechanics to get at
+    b.chop(0.80, 0.70)
+    y = b.yb + 0.004
+    z0, z1 = b.H(0.10), b.H(0.62)
+    T = lambda pts, r=0.013, m='trim_red': b.add(tube([Vector(p) for p in pts], r, m))
+    T([(-0.76, y + 0.05, z1), (-0.64, y, z1), (0.64, y, z1), (0.76, y + 0.05, z1)], 0.016)
+    T([(-0.70, y + 0.03, z0), (-0.62, y, z0), (0.62, y, z0), (0.70, y + 0.03, z0)], 0.016)
+    for sx in (1, -1):
+        for x0, x1 in ((0.10, 0.30), (0.50, 0.30), (0.50, 0.66)):
+            T([(x0 * sx, y, z0), (x1 * sx, y, z1)], 0.011)
+        T([(0.64 * sx, y, z1), (0.64 * sx, y + 0.20, z1 + 0.01)], 0.013)
+        # dampers with their springs, mounted across the frame
+        a, c = Vector((0.36 * sx, y + 0.065, z0 + 0.03)), Vector((0.58 * sx, y + 0.065, z1 + 0.005))
+        b.add(mb_cyl(a, c, 0.012, 'metal', seg=12))
+        for k in range(9):
+            q0, q1 = a.lerp(c, 0.16 + 0.075 * k), a.lerp(c, 0.20 + 0.075 * k)
+            b.add(mb_cyl(q0, q1, 0.026, 'interior_accent', seg=16))
+    b.add(tow_hook(0.0, z0 + 0.012, y - 0.010, front=False, mat='trim_red'))
+
+
+def boomerang(b, d=0.065):
+    # one swept chevron that hangs lowest in the middle and rises to both corners
+    z = b.H(0.46)
+    p = b.path(z)
+    up = lambda s: (b.H(0.74) - b.H(0.26)) * min(1.0, abs(s) / 0.90) - (z - b.H(0.26))
+    h = 0.024
+    b.add(b.beam(p, [(-0.03, z - h), (d * 0.55, z - h), (d, z - 0.007), (d, z + 0.007), (d * 0.55, z + h), (-0.03, z + h)], lift=up, taper=0.10))
+    b.add(b.beam(p, rr(d - 0.012, d + 0.003, z - 0.0035, z + 0.0035, 0.001, 2), -0.72, 0.72, 'lamp_red', lift=up))
+
+
+def turbine_row(b):
+    # six small exhaust-fan nozzles let into a black band
+    z = b.H(0.48)
+    r = (b.zt - ZONE_Z) * 0.30
+    b.shape(K.plateau(S.rect(0, z, 1.44, r * 2.7, r=0.02), 0.030, 0.012))
+    y0 = b.out(zs=(0.48,), xs=(0.0, 0.35, 0.60))
+    b.plate(S.rect(0, z, 1.40, r * 2.45, r=0.016), 'trim_gloss', t=0.003, both=False, res=0.03)
+    for x in (0.135, 0.375, 0.615):
+        yy = b.yf(x, z) - 0.004
+        o = mb_lathe([(r, 0.012), (r, -0.016), (r * 0.90, -0.020), (r * 0.84, -0.012), (r * 0.80, 0.002)], 'metal', seg=36, axis='y', center=(x, yy, z))
+        o.extend(mb_cyl((x, yy + 0.004, z), (x, yy - 0.0015, z), r * 0.84, 'trim_black', seg=30))
+        for k in range(10):
+            a = 2 * math.pi * k / 10
+            m = mb_box((r * 0.52, 0, 0), (r * 0.62, 0.003, r * 0.20), 'metal_dark')
+            o.extend(m.transformed(Matrix.Translation((x, yy - 0.008, z)) @ Matrix.Rotation(a, 4, 'Y') @ Matrix.Rotation(math.radians(28), 4, 'X')))
+        o.extend(mb_lathe([(r * 0.24, 0.0), (r * 0.17, -0.010), (0.0, -0.014)], 'trim_red', seg=20, axis='y', center=(x, yy - 0.006, z)))
+        b.add(o, both=True)
+
+
+def box_haunch(b):
+    # the two corners stand out as solid blocks with a wide mesh gap between them
+    z0, z1 = b.H(0.06), b.H(0.90)
+    b.shape(K.mirror(K.plateau([(0.50, z0), (0.92, z0), (0.92, z1), (0.54, z1)], 0.075, 0.006)))
+    b.cut([S.trap(0, z0 + 0.006, z1 - 0.006, 0.95, 1.02, r=0.004)], depth=0.05, back='mesh_honeycomb', both=False)
+    b.refl(0.68, 0.32, 0.20, 0.022)
+
+
 # which ten each car gets, from plain to wild (labels are what the app shows)
 DESIGNS = {
     'hatch': [('Stock', stock_rocket), ('Bubble', lambda b: pontoon(b, 0.085, line='trim_red')), ('Retro chrome', lambda b: chrome_blade(b, 0.52, 0.066, 0.05, 0.30)),
@@ -813,6 +907,8 @@ DESIGNS = {
     'coupe': [('Stock', stock_kitsune), ('Quarter chrome', lambda b: split_chrome(b, 0.38, 0.60, 0.070, 0.045)), ('Boat tail', boat_tail), ('Hoops', hoops),
               ('Dumpling', lambda b: pontoon(b, 0.072, 0.50)), ('Fox tail', fox_tail), ('Mesh tail', mesh_tail), ('Whiskers', whiskers), ('Nine ribs', ribs),
               ('Tube racer', lambda b: tube_frame(b, 'metal'))],
+    'razor': [('Stock', stock_razor), ('Blades', blades), ('Neon grid', neon_tail), ('Boomerang', boomerang), ('Export bumper', lambda b: black_block(b, 0.095)),
+              ('Turbines', turbine_row), ('Box haunch', box_haunch), ('Stealth', facets), ('Moonshot', lambda b: jets(b, 0.62, mat='metal_dark')), ('Skeleton', skeleton)],
     'muscle': [('Chrome blade', chrome_blade), ('Split chrome', split_chrome), ('Roll pan', roll_pan), ('Nerf bar', nerf_bar),
                ('Park bench', lambda b: impact(b, 0.105, 0.115, 0.55, 'trim_chrome', 'rubber')), ('Heavy brow', bustle), ('Strakes', slats), ('Knuckles', knuckles),
                ('Rocket sled', lambda b: jets(b, 0.60, mat='trim_chrome')), ('Wheelie bars', wheelie)],
@@ -1091,7 +1187,7 @@ def make_diffuser(ctx, code):
                 if h[0] is not None:
                     z = min(z, h[0].z - 0.010)
             return z
-        zl = min([z0 - 0.004] + [under(x, U.yb + dy, z0) for x in (0.64, 0.70, 0.76, 0.80) for dy in (0.10, 0.05, 0.0, -0.05, -0.1)])
+        zl = min([z0 - 0.004] + [under(x, U.yb + dy, z0) for x in (0.64, 0.70, 0.76, 0.80, 0.815) for dy in (0.24, 0.18, 0.12, 0.10, 0.05, 0.0, -0.05, -0.1)])
         U.sheet(lambda x, k: lerp(z0 - 0.004, zl, smooth((abs(x) - (ZONE_X - 0.010)) / 0.03)), 'carbon', ext=0.300, x0=-0.800, x1=0.800, t=0.009, nx=64, y0=ZONE_Y - 0.008 if ZONE_Y < C.WHEELBASE_R - C.WHEEL_R - 0.10 else C.WHEELBASE_R - C.WHEEL_R - 0.10)
         U.lane_fins('carbon', (-0.10, -0.035, 0.035, 0.10), (0.41, 0.48), h=0.16, ext=0.285, t=0.006, nose=0.05, holes=3)
         for x in (0.152, 0.215, 0.278, 0.340, SIDE):

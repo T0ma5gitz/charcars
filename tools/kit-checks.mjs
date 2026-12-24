@@ -6,7 +6,7 @@ export default async function (p, out) {
   p.on('pageerror', (e) => errs.push(e.message));
   const shot = (n) => p.screenshot({ path: `${out}/k-${n}.png` });
   const view = async (v) => { await p.evaluate((x) => window.__charcars.frame(x), v); await p.waitForTimeout(1300); };
-  for (const id of (process.env.CARS || 'hatch saloon coupe muscle').split(' ')) {
+  for (const id of (process.env.CARS || 'hatch saloon coupe muscle razor').split(' ')) {
     if (id !== (await p.evaluate(() => window.__charcars.car.id))) { await p.evaluate((i) => window.__charcars.switchCar(i), id); await waitSwap(p); await p.waitForTimeout(400); }
     const kits = await p.evaluate(() => window.__charcars.car.kits.map((k) => [k.code, k.label]));
     ok(kits.length === 3, `${id}: three body kits ${JSON.stringify(kits)}`);

@@ -173,8 +173,55 @@ def outlaw_tail(F):
     return L.mb
 
 
-EYES = {'hatch': rocket_eye, 'saloon': ronin_eye, 'coupe': kitsune_eye, 'muscle': outlaw_eye}
-TAILS = {'muscle': outlaw_tail}
+def razor_eye(F):
+    # no eyes at all: a gloss black visor with one line of light that carries on across the nose,
+    # and three flat LED blocks under it
+    L = LP.Lamp(F)
+    u0, u1, v0, v1 = F.rect(0.004)
+    H = v1 - v0
+    L.add(LP.plate(F, F.star(0.001, 96), -0.006, 'trim_gloss'))
+    vm = to_uv(F, [(0.62, F.c.z + 0.010)])[0][1]
+    L.add(LP.led_path(F, [(lerp(u0 + 0.004, u1 - 0.012, k / 20), vm) for k in range(21)], -0.002, 'lamp_sig', w=0.0038))
+    W = u1 - u0
+    flip = 1 if to_uv(F, [(0.80, F.c.z)])[0][0] > to_uv(F, [(0.60, F.c.z)])[0][0] else -1
+    uc = (u0 + u1) / 2
+    for k in range(3):
+        u = uc + flip * W * (-0.24 + 0.215 * k)
+        L.add(LP.plate(F, S.rect(u, vm - 0.0255, W * 0.185, 0.024, 0.003), -0.003, 'trim_chrome', res=0.008))
+        L.add(LP.plate(F, S.rect(u, vm - 0.0255, W * 0.165, 0.017, 0.002), -0.0015, 'lamp_led', res=0.008))
+    L.add(LP.plate(F, S.rect(uc + flip * W * 0.41, vm - 0.0255, W * 0.09, 0.024, 0.003), -0.002, 'lamp_amber', res=0.008))
+    return L.mb
+
+
+def razor_tail(F):
+    # the lamps hide behind the black slats that run the full width of the tail, and glow through them
+    L = LP.Lamp(F)
+    u0, u1, v0, v1 = F.rect(0.004)
+    L.add(LP.plate(F, F.star(0.001, 96), -0.020, 'trim_gloss'))
+    z0, z1 = F.c.z - 0.145, F.c.z + 0.145
+    n = 6
+    H = v1 - v0
+    vs = lambda t: v0 + H * t
+    outer = 1 if to_uv(F, [(0.80, F.c.z)])[0][0] > to_uv(F, [(0.60, F.c.z)])[0][0] else -1
+    W = u1 - u0
+    uc = (u0 + u1) / 2
+    L.add(LP.plate(F, S.rect(uc, vs(0.5), W * 0.94, H * 0.90, 0.006), -0.014, 'lens_red', res=0.02))
+    for k in range(n + 1):
+        v = vs(k / n)
+        if 0 < k < n:
+            for (a, b, m) in ((0.05, 0.60, 'lamp_red'), (0.62, 0.74, 'lamp_amber'), (0.76, 0.95, 'lamp_red')):
+                q = [uc + outer * W * (t - 0.5) for t in (a, b)]
+                L.add(LP.led_path(F, [(lerp(q[0], q[1], i / 8), v) for i in range(9)], -0.010, m, w=0.0085))
+    for k in range(n):
+        v = vs((k + 0.5) / n)
+        L.add(LP.led_path(F, [(lerp(u0, u1, i / 14), v) for i in range(15)], 0.004, 'trim_satin', w=0.0085, thick=0.012))
+    v = vs(0.965)
+    L.add(LP.led_path(F, [(lerp(u0 + 0.006, u1 - 0.006, i / 14), v) for i in range(15)], -0.004, 'lamp_sig_red', w=0.0035))
+    return L.mb
+
+
+EYES = {'razor': razor_eye, 'hatch': rocket_eye, 'saloon': ronin_eye, 'coupe': kitsune_eye, 'muscle': outlaw_eye}
+TAILS = {'razor': razor_tail, 'muscle': outlaw_tail}
 
 
 def factory_eye(car, bm_right):

@@ -271,6 +271,9 @@ def v8(yf, yr):
 
 def engine_bay(k):
     """Front-mid longitudinal engine. k: firewall y, radiator y, inner wing x, tower y, cylinders."""
+    if k.get('style') == 'mid':
+        import cc_mid
+        return cc_mid.bay(k)
     o = MB()
     fw, rad, wx, ty = k['firewall'], k['radiator'], k['wing_x'], k['tower_y']
     top = k['top']                                    # strut-tower top z
@@ -357,21 +360,27 @@ def underside(k):
     yf, yr = B.WHEELBASE_F, B.WHEELBASE_R
     z0 = k.get('floor_z', 0.17)
     sil_y = k['silencer_y']
-    # twin exhaust runs from the manifold collector to a transverse silencer behind the rear axle
-    for sx in (1, -1):
-        x = 0.1 * sx
-        path = [(0.24 if sx > 0 else 0.2, k['collector_y'], 0.30), (x, k['collector_y'] - 0.3, z0 - 0.01),
-                (x, yr + 0.55, z0 - 0.01), (x + 0.05 * sx, yr + 0.15, z0 + 0.06), (0.25 * sx, sil_y + 0.2, 0.25)]
-        for a, b in zip(path, path[1:]):
-            o.extend(mb_cyl(a, b, 0.028, 'metal', seg=12))
-        o.extend(mb_lathe([(0.0, -0.13), (0.07, -0.13), (0.075, 0.13), (0.0, 0.13)], 'metal', seg=14, axis='y',
-                          center=(x, (yf + yr) / 2 - 0.3, z0 - 0.005)))       # resonators
+    mid = k.get('mid')
+    if mid:
+        import cc_mid
+        cc_mid.drivetrain(o, B, k)
+    else:
+        # twin exhaust runs from the manifold collector to a transverse silencer behind the rear axle
+        for sx in (1, -1):
+            x = 0.1 * sx
+            path = [(0.24 if sx > 0 else 0.2, k['collector_y'], 0.30), (x, k['collector_y'] - 0.3, z0 - 0.01),
+                    (x, yr + 0.55, z0 - 0.01), (x + 0.05 * sx, yr + 0.15, z0 + 0.06), (0.25 * sx, sil_y + 0.2, 0.25)]
+            for a, b in zip(path, path[1:]):
+                o.extend(mb_cyl(a, b, 0.028, 'metal', seg=12))
+            o.extend(mb_lathe([(0.0, -0.13), (0.07, -0.13), (0.075, 0.13), (0.0, 0.13)], 'metal', seg=14, axis='y',
+                              center=(x, (yf + yr) / 2 - 0.3, z0 - 0.005)))       # resonators
     o.extend(mb_lathe([(0.0, -0.36), (0.11, -0.36), (0.12, -0.33), (0.12, 0.33), (0.11, 0.36), (0.0, 0.36)],
                       'metal_dark', seg=18, axis='x', center=(0.0, sil_y, 0.27)))
     # gearbox, driveshaft and differential
     gy = k['gearbox_y']
-    o.extend(mb_box((0.0, gy, 0.30), (0.22, 0.5, 0.2), 'metal_dark', bevel=0.04))
-    o.extend(mb_cyl((0.0, gy - 0.25, 0.27), (0.0, yr + 0.18, 0.29), 0.035, 'metal', seg=12))
+    if not mid:
+        o.extend(mb_box((0.0, gy, 0.30), (0.22, 0.5, 0.2), 'metal_dark', bevel=0.04))
+        o.extend(mb_cyl((0.0, gy - 0.25, 0.27), (0.0, yr + 0.18, 0.29), 0.035, 'metal', seg=12))
     o.extend(mb_lathe([(0.0, -0.12), (0.12, -0.1), (0.13, 0.0), (0.12, 0.1), (0.0, 0.12)], 'metal_dark', seg=18,
                       axis='y', center=(0.0, yr, 0.31)))
     for sx in (1, -1):
@@ -380,9 +389,10 @@ def underside(k):
     o.extend(mb_box((0.0, yr, 0.24), (1.1, 0.14, 0.06), 'metal_dark'))                  # rear subframe
     o.extend(mb_box((0.0, yf, 0.21), (1.1, 0.12, 0.05), 'metal_dark'))                  # front subframe
     # heat shield and tunnel
-    o.extend(mb_box((0.0, (gy + yr) / 2, z0 + 0.01), (0.28, gy - yr - 0.6, 0.02), 'metal'))
-    # fuel tank ahead of the rear axle
-    o.extend(mb_box((0.0, yr + 0.55, z0 + 0.06), (0.9, 0.38, 0.08), 'plastic_black', bevel=0.025))
+    if not mid:
+        o.extend(mb_box((0.0, (gy + yr) / 2, z0 + 0.01), (0.28, gy - yr - 0.6, 0.02), 'metal'))
+        # fuel tank ahead of the rear axle
+        o.extend(mb_box((0.0, yr + 0.55, z0 + 0.06), (0.9, 0.38, 0.08), 'plastic_black', bevel=0.025))
     # suspension at each corner: wishbones, coil-overs
     for sx in (1, -1):
         for (ya, top_z) in ((yf, k.get('front_top', 0.78)), (yr, k.get('rear_top', 0.66))):

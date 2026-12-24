@@ -58,9 +58,10 @@ export class Car {
     this._setupMaterials(root);
     this._setupSlots(root);
     this._setupWheels(root);
-    for (const [k, [node, axis]] of Object.entries(HINGE_NODES)) {
+    for (const [k, [node, ax]] of Object.entries(HINGE_NODES)) {
       const obj = root.getObjectByName(node);
       if (!obj) continue;
+      const axis = k.includes('door') ? this.spec.doorAxis || ax : ax;
       const angle = THREE.MathUtils.degToRad(this.spec.open[k] ?? 0);
       this.hinge[k] = { obj, axis, angle, t: 0, target: 0, base: obj.rotation[axis] };
     }

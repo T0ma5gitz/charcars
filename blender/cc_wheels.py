@@ -332,7 +332,71 @@ def al_drag():
     return m.extend(hub(0.044, r=0.062, cap_mat='trim_red'))
 
 
-OWN = {'muscle': {'al00': ('Magnum five', al_magnum), 'al05': ('Steelie', al_steelie), 'al09': ('Drag pack', al_drag)}}
+# ---------------------------------------------------------------- the Razor's own
+def _pierced(x, r0, r1, holes, th, mat='rim', seg=64):
+    """A flat wheel centre between radii r0 and r1 with real round holes [(angle, radius, r)]."""
+    import bmesh
+    bm = bmesh.new()
+
+    def loop(c, r, n):
+        vs = [bm.verts.new((x, c[0] + math.cos(2 * math.pi * k / n) * r, c[1] + math.sin(2 * math.pi * k / n) * r)) for k in range(n)]
+        return vs, [bm.edges.new((vs[k], vs[(k + 1) % n])) for k in range(n)]
+    loops = [loop((0, 0), r1, seg), loop((0, 0), r0, 32)] + [loop((math.cos(a) * d, math.sin(a) * d), r, 28) for a, d, r in holes]
+    bmesh.ops.triangle_fill(bm, use_beauty=True, use_dissolve=False, edges=[e for _, es in loops for e in es])
+    bm.verts.ensure_lookup_table()
+    bm.verts.index_update()
+    m = MB()
+    idx = [m.add_v(v.co) for v in bm.verts]
+    for f in bm.faces:
+        vs = [v for v in f.verts]
+        n = (vs[1].co - vs[0].co).cross(vs[2].co - vs[0].co)
+        m.add_f(tuple(idx[v.index] for v in (vs if n.x > 0 else reversed(vs))), mat)
+    for k, (vs, _) in enumerate(loops):
+        if k == 1:
+            continue
+        a = [m.add_v(v.co) for v in vs]
+        b = [m.add_v(v.co - Vector((th, 0, 0))) for v in vs]
+        for i in range(len(vs)):
+            j = (i + 1) % len(vs)
+            m.add_f((a[i], b[i], b[j], a[j]) if k else (a[i], a[j], b[j], b[i]), mat)
+    bm.free()
+    return m
+
+
+def al_dial():
+    """Five big round holes in a flat disc: the wheel every wedge wore."""
+    m = barrel()
+    H = [(2 * math.pi * k / 5 + math.pi / 2, 0.142, 0.047) for k in range(5)]
+    m.extend(_pierced(0.080, 0.060, 0.213, H, 0.034))
+    for a, d, r in H:
+        m.extend(mb_lathe([(r + 0.0002, -0.002), (r + 0.002, 0.0035), (r + 0.008, 0.0035), (r + 0.010, -0.001)], 'rim_lip', seg=28, axis='x',
+                          center=(0.080, math.cos(a) * d, math.sin(a) * d)))
+    return m.extend(hub(0.080, r=0.062, cap_mat='rim_lip'))
+
+
+def al_turbine():
+    """Twenty raked blades under a flat ring, like the face of a jet engine."""
+    m = barrel(lip_mat='rim_lip')
+    m.extend(mb_lathe([(0.211, 0.080), (0.205, 0.092), (0.190, 0.092), (0.186, 0.080)], 'rim', seg=48, axis='x'))
+    for k in range(20):
+        a = 2 * math.pi * k / 20
+        m.extend(spoke(a, 0.070, 0.192, 0.010, 0.026, 0.026, 0.078, 0.088, curve=0.030, bevel=0.003))
+    m.extend(mb_lathe([(0.080, 0.055), (0.080, 0.078), (0.060, 0.092), (0.020, 0.104), (0.0, 0.106)], 'rim_lip', seg=36, axis='x'))
+    return m
+
+
+def al_star_dish():
+    """A five-point star sunk deep in a wide polished dish, held by a ring of bolts."""
+    m = barrel(face_x=0.112, lip_mat='rim_lip', dish=(0.150, 0.030))
+    for k in range(5):
+        a = 2 * math.pi * k / 5 + math.pi / 2
+        m.extend(spoke(a, 0.045, 0.158, 0.070, 0.030, 0.026, 0.052, 0.040, bevel=0.006))
+    m.extend(rivets(0.166, 0.032, 30, 0.004))
+    return m.extend(hub(0.052, r=0.060))
+
+
+OWN = {'razor': {'al00': ('Phone dial', al_dial), 'al05': ('Turbine', al_turbine), 'al09': ('Deep star', al_star_dish)},
+       'muscle': {'al00': ('Magnum five', al_magnum), 'al05': ('Steelie', al_steelie), 'al09': ('Drag pack', al_drag)}}
 
 
 def alloys(car):

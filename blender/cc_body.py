@@ -8,6 +8,7 @@ import math
 import bpy
 import bmesh
 from mathutils import Vector
+from mathutils.bvhtree import BVHTree
 from cc_lib import kf, kfs, lerp, mat, new_obj, box_uv, MB
 
 from cc_spec import C
@@ -188,6 +189,7 @@ def cut_arches(bm, regions, liner_mb):
     """Delete body faces inside each wheel-arch circle, snap the cut to a clean circle and build
     a wheel-well liner (into liner_mb)."""
     body_ids = {i for i, r in enumerate(regions) if r.startswith('body:')}
+    skin = BVHTree.FromBMesh(bm) if getattr(C, 'ARCH_PROJECT', False) else None
     for (yc, sx) in ARCHES:
         kill = []
         for f in bm.faces:
@@ -214,6 +216,10 @@ def cut_arches(bm, regions, liner_mb):
                 d = math.hypot(dy, dz)
                 v.co.y = yc + dy / d * ARCH_R
                 v.co.z = AXLE_Z + dz / d * ARCH_R
+                if skin is not None:           # wings that curve in over the wheel: stay on the skin
+                    h = skin.ray_cast(Vector((3.0 * sx, v.co.y, v.co.z)), Vector((-sx, 0, 0)))[0]
+                    if h is not None and abs(h.x - v.co.x) < 0.08:
+                        v.co.x = h.x
             else:
                 v.co.x = 0.5 * sx if abs(v.co.x) < 0.56 else v.co.x
         # liner: angular sweep matching the side boundary

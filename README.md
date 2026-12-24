@@ -1,7 +1,20 @@
-# CharCars v4.21
+# CharCars v4.22
 
-Charlie's true-3D car-customisation garage: four bespoke cars, 130 swappable parts each, paint,
+Charlie's true-3D car-customisation garage: five bespoke cars, 130 swappable parts each, paint,
 decals, sounds, four scenes and a photo mode. It's a Wardstar Games app.
+
+## New in v4.22: the Razor
+- **A fifth car: the Razor**, an original eighties mid-engined wedge. A doorstop nose, a cabin pushed
+  forward, side intakes fed by a channel in the doors, flying buttresses and tail lamps hidden behind
+  full-width slats.
+- **Scissor doors**, a V12 under a louvred engine cover at the back, and a luggage tub in the nose.
+- **Ten each of its own front bumpers, nose panels, front lids, spoilers and rear bumpers**, among them
+  a red scanner, a light-up equaliser, a delta wing, twin fins and a neon-grid tail.
+- **Its own lamps and wheels:** a gloss visor with one line of light, twin-lamp pop-ups, and three
+  wheels (Phone dial, Turbine and Deep star) with wider rears.
+- **Three body kits:** Outrun, Turbo Wedge and Le Sarthe.
+- It has its own neon entrance in the showroom, sliced in half by a blade.
+- **Fixed on the Outlaw:** the boot lids of the Aero Warrior and Wasteland kits were partly see-through.
 
 ## New in v4.21: the Outlaw, and pop-up headlights done properly
 - **A fourth car: the Outlaw**, an original late-sixties muscle fastback. A long bonnet, a short deck,

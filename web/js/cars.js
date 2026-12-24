@@ -46,6 +46,19 @@ export const CARS = [
       alloy: [1, 3, 3, 5, 6, 2, 6, 6, 4, 10],
     },
   },
+  {
+    id: 'razor', name: 'Razor', kind: 'Mid-engined wedge', blurb: 'Eighties poster car, V12 out back',
+    url: 'assets/cars/razor.glb',
+    doorAxis: 'x',              // scissor doors: they turn up about their front corners
+    open: { door_l: -62, door_r: -62, bonnet: 48, boot: -46 },
+    geo: { nose: -2.20, fAxle: -1.32, rAxle: 1.20, tail: 2.06, roof: 1.08 },
+    stock: { color: '#F2C200', finish: 'gloss', plate: 'R4Z 0R', engine: 'v12' },
+    intensity: {
+      fbumper: [1, 3, 4, 6, 7, 4, 7, 2, 6, 8], rbumper: [1, 4, 5, 3, 2, 7, 6, 7, 8, 10],
+      grille: [1, 1, 5, 6, 2, 2, 3, 4, 3, 4], bonnet: [1, 3, 3, 6, 4, 5, 5, 3, 5, 8],
+      spoiler: [1, 6, 5, 6, 7, 10, 4, 5, 4, 9], alloy: [1, 3, 3, 5, 6, 4, 6, 6, 4, 6],
+    },
+  },
 ];
 export const CAR_IDS = CARS.map((c) => c.id);
 export const carSpec = (id) => CARS.find((c) => c.id === id) || CARS[0];

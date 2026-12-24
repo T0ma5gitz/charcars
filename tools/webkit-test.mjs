@@ -154,7 +154,7 @@ try {
   await new Promise((r2) => setTimeout(r2, 2000));
   await shot('wk-02-reloaded');
   // the car picker: drive each car into the bay through the Garage
-  for (const id of ['saloon', 'coupe', 'muscle', 'hatch']) {
+  for (const id of ['saloon', 'coupe', 'muscle', 'razor', 'hatch']) {
     await clickEl('#btnGarage'); await new Promise((r2) => setTimeout(r2, 600));
     await clickEl(`.car-card[data-car="${id}"]`);
     const t2 = Date.now();

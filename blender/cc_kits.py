@@ -18,6 +18,7 @@ doors, bonnet and boot still open. The main piece carries:
 import math
 import numpy as np
 import bpy
+import bmesh
 from mathutils import Vector, Matrix
 from mathutils.bvhtree import BVHTree
 import cc_lib as L
@@ -48,6 +49,22 @@ def _kit(base, **kw):
 
 
 KITS = {
+    'razor': [
+        dict(code='k1', label='Outrun', track=0.03, addons=['strakes'],          # longer, lower, bladed from end to end
+             parts=dict(fbumper='fb05', rbumper='rb01', diffuser='df03', bonnet='bn02', grille='gr02', headlight='hl06', taillight='tl00',
+                        spoiler='sp01', splitter='fs01', skirts='sk01', arches='ar00', exhaust='ex04'),
+             warp=_kit(SPEED, nose=dict(dy=0.14, drop=0.02, pinch=0.04, dam=0.01), tail=dict(dy=0.10, duck=0.025), scallop=dict(d=0.0))),
+        dict(code='k2', label='Turbo Wedge', track=0.06, addons=['rivets'],       # box-flared silhouette racer
+             parts=dict(fbumper='fb01', rbumper='rb06', diffuser='df07', bonnet='bn03', grille='gr05', headlight='hl03', taillight='tl03',
+                        spoiler='sp05', splitter='fs05', skirts='sk02', arches='ar00', exhaust='ex03'),
+             warp=_kit(WIDE, flare=dict(A=0.095, shape=6.0, rin=0.02, rout=0.15), nose=dict(dy=0.06, dam=0.03), tail=dict(dy=0.05, dif=0.0),
+                       sill=dict(dx=0.05, dz=0.02))),
+        dict(code='k3', label='Le Sarthe', track=0.04, addons=['canards'],        # twenty-four hours, long tail
+             parts=dict(fbumper='fb04', rbumper='rb03', diffuser='df08', bonnet='bn09', grille='gr01', headlight='hl02', taillight='tl02',
+                        spoiler='sp04', splitter='fs03', skirts='sk01', arches='ar00', exhaust='ex01'),
+             warp=_kit(SPEED, flare=dict(A=0.060, shape=2.4, rin=0.0, rout=0.24), nose=dict(dy=0.10, drop=0.0, pinch=0.02, dam=0.02), tail=dict(dy=0.22, duck=0.0),
+                       scallop=dict(d=0.0))),
+    ],
     'muscle': [
         dict(code='k1', label='Aero Warrior', track=0.03, addons=['strakes'],     # a long shovel nose and the tall wing
              parts=dict(fbumper='fb03', rbumper='rb02', diffuser='df03', bonnet='bn01', grille='gr06', headlight='hl03', taillight='tl03',
@@ -257,6 +274,27 @@ def warped_mb(objs, W):
     return o
 
 
+def outward(o):
+    """o with its faces turned outwards (for the add-ons; the warped parts keep their own windings, as
+    a recalculation guesses wrong on open panels and turns whole boot lids inside out)."""
+    bm = bmesh.new()
+    vs = [bm.verts.new(v) for v in o.v]
+    out = MB()
+    out.v = [tuple(v) for v in o.v]
+    bm.verts.index_update()
+    for f, m in zip(o.f, o.fm):
+        try:
+            face = bm.faces.new([vs[i] for i in f])
+        except ValueError:
+            continue
+        face.material_index = len(out.fm)
+        out.fm.append(m)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    out.f = [tuple(v.index for v in f.verts) for f in sorted(bm.faces, key=lambda f: f.material_index)]
+    bm.free()
+    return out
+
+
 def bvh_mb(o):
     return BVHTree.FromPolygons([Vector(v) for v in o.v], [list(f) for f in o.f])
 
@@ -419,7 +457,7 @@ def build_kits(root, parts, slots, add_variant):
     # stance check treats like the stock ones: only their ground clearance counts)
     ground = [obj[n] for n in ('Underside', 'EngineBay', 'Interior')]
     skins = {d: [parts[d]] + [o for o in mesh_children(hinges[d]) if o.name.startswith('Handle_')] for d in doors}
-    hide = [o.name for o in shell + ground] + [o.name for d in doors for o in skins[d]] + [parts['boot'].name]
+    hide = [o.name for o in shell + ground] + [o.name for d in doors for o in skins[d]] + [parts['boot'].name] + [o.name for o in parts.get('boot_extras', [])]
     built = []
     for k in KITS[CAR]:
         code, P = k['code'], k['parts']
@@ -438,11 +476,11 @@ def build_kits(root, parts, slots, add_variant):
         gmb = {g.name: warped_mb([g], W) for g in ground}
         bvh0 = bvh_mb(MBS[code]['kit'][1])
         for a in k['addons']:
-            main.extend({'canards': lambda: canards(bvh, W),
-                         'flaps': lambda: flaps(bvh, W, k['track']), 'rivets': lambda: rivets(bvh, W, k), 'spots': lambda: spots(bvh, W), 'strakes': lambda: strakes(bvh, bvh0, W)}[a]())
+            main.extend(outward({'canards': lambda: canards(bvh, W),
+                         'flaps': lambda: flaps(bvh, W, k['track']), 'rivets': lambda: rivets(bvh, W, k), 'spots': lambda: spots(bvh, W), 'strakes': lambda: strakes(bvh, bvh0, W)}[a]()))
         ob = add_variant(slots['kit'], 'kit__' + code, None, main, k['label'],
                          {'track': k['track'], 'hide': ','.join(hide), 'slots': ','.join(OVERRIDES),
-                          'parts': ','.join('%s:%s' % kv for kv in sorted(P.items()))})
+                          'parts': ','.join('%s:%s' % kv for kv in sorted(P.items()))}, recalc=False)
         for g in ground:
             gm = gmb[g.name]
             MBS[code]['ground:' + g.name] = (gm, warped_mb([g], IDENT))
@@ -454,12 +492,12 @@ def build_kits(root, parts, slots, add_variant):
             e['radius'] = f.get('radius', 0.035)
         srcs = {'kit' + d: skins[d] for d in doors}
         srcs['kitbonnet'] = mesh_children(variant(slots, 'bonnet', P['bonnet']))
-        srcs['kitboot'] = [parts['boot']] + mesh_children(variant(slots, 'spoiler', P['spoiler']))
+        srcs['kitboot'] = [parts['boot']] + parts.get('boot_extras', []) + mesh_children(variant(slots, 'spoiler', P['spoiler']))
         made = {}
         for piece, src in srcs.items():
             mb = warped_mb(src, W)
             MBS[code][piece] = (mb, warped_mb(src, IDENT))
-            made[piece] = add_variant(slots[piece], '%s__%s' % (piece, code), None, mb.extend(MB()), k['label'])
+            made[piece] = add_variant(slots[piece], '%s__%s' % (piece, code), None, mb.extend(MB()), k['label'], recalc=False)
         boot = made['kitboot']
         pr = obj['PlateMount_R'].matrix_world.translation
         L.empty('PlateMountR__' + code, tuple(W.point(pr)), boot)
