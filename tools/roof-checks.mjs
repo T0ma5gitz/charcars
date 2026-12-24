@@ -9,7 +9,7 @@ export default async function (p, out) {
   p.on('pageerror', (e) => errs.push(e.message));
   const shot = (n) => p.screenshot({ path: `${out}/r-${n}.png` });
   const only = process.env.ROOFS || '';
-  for (const id of (process.env.CARS || 'hatch saloon coupe').split(' ')) {
+  for (const id of (process.env.CARS || 'hatch saloon coupe muscle').split(' ')) {
     await swap(p, id);
     const codes = await p.evaluate(() => window.__charcars.car.labels.roof.map((o) => o.code));
     ok(codes.length === (id === 'coupe' ? 10 : 8) && codes[0] === 'rf00', `${id}: roof designs ${codes.join(' ')}`);

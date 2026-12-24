@@ -11,6 +11,7 @@
   "spoiler": 10,
   "headlight": 10,
   "taillight": 10,
+  "popup": 1,
   "roof": 8,
   "exhaust": 10,
   "kit": 3,
@@ -1474,313 +1475,73 @@
    "note": ""
   },
   {
-   "check": "pop-ups raised vs body + glass",
+   "check": "PopPod_L raised vs glass",
    "overlaps": 0,
    "ok": true,
    "note": ""
   },
   {
-   "check": "pop-ups lowered vs engine bay",
+   "check": "PopPod_R raised vs glass",
    "overlaps": 0,
    "ok": true,
    "note": ""
   },
   {
-   "check": "pop-ups raised vs fbumper__fb00",
+   "check": "pop-up lids lie on bonnet__bn00",
    "overlaps": 0,
    "ok": true,
    "note": ""
   },
   {
-   "check": "pop-ups raised vs fbumper__fb01",
+   "check": "pop-up lids lie on bonnet__bn01",
    "overlaps": 0,
    "ok": true,
    "note": ""
   },
   {
-   "check": "pop-ups raised vs fbumper__fb02",
+   "check": "pop-up lids lie on bonnet__bn02",
    "overlaps": 0,
    "ok": true,
    "note": ""
   },
   {
-   "check": "pop-ups raised vs fbumper__fb03",
+   "check": "pop-up lids lie on bonnet__bn03",
    "overlaps": 0,
    "ok": true,
    "note": ""
   },
   {
-   "check": "pop-ups raised vs fbumper__fb04",
+   "check": "pop-up lids lie on bonnet__bn04",
    "overlaps": 0,
    "ok": true,
    "note": ""
   },
   {
-   "check": "pop-ups raised vs fbumper__fb05",
+   "check": "pop-up lids lie on bonnet__bn05",
    "overlaps": 0,
    "ok": true,
    "note": ""
   },
   {
-   "check": "pop-ups raised vs fbumper__fb06",
+   "check": "pop-up lids lie on bonnet__bn06",
    "overlaps": 0,
    "ok": true,
    "note": ""
   },
   {
-   "check": "pop-ups raised vs fbumper__fb07",
+   "check": "pop-up lids lie on bonnet__bn07",
    "overlaps": 0,
    "ok": true,
    "note": ""
   },
   {
-   "check": "pop-ups raised vs fbumper__fb08",
+   "check": "pop-up lids lie on bonnet__bn08",
    "overlaps": 0,
    "ok": true,
    "note": ""
   },
   {
-   "check": "pop-ups raised vs fbumper__fb09",
-   "overlaps": 0,
-   "ok": true,
-   "note": ""
-  },
-  {
-   "check": "pop-ups raised vs grille__gr00",
-   "overlaps": 0,
-   "ok": true,
-   "note": ""
-  },
-  {
-   "check": "pop-ups raised vs grille__gr01",
-   "overlaps": 0,
-   "ok": true,
-   "note": ""
-  },
-  {
-   "check": "pop-ups raised vs grille__gr02",
-   "overlaps": 0,
-   "ok": true,
-   "note": ""
-  },
-  {
-   "check": "pop-ups raised vs grille__gr03",
-   "overlaps": 0,
-   "ok": true,
-   "note": ""
-  },
-  {
-   "check": "pop-ups raised vs grille__gr04",
-   "overlaps": 0,
-   "ok": true,
-   "note": ""
-  },
-  {
-   "check": "pop-ups raised vs grille__gr05",
-   "overlaps": 0,
-   "ok": true,
-   "note": ""
-  },
-  {
-   "check": "pop-ups raised vs grille__gr06",
-   "overlaps": 0,
-   "ok": true,
-   "note": ""
-  },
-  {
-   "check": "pop-ups raised vs grille__gr07",
-   "overlaps": 0,
-   "ok": true,
-   "note": ""
-  },
-  {
-   "check": "pop-ups raised vs grille__gr08",
-   "overlaps": 0,
-   "ok": true,
-   "note": ""
-  },
-  {
-   "check": "pop-ups raised vs grille__gr09",
-   "overlaps": 0,
-   "ok": true,
-   "note": ""
-  },
-  {
-   "check": "pop-ups raised vs bonnet__bn00",
-   "overlaps": 0,
-   "ok": true,
-   "note": ""
-  },
-  {
-   "check": "pop-ups raised vs bonnet__bn01",
-   "overlaps": 0,
-   "ok": true,
-   "note": ""
-  },
-  {
-   "check": "pop-ups raised vs bonnet__bn02",
-   "overlaps": 0,
-   "ok": true,
-   "note": ""
-  },
-  {
-   "check": "pop-ups raised vs bonnet__bn03",
-   "overlaps": 0,
-   "ok": true,
-   "note": ""
-  },
-  {
-   "check": "pop-ups raised vs bonnet__bn04",
-   "overlaps": 0,
-   "ok": true,
-   "note": ""
-  },
-  {
-   "check": "pop-ups raised vs bonnet__bn05",
-   "overlaps": 0,
-   "ok": true,
-   "note": ""
-  },
-  {
-   "check": "pop-ups raised vs bonnet__bn06",
-   "overlaps": 0,
-   "ok": true,
-   "note": ""
-  },
-  {
-   "check": "pop-ups raised vs bonnet__bn07",
-   "overlaps": 0,
-   "ok": true,
-   "note": ""
-  },
-  {
-   "check": "pop-ups raised vs bonnet__bn08",
-   "overlaps": 0,
-   "ok": true,
-   "note": ""
-  },
-  {
-   "check": "pop-ups raised vs bonnet__bn09",
-   "overlaps": 0,
-   "ok": true,
-   "note": ""
-  },
-  {
-   "check": "pop-ups raised vs splitter__fs00",
-   "overlaps": 0,
-   "ok": true,
-   "note": ""
-  },
-  {
-   "check": "pop-ups raised vs splitter__fs01",
-   "overlaps": 0,
-   "ok": true,
-   "note": ""
-  },
-  {
-   "check": "pop-ups raised vs splitter__fs02",
-   "overlaps": 0,
-   "ok": true,
-   "note": ""
-  },
-  {
-   "check": "pop-ups raised vs splitter__fs03",
-   "overlaps": 0,
-   "ok": true,
-   "note": ""
-  },
-  {
-   "check": "pop-ups raised vs splitter__fs04",
-   "overlaps": 0,
-   "ok": true,
-   "note": ""
-  },
-  {
-   "check": "pop-ups raised vs splitter__fs05",
-   "overlaps": 0,
-   "ok": true,
-   "note": ""
-  },
-  {
-   "check": "pop-ups raised vs splitter__fs06",
-   "overlaps": 0,
-   "ok": true,
-   "note": ""
-  },
-  {
-   "check": "pop-ups raised vs splitter__fs07",
-   "overlaps": 0,
-   "ok": true,
-   "note": ""
-  },
-  {
-   "check": "pop-ups raised vs splitter__fs08",
-   "overlaps": 0,
-   "ok": true,
-   "note": ""
-  },
-  {
-   "check": "pop-ups raised vs splitter__fs09",
-   "overlaps": 0,
-   "ok": true,
-   "note": ""
-  },
-  {
-   "check": "pop-ups raised vs bonnet__bn00 open",
-   "overlaps": 0,
-   "ok": true,
-   "note": ""
-  },
-  {
-   "check": "pop-ups raised vs bonnet__bn01 open",
-   "overlaps": 0,
-   "ok": true,
-   "note": ""
-  },
-  {
-   "check": "pop-ups raised vs bonnet__bn02 open",
-   "overlaps": 0,
-   "ok": true,
-   "note": ""
-  },
-  {
-   "check": "pop-ups raised vs bonnet__bn03 open",
-   "overlaps": 0,
-   "ok": true,
-   "note": ""
-  },
-  {
-   "check": "pop-ups raised vs bonnet__bn04 open",
-   "overlaps": 0,
-   "ok": true,
-   "note": ""
-  },
-  {
-   "check": "pop-ups raised vs bonnet__bn05 open",
-   "overlaps": 0,
-   "ok": true,
-   "note": ""
-  },
-  {
-   "check": "pop-ups raised vs bonnet__bn06 open",
-   "overlaps": 0,
-   "ok": true,
-   "note": ""
-  },
-  {
-   "check": "pop-ups raised vs bonnet__bn07 open",
-   "overlaps": 0,
-   "ok": true,
-   "note": ""
-  },
-  {
-   "check": "pop-ups raised vs bonnet__bn08 open",
-   "overlaps": 0,
-   "ok": true,
-   "note": ""
-  },
-  {
-   "check": "pop-ups raised vs bonnet__bn09 open",
+   "check": "pop-up lids lie on bonnet__bn09",
    "overlaps": 0,
    "ok": true,
    "note": ""
@@ -2856,6 +2617,11 @@
    0.1
   ],
   "taillight__tl09": [
+   0.1,
+   0.1,
+   0.1
+  ],
+  "popup__hl06": [
    0.1,
    0.1,
    0.1

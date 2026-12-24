@@ -517,7 +517,7 @@ def make_splitter(ctx, code):
     elif code == 'fs07':
         label = 'Time attack plate'
         # deep undertray, cut back at the corners to clear the front tyres on the widest track
-        bk = lambda x: -0.35 + max(0.0, abs(x) - 0.5 * KX) * 1.1
+        bk = lambda x: -getattr(_C, 'SPLIT_BACK', 0.35) + max(0.0, abs(x) - 0.5 * KX) * 1.1
         o.extend(plate(z, lambda x: 0.15, 0.014, P, back=bk))
         ep, _ = endplates(0.15, bk, 0.10, thick=0.014)
         o.extend(ep); o.extend(ep.mirrored_x())

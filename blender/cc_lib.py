@@ -23,7 +23,7 @@ MAT_COLORS = {
     'trim_chrome': (0.8, 0.8, 0.8, 1), 'trim_satin': (0.3, 0.3, 0.32, 1),
     'plastic_black': (0.03, 0.03, 0.03, 1), 'under': (0.04, 0.04, 0.045, 1),
     'arch_liner': (0.02, 0.02, 0.02, 1), 'mesh_dark': (0.01, 0.01, 0.01, 1),
-    'glass': (0.1, 0.12, 0.13, 0.4), 'lens_clear': (0.9, 0.9, 0.9, 0.2),
+    'glass': (0.1, 0.12, 0.13, 0.4), 'lens_clear': (0.9, 0.9, 0.9, 0.2), 'lens_beam': (0.9, 0.9, 0.9, 0.2),
     'lens_red': (0.6, 0.02, 0.02, 0.7), 'lamp_chrome': (0.85, 0.85, 0.85, 1),
     'lamp_led': (1, 1, 1, 1), 'lamp_red': (1, 0.05, 0.03, 1), 'lamp_amber': (1, 0.5, 0.05, 1),
     'lamp_sig': (0.9, 0.95, 1, 1), 'lamp_sig_red': (1, 0.04, 0.03, 1),
@@ -448,3 +448,9 @@ def apply_mods(ob):
 
 def tri_count(ob):
     return sum(len(p.vertices) - 2 for p in ob.data.polygons)
+
+
+def tyre_of(m):
+    """The tyre at a wheel mount: cars with wider rears have a TyreRear."""
+    rear = bpy.data.objects.get('TyreRear')
+    return rear if rear is not None and m.y < 0 else bpy.data.objects['Tyre']

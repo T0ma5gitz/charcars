@@ -16,6 +16,7 @@ WHEELBASE_F = 1.44
 WHEELBASE_R = -1.34
 TYRE = dict(r=0.338, w=0.235, line='red')          # tall redline tyres
 TYRE_REAR = dict(r=0.338, w=0.262, line='red')     # wider at the back
+ALLOY_TYRES = {'al09': (dict(r=0.338, w=0.150, tread='groove'), dict(r=0.338, w=0.262, tread='slick', shoulder=0.010, wrinkle=True))}
 AXLE_Z = 0.338
 WHEEL_R = 0.338
 TRACK_X = 0.800
@@ -158,6 +159,9 @@ SPLIT_KX, SPLIT_DZ = 1.05, 0.004
 EX_DY, EX_DZ, EX_ZONE_X = TAIL_Y + 1.935, 0.03, 0.62
 EX_ZONE_DY = 0.12
 SPLIT_GAP = 0.008
+SPLIT_BACK = 0.27                 # the longest splitter's undertray
+EX_STOCK = 'dual'
+SIDE_PIPES = True
 EX_FLOOR_Z = 0.232
 SK_A = (1.036 + 0.936) / 1.8
 SK_B = 1.036 - 0.915 * SK_A

@@ -7,7 +7,7 @@ export default async function (p, out) {
   const shot = (n) => p.screenshot({ path: `${out}/s-${n}.png` });
   const tabs = await p.$$eval('#tabs button', (l) => l.map((b) => [b.dataset.tab, b.getBoundingClientRect().width, b.scrollWidth <= b.clientWidth + 1]));
   ok(tabs.length === 8 && tabs.every((t) => t[2]), 'eight tabs, labels fit: ' + JSON.stringify(tabs.map((t) => t[0] + ':' + Math.round(t[1]))));
-  for (const id of (process.env.CARS || 'hatch saloon coupe').split(' ')) {
+  for (const id of (process.env.CARS || 'hatch saloon coupe muscle').split(' ')) {
     if (id !== (await p.evaluate(() => window.__charcars.car.id))) { await p.evaluate((i) => window.__charcars.switchCar(i), id); await waitSwap(p); await p.waitForTimeout(400); }
     await p.tap('#tabs button[data-tab="stance"]'); await p.waitForTimeout(1200);
     await shot(`${id}-stock`);

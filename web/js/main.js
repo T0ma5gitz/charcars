@@ -1066,6 +1066,7 @@ function enterPhoto() {
   requestRender();
 }
 function exitPhoto() {
+  car.setPop(null);
   document.body.classList.remove('photo');
   soloEnd(); photoUI.hidden = true;
   particles.group.visible = false;
@@ -1180,10 +1181,16 @@ function renderPhotoPanel() {
         if (key === 'glow') { build.glow.on = !build.glow.on; car.glow.set(build.glow); sfx.glow(build.glow.on); commit(false); renderPhotoPanel(); requestRender(); return; }
         if (key === 'tail') build.fx.tail = !(build.fx.tail ?? build.fx.lights);
         else if (key === 'sig') { build.fx.sig = !(build.fx.sig !== false); car.setSignature(build.fx.sig); }
-        else build.fx.lights = !build.fx.lights;
+        else { build.fx.lights = !build.fx.lights; car.setPop(null); }      // moving lamps go with the switch again
         car.setLights(!!build.fx.lights, build.fx.tail ?? !!build.fx.lights); sfx.lights(); commit(false); renderPhotoPanel(); requestRender();
       } }, h('i'), label);
       L.append(h('div', { class: 'ph-toggles' }, lamp('head', 'Headlights'), lamp('tail', 'Taillights'), lamp('sig', 'Signature'), lamp('glow', 'Underglow')));
+      // pop-ups, shutters and folding doors move on their own here: up with the lamps off, or half asleep
+      const moving = car.movingLamps;
+      if (moving) {
+        const row = phSlider({ 'Pop-Up': 'Pop-ups', Hideaway: 'Lamp doors' }[moving] || moving, 0, 1, 0.01, car.pop.target, (v) => (v < 0.005 ? 'Shut' : v > 0.995 ? 'Open' : `${Math.round(v * 100)}%`), (v) => { car.setPop(v); requestRender(); });
+        row.dataset.row = 'pop'; L.append(row);
+      }
       if (OUTDOOR.has(sceneId)) {
         const lab = timeLabel(light.time);
         const clock = h('div', { class: 'ph-clock' }, h('b', {}, lab.clock), h('span', {}, lab.name));
@@ -1367,7 +1374,7 @@ addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#photoResult'
 // Each build's card shows a studio shot: the car as built, always in the workshop, from the same
 // three-quarter front angle, framed to the car. The workshop is swapped in behind the car for one
 // draw into the canvas, copied off, and the view drawn again, all before the screen shows a frame.
-const THUMB_V = 3, TW = 640, TH = 320;
+const THUMB_V = 4, TW = 640, TH = 320;
 const thumbCam = new THREE.PerspectiveCamera(28, 2, 0.1, 200);
 const _tb = new THREE.Box3(), _tbo = new THREE.Box3(), _tv = new THREE.Vector3(), _tdir = new THREE.Vector3(0.95, 0.24, -1.12).normalize();
 let thumbDirty = true;
@@ -1505,7 +1512,7 @@ function renderLibrary() {
 function svgEl(tag, attrs) { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); return e; }
 // the car's name in its own lettering, small, on its cards
 function carMark(id) {
-  const t = { hatch: 'ROCKET', saloon: '浪人', coupe: 'キツネ' }[id];
+  const t = { hatch: 'ROCKET', saloon: '浪人', coupe: 'キツネ', muscle: 'Outlaw' }[id];
   return h('span', { class: `gc-mark m-${id}`, 'aria-hidden': 'true' }, t || '');
 }
 // open a saved build: it drives into the bay (the one on show drives out)
@@ -1565,9 +1572,10 @@ const SR_TITLES = {
   hatch: () => h('div', { class: 't-rocket' }, h('span', { class: 'streaks' }, h('i'), h('i'), h('i')), h('b', {}, 'ROCKET')),
   saloon: () => h('div', { class: 't-ronin' }, h('i', { class: 'hanko' }), h('b', { class: 'kanji', lang: 'ja' }, h('span', {}, '浪'), h('span', {}, '人')), h('i', { class: 'slash' }), h('em', {}, 'RONIN')),
   coupe: () => h('div', { class: 't-kitsune' }, h('b', { class: 'kana', lang: 'ja' }, ...[...'キツネ'].map((c, i) => h('span', { style: `--i:${i}` }, c))), h('em', {}, ...[...'KITSUNE'].map((c, i) => h('span', { style: `--i:${i}` }, c)))),
+  muscle: () => h('div', { class: 't-outlaw' }, h('i', { class: 'smoke' }), h('b', {}, 'Outlaw'), h('i', { class: 'tail' }), h('em', {}, 'V8')),
 };
 // the names' lettering is tiny and loaded up front, so a name never arrives in a stand-in font
-if (document.fonts) for (const [f, t] of [['70px "Yuji Boku"', '浪人'], ['60px "Mochiy Pop One"', 'キツネKITSUNE'], ['74px "Racing Sans One"', 'ROCKET']]) document.fonts.load(f, t).catch(() => {});
+if (document.fonts) for (const [f, t] of [['70px "Yuji Boku"', '浪人'], ['60px "Mochiy Pop One"', 'キツネKITSUNE'], ['74px "Racing Sans One"', 'ROCKET'], ['80px "Yellowtail"', 'Outlaw']]) document.fonts.load(f, t).catch(() => {});
 let sr = null, srBusy = false;
 const inShowroom = () => !!sr;
 function srTitle(i, dir) {
@@ -1813,6 +1821,8 @@ async function preloadAll(gate) {
     try { await loadCar(others[i]); } catch (e) { console.error(e); }
     prog(0.4, 0.55, (i + 1) / others.length);
   }
+  // (test browsers can open the app without the warm-up: ?quick)
+  if (navigator.webdriver && new URLSearchParams(location.search).has('quick')) { loadPct = 1; return; }
   // 3. build the scenes (55–70%)
   let steps = 0;
   loadStage = 'places';
@@ -1857,6 +1867,10 @@ async function warmAll(gate, onP) {
       });
       particles.group.visible = false;
       try {
+        // The cars share their shaders. The first car goes through everything in every scene; each of
+        // the others is drawn in full once, in the first scene (which also hands its geometry to the
+        // GPU), and elsewhere only has its own materials matched to shaders that are ready by then.
+        if (sid !== scenes[0] && c !== cars[0]) { await compileBoth(); continue; }
         // every paint and wheel finish on the real materials
         const paint = JSON.parse(JSON.stringify(build.paint)); paint.mode = 'all';
         for (let k = 0; k < Math.max(FINISHES.length, WHEEL_FINISHES.length); k++) {
@@ -1893,10 +1907,12 @@ async function warmAll(gate, onP) {
         const wd = c.decals.items.get('__warm');
         if (wd) { for (const m of wd.meshes) m.parent && m.parent.remove(m); warmKeep.push(wd.mat); c.decals.items.delete('__warm'); }
       } catch (e) { console.error(e); }
-      for (const o of hidden) o.visible = false;
-      for (const o of culled) o.frustumCulled = true;
-      scene.remove(c.root);
-      onP(++n / total);
+      finally {
+        for (const o of hidden) o.visible = false;
+        for (const o of culled) o.frustumCulled = true;
+        scene.remove(c.root);
+        onP(++n / total);
+      }
     }
   }
   // back to how it was, then one cross-fade each way (its blend pass has its own shader)

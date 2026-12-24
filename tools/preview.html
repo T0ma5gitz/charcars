@@ -23,14 +23,16 @@ new GLTFLoader().load(q.get('glb')||'/blender/out/hatch-raw.glb',g=>{
   if(q.get('open')){ for(const [n,ax,a] of [['Hinge_Door_L','z',-1.1],['Hinge_Door_R','z',1.1],['Hinge_Bonnet','x',-0.9],['Hinge_Boot','x',1.2]]){const o=g.scene.getObjectByName(n); if(o) o.rotation[ax==='z'?'y':'x']=a;} }
   let sel=Object.fromEntries((q.get('sel')||'').split(',').filter(Boolean).map(x=>x.split(':')));
   const applySel=()=>g.scene.traverse(o=>{ if(o.name.startsWith('Slot_')){ const slot=o.name.slice(5); for(const c of o.children){ if(!c.name.includes('__')) continue; const code=c.name.split('__')[1]; c.visible = sel[slot]? code===sel[slot] : code.endsWith('00'); } }
+    if(o.name.startsWith('PopUp_')){ o.userData.q0??=o.quaternion.clone(); o.quaternion.copy(o.userData.q0); if(sel.pop&&o.userData.open) o.rotateX(o.userData.open); if(o.userData.slide){ o.userData.p0??=o.position.clone(); o.position.copy(o.userData.p0); if(sel.pop){ const a=o.userData.back,b=o.userData.slide; o.position.x+=a[0]+b[0]; o.position.y+=a[1]+b[1]; o.position.z+=a[2]+b[2]; } } }
     if(o.name.startsWith('Fill_')){ const ex=g.scene.getObjectByName('exhaust__'+(sel.exhaust||'ex00')); o.visible=!((ex&&ex.userData.lanes)||'').includes(o.name[5]); } });
   applySel();
   // contact-sheet hook: window.view('fbumper:fb03', [camera...]) re-renders without reloading
-  window.view=(s,camv)=>{ sel=Object.fromEntries(s.split(',').filter(Boolean).map(x=>x.split(':'))); applySel();
+  window.view=(s,camv)=>{ sel=Object.fromEntries(s.split(',').filter(Boolean).map(x=>x.split(':'))); applySel(); window.wheels();
     if(camv){ cam.position.set(camv[0],camv[1],camv[2]); cam.lookAt(camv[3],camv[4],camv[5]); } r.render(sc,cam); };
-  const lib=g.scene.getObjectByName('WheelLib'); const al=sel.alloy||'al00';
-  for(const n of ['FL','FR','RL','RR']){ const m=g.scene.getObjectByName('Wheel_'+n); if(!m||!lib) continue;
-    for(const pn of ['Tyre','BrakeDisc','Caliper','Alloy__'+al]){ const c=lib.getObjectByName(pn).clone(); c.position.set(0,0,0); m.add(c);} if(n[1]==='L') m.scale.x=-1; }
+  const lib=g.scene.getObjectByName('WheelLib');
+  window.wheels=()=>{ const al=sel.alloy||'al00'; for(const n of ['FL','FR','RL','RR']){ const m=g.scene.getObjectByName('Wheel_'+n); if(!m||!lib) continue; for(const c of [...m.children]) if(c.userData.pv) m.remove(c);
+    for(const pn of ['Tyre','BrakeDisc','Caliper','Alloy__'+al]){ const rr=n[0]==='R', find=k=>lib.getObjectByName(k); const c=(pn!=='Tyre'?find(pn):((rr&&find('TyreRear__'+al))||(!rr&&find('Tyre__'+al))||(rr&&find('TyreRear'))||find('Tyre'))).clone(); c.position.set(0,0,0); c.userData={...c.userData,pv:1}; m.add(c);} if(n[1]==='L') m.scale.x=-1; } };
+  wheels();
   if(lib) lib.visible=false;
   sc.add(g.scene); r.render(sc,cam); document.title='ready';
 });

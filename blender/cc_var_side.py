@@ -21,6 +21,7 @@ from cc_spec import C as _C
 SK_A = getattr(_C, 'SK_A', 1.0)
 SK_B = getattr(_C, 'SK_B', 0.0)
 SK_DZ = getattr(_C, 'SK_DZ', 0.0)
+PIPES = getattr(_C, 'SIDE_PIPES', False)         # rock sliders become side pipes
 SKIRT_Y = (0.915 * SK_A + SK_B, -0.885 * SK_A + SK_B)
 SKIRT_Z = 0.275 + SK_DZ
 AR_DY = WHEELBASE_F - 1.29          # 0 on the hatch
@@ -79,6 +80,9 @@ def make_skirt(ctx, code):
                 (-0.12, -0.08)]
     elif code == 'sk09':
         label = 'Rock sliders'
+        if PIPES:
+            label = 'Side pipes'
+            prof = [(-0.004, 0.0), (0.008, -0.01), (0.014, -0.04), (0.012, -0.07), (0.0, -0.082), (-0.05, -0.086), (-0.12, -0.08)]
     o = MB()
     for sx in (1, -1):
         side = MB()
@@ -123,6 +127,29 @@ def make_skirt(ctx, code):
                 side.extend(mb_extrude_poly([(yy + 0.06, 0), (yy - 0.06, 0), (yy - 0.04, 0.035)], -0.003, 0.003,
                                             'carbon', plane='yz', at=xa + 0.06).transformed(
                     Matrix.Translation((0, 0, SKIRT_Z - 0.07))))
+        elif code == 'sk09' and PIPES:
+            # a fat chrome pipe under a slotted heat shield, fed out of the front wing, turned out at the end
+            zz, r = SKIRT_Z - 0.050, 0.036
+            ys = [SY(0.80), SY(0.66), SY(-0.55), SY(-0.72)]
+            xs = [side_x(bvh, y, SKIRT_Z, 1) or 0.87 for y in ys]
+            pts = [Vector((xs[0] - 0.03, ys[0], zz)), Vector((xs[1] + 0.045, ys[1], zz)), Vector((xs[2] + 0.045, ys[2], zz)),
+                   Vector((xs[3] + 0.075, ys[3], zz - 0.004))]
+            for a, b in zip(pts, pts[1:]):
+                side.extend(mb_cyl(a, b, r, 'trim_chrome', seg=22))
+            for p in pts[1:3]:
+                side.extend(mb_lathe([(0.0, -r)] + [(math.cos(q) * r, math.sin(q) * r) for q in (-1.2, -0.8, -0.4, 0.0, 0.4, 0.8, 1.2)] + [(0.0, r)],
+                                     'trim_chrome', seg=22, axis='z', center=tuple(p)))
+            d = (pts[3] - pts[2]).normalized()
+            side.extend(mb_cyl(pts[3] - d * 0.002, pts[3] + d * 0.0015, r * 0.86, 'trim_black', seg=22))
+            n2 = 20
+            for i in range(n2):
+                t = (i + 0.5) / n2
+                y = lerp(ys[1] - 0.05, ys[2] + 0.05, t)
+                x = lerp(pts[1].x, pts[2].x, (y - ys[1]) / (ys[2] - ys[1]))
+                side.extend(mb_box((x + r * 0.62, y, zz), (0.034, abs(ys[1] - ys[2] - 0.1) / n2 * 0.62, 0.052), 'trim_satin', bevel=0.005))
+            for yy in (SY(0.40), SY(0.05), SY(-0.30)):
+                xa2 = side_x(bvh, yy, SKIRT_Z, 1) or 0.87
+                side.extend(mb_box((xa2 + 0.004, yy, zz), (0.05, 0.022, 0.03), 'metal_dark'))
         elif code == 'sk09':
             y0, y1 = SY(0.82), SY(-0.8)
             zz = 0.2 + SK_DZ
@@ -426,8 +453,7 @@ def make_bonnet(ctx, code):
     elif code == 'bn02':
         label = 'Twin gills'
         # sharp creases run down each side; raked vents with real louvre blades sit between them
-        shape(K.total(K.mirror(K.ridge((0.62, 0.99), (0.45, 1.75), 0.012, 0.035)),
-                      K.mirror(K.plateau([(0.27, 1.38), (0.52, 1.38), (0.47, 1.66), (0.24, 1.66)], -0.012, 0.01))))
+        shape(K.mirror(K.plateau([(0.27, 1.38), (0.52, 1.38), (0.47, 1.66), (0.24, 1.66)], -0.012, 0.01)))
         snapshot()
         cutv([S.rect(0.38, 1.52, 0.18, 0.22, r=0.01)], depth=0.03)
     elif code == 'bn03':
@@ -447,12 +473,10 @@ def make_bonnet(ctx, code):
     elif code == 'bn04':
         label = 'Shark spine'
         # a raised centre section with a knife-edge spine and two stepped side creases
-        shape(K.total(K.plateau([(-0.26, 0.96), (0.26, 0.96), (0.13, 1.77), (-0.13, 1.77)], 0.018, 0.012),
-                      K.ridge((0.0, 0.98), (0.0, 1.74), 0.014, 0.05),
-                      K.mirror(K.plateau([(0.40, 0.98), (0.70, 0.98), (0.62, 1.78), (0.46, 1.78)], -0.012, 0.012))))
+        shape(K.mirror(K.plateau([(0.40, 0.98), (0.70, 0.98), (0.65, 1.60), (0.43, 1.60)], -0.012, 0.012)))
     elif code == 'bn05':
         label = 'Rally scoop'
-        shape(K.mirror(K.plateau([(0.44, 1.00), (0.74, 1.00), (0.70, 1.78), (0.50, 1.78)], -0.01, 0.012)))
+        shape(K.mirror(K.plateau([(0.44, 1.00), (0.74, 1.00), (0.71, 1.60), (0.48, 1.60)], -0.01, 0.012)))
     elif code == 'bn06':
         label = 'Heat extractor'
         # a sunk trapezoid panel with a full louvred extractor punched through it
@@ -472,20 +496,25 @@ def make_bonnet(ctx, code):
         label = 'Louvred race'
         # twin spine ridges and four louvred vent panels
         shape(K.total(K.mirror(K.ridge((0.16, 0.98), (0.16, 1.76), 0.01, 0.03)),
-                      K.mirror(K.plateau([(0.36, 1.31), (0.60, 1.31), (0.60, 1.74), (0.36, 1.74)], -0.01, 0.01))))
+                      K.mirror(K.plateau([(0.36, 1.19), (0.60, 1.19), (0.60, 1.62), (0.36, 1.62)], -0.01, 0.01))))
         snapshot()
-        polys = [S.rect(0.48, cy, 0.18, 0.16, r=0.012) for cy in (1.62, 1.42)]
+        polys = [S.rect(0.48, cy, 0.18, 0.16, r=0.012) for cy in (1.50, 1.30)]
         cutv(polys, depth=0.02)
     bm.normal_update()
     bvh_b = bvh_of_bm(bm)
+    # (hl06's lids lie in the front corners, x 0.48 to 0.75 ahead of y 1.64: every design keeps off them)
     if code == 'bn02':
         for sx in (1, -1):
+            extra.extend(K.bulge(bvh_b, 1.00, 1.63, lambda t: sx * lerp(0.62, 0.545, t), lambda t: 0.034, 0.013, 0.025, 0.09, 0.07, nt=2))
             extra.extend(blade_louvres(presample, 0.38 * sx, 1.52, 0.18, 0.22, 6))
+    elif code == 'bn04':
+        extra.extend(K.bulge(bvh_b, 0.97, 1.77, lambda t: 0.0, lambda t: lerp(0.27, 0.14, t), 0.018, 0.014, 0.05, 0.03))
+        extra.extend(K.bulge(bvh_b, 0.98, 1.75, lambda t: 0.0, lambda t: 0.030, 0.034, 0.027, 0.10, 0.06, nt=2))
     elif code == 'bn05':
         extra.extend(scoop(bvh_b, 0.0, 1.35, 1.0, 0.5, 0.1, mouth='mesh_honeycomb'))
         for sx in (1, -1):
-            # bonnet pins sit on the surface at the front corners
-            p, n = K.top_pt(bvh_b, 0.55 * sx, 1.70)
+            # bonnet pins sit on the surface near the front
+            p, n = K.top_pt(bvh_b, 0.38 * sx, 1.76)
             if p is not None:
                 extra.extend(mb_cyl(p - Vector((0, 0, 0.002)), p + Vector((0, 0, 0.012)), 0.018, 'metal', seg=14))
                 extra.extend(mb_cyl(p + Vector((0, 0, 0.012)), p + Vector((0, 0, 0.016)), 0.008, 'metal_dark', seg=10))
@@ -495,7 +524,7 @@ def make_bonnet(ctx, code):
         extra.extend(scoop(bvh_b, 0.0, 1.0, 1.28, 0.36, 0.04, facing=-1, mouth='mesh_dark'))
     elif code == 'bn09':
         for sx in (1, -1):
-            for cy in (1.62, 1.42):
+            for cy in (1.50, 1.30):
                 extra.extend(blade_louvres(presample, 0.48 * sx, cy, 0.18, 0.16, 5, angle=40))
     return bm, extra, label
 

@@ -105,3 +105,5 @@ RB_SEAM = -1.78
 RB_FACE_Y = TAIL_BASE_Y
 RB_LOW_Z = 0.235
 EX_FLOOR_Z = 0.205
+# square-cut lids in the front corners of the bonnet, twin lamps in each (cc_popup)
+POPUP = dict(x=(0.485, 0.745), y=(1.650, 1.832), sweep=0.012, r=0.016, taper=0.0, deg=42, lamp='square', marker=(0.40, 0.45))

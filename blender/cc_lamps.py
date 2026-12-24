@@ -11,10 +11,13 @@ The right-hand lamp is built and mirrored for the left. Materials:
   lamp_sig      white light signature          lamp_sig_red  red light signature
   lamp_amber    indicators                     lamp_chrome   reverse lamps / reflectors
   lens_clear / lens_red / lens_smoke / lens_yellow    outer lenses
+  lens_beam      a round headlight's own lens: glows with the lights on
 The signature materials are switched on their own (photo mode's Signature toggle).
 
-Pop-up headlights (hl06) add a pod per side under a hinge empty `PopUp_R` / `PopUp_L` whose local X is
-the hinge axis; the web app rotates it by the empty's `open` angle (radians) when the lights come on.
+hl06 is the lamp that moves, and each car has its own: pop-ups that rise out of the bonnet (cc_popup),
+shutters flush with the body, or folding doors in a deep-set face (hideaway). Its moving parts hang under
+hinge empties `PopUp_*` whose local X is the hinge axis; the web app turns them by the empty's `open`
+angle (radians) when the lights come on.
 """
 import math
 import bmesh
@@ -287,7 +290,10 @@ def projector(r, mat_core='lamp_led', z=0.0, barrel=0.03, bezel='trim_chrome'):
 
 def round_lamp(r, core='lamp_led', z=0.0, lens='lens_clear', cup_mat='trim_chrome', bezel='trim_chrome',
                bulb=0.26, cup_depth=0.45):
-    """Round sealed-beam style lamp: bezel, reflector bowl, bulb and a domed lens."""
+    """Round sealed-beam style lamp: bezel, reflector bowl, bulb and a domed lens. A headlight's lens
+    (`lens_beam`) glows all over with the lights on."""
+    if core == 'lamp_led' and lens == 'lens_clear':
+        lens = 'lens_beam'
     o = MB()
     o.extend(ring(r, r + 0.006, z - 0.02, z, bezel, seg=32))
     o.extend(cup(r, r * cup_depth, cup_mat, z - 0.004, seg=32))
@@ -470,7 +476,11 @@ class Lamp:
         return self
 
     def at(self, el, u, v, d=0.0, rot=0.0):
-        self.mb.extend(el.transformed(self.F.M(u, v, d, rot=rot)))
+        M = self.F.M(u, v, d, rot=rot)
+        o = el.transformed(M)
+        if M.determinant() < 0:            # a front lamp's (across, up, out) axes are left-handed
+            o.f = [tuple(reversed(f)) for f in o.f]
+        self.mb.extend(o)
         return self
 
 
@@ -522,11 +532,11 @@ def head_design(F, code):
         L.add(plate(F, star, -0.032, 'trim_gloss'))
     elif code == 'hl03':        # slit: smoked, blacked out, one thin LED line along the top edge
         L.add(lens(F, 'lens_smoke')).add(housing(F, 0.05, 'trim_gloss'), 'in')
-        pts = [(u, F.top(u, 0.014) - 0.004) for u in [u0 + W * t for t in (0.0, 0.2, 0.4, 0.6, 0.8, 1.0)]]
-        L.add(led_path(F, pts, -0.006, 'lamp_sig', w=0.003))
+        pts = [(u, F.top(u, 0.014) - 0.012) for u in [u0 + W * t for t in (0.0, 0.2, 0.4, 0.6, 0.8, 1.0)]]
+        L.add(led_path(F, pts, 0.0022, 'lamp_sig', w=0.0042))   # let into the lens: smoke would grey it
         r = min(H * 0.3, W * 0.12)
-        L.at(projector(r, bezel='trim_satin'), u1 - r * 1.4, vc - H * 0.15, -0.012)
-        L.add(plate(F, star, -0.02, 'trim_gloss'))
+        L.at(projector(r, bezel='trim_satin'), u1 - r * 1.4, vc - H * 0.15, -0.008)
+        L.add(plate(F, star, -0.034, 'trim_gloss'))
     elif code == 'hl04':        # angel eyes: two projectors ringed by halos
         L.add(lens(F, 'lens_clear')).add(housing(F, 0.05, 'trim_black'), 'in')
         r = min(H * 0.26, W * 0.13)
@@ -563,9 +573,11 @@ def head_design(F, code):
             ww = W * 0.22
             box = S.rect(0, 0, ww * 2, hh * 2, 0.006)
             el = slab(box, -0.025, -0.022, 'trim_chrome')
-            frame = S.rect(0, 0, ww * 2 + 0.012, hh * 2 + 0.012, 0.008)
-            el.extend(slab(frame, -0.007, -0.003, 'trim_chrome', 'trim_black'))
-            el.extend(slab(S.rect(0, 0, ww * 2 + 0.002, hh * 2 + 0.002, 0.006), -0.0075, -0.0072, 'trim_black'))
+            b = 0.006                       # the chrome surround: four bars round an open reflector
+            for cx, cy, bw, bh in ((0, hh + b / 2, ww * 2 + b * 2, b), (0, -hh - b / 2, ww * 2 + b * 2, b),
+                                   (ww + b / 2, 0, b, hh * 2), (-ww - b / 2, 0, b, hh * 2)):
+                el.extend(slab([(cx - bw / 2, cy - bh / 2), (cx + bw / 2, cy - bh / 2), (cx + bw / 2, cy + bh / 2), (cx - bw / 2, cy + bh / 2)],
+                               -0.024, -0.003, 'trim_chrome'))
             for k in range(-3, 4):
                 y = k * hh * 0.27
                 el.extend(slab(S.rect(0, y, ww * 1.9, 0.0018), -0.0105, -0.009, 'trim_satin'))
@@ -573,6 +585,7 @@ def head_design(F, code):
                 el.extend(slab(S.rect(k * ww * 0.21, 0, 0.0014, hh * 1.9), -0.011, -0.0095, 'trim_satin'))
             el.extend(dome(min(ww, hh) * 0.42, 0.006, 'lamp_led', -0.021, 20))
             el.extend(annulus(min(ww, hh) * 0.42, min(ww, hh) * 0.52, 'trim_black', -0.0215, 20))
+            el.extend(flat_poly(box, 'lens_beam', -0.006))
             L.at(el, u, vc + H * 0.12, 0.0)
         L.add(led_path(F, [(u0 + 0.006, v0 + 0.008), (u1 - 0.006, v0 + 0.008)], -0.006, 'lamp_sig', w=0.0042))
         L.add(plate(F, star, -0.03, 'trim_black'))
@@ -588,58 +601,48 @@ def head_design(F, code):
     return L.mb
 
 
-def popup(F, D=0.1):
-    """Pop-up headlight: fixed parts (cavity, parking lamp) and the pod that flips up.
-    Returns (fixed MB, pod MB in world space, hinge point, open angle)."""
-    L = Lamp(F)
+def hideaway(F, inset):
+    """The pop-up for a face with deep-set lamps: twin round lamps behind two body-coloured doors just
+    inside the tunnel's mouth. The upper one folds back under the roof of the tunnel, the lower one onto
+    its floor. Returns (fixed MB, [(door MB, hinge point, open angle)])"""
+    fixed = head_design(F, 'hl01')
     u0, u1, v0, v1 = F.rect(0.006)
-    W, H = u1 - u0, v1 - v0
-    vs = v0 + H * 0.24            # parking lamp below, lid above
-    full = F.star(0.0035)
-    lid_poly = clip_v(full, vs + 0.003)
-    park = clip_v(clip_v(F.star(0.006), vs - 0.004, keep_above=False), v0 - 0.02)
-    # fixed: parking lamp lens + light, dark cavity behind the lid
-    L.add(faces_by(F, F.bm, 'lens_clear', 0.0005, lambda u, v: v < vs - 0.002))
-    L.add(wrap_faces(F, 'lens_clear', 0.0005, lambda u, v: v >= vs - 0.002))
-    L.add(wrap_faces(F, 'lamp_amber', -0.01, lambda u, v: v >= vs - 0.002))
-    L.add(plate(F, park, -0.008, 'lamp_sig', res=0.006))
-    D = min(D, H * 0.62)
-    L.add(housing(F, D + 0.025, 'trim_black'), 'in')
-    # pod
-    P = Lamp(F)
-    P.add(plate(F, lid_poly, 0.0, 'paint_body', res=0.007))
-    P.mb.extend(orient(plate(F, lid_poly, -0.0035, 'trim_black'), -F.n, 'all'))
-    # walls from the lid outline into the body
-    ring_pts = lid_poly + [lid_poly[0]]
-    # the lamp sits on the pod's lower face (faces down when closed, forward when raised): body colour
-    # all round, black just around the lamp
-    vb = min(v for _, v in lid_poly)
-    ub = [u for u, v in lid_poly if v <= vb + 0.01]
-    uc = (min(ub) + max(ub)) / 2 if ub else (u0 + u1) / 2
-    r = min((D - 0.016) / 2, W * 0.22)
-    walls = MB()
-    for a, b in zip(ring_pts, ring_pts[1:]):
-        pa, pb = F.P(*a, -0.004), F.P(*b, -0.004)
-        qa, qb = pa - F.n * D, pb - F.n * D
-        ia = [walls.add_v(x) for x in (pa, pb, qb, qa)]
-        face = a[1] < vb + 0.025 and b[1] < vb + 0.025 and abs((a[0] + b[0]) / 2 - uc) < r * 1.55
-        walls.add_f(ia, 'trim_black' if face else 'paint_body')
-    P.add(walls, 'out')
-    base = F.P(uc, vb, -0.004)
-    cen = base - F.n * (D * 0.5)
-    down = -F.up
-    x = F.h
-    y = down.cross(x).normalized()
-    R = Matrix((x, y, down)).transposed().to_4x4()
-    lamp = round_lamp(r, bulb=0.24, cup_depth=0.3).transformed(Matrix.Translation(cen + down * 0.002) @ R)
-    P.mb.extend(orient(lamp, down))
-    # hinge on the lid's top edge, a little inside
-    vt = max(v for _, v in lid_poly)
-    ut = [u for u, v in lid_poly if v >= vt - 0.01]
-    hinge = F.P((min(ut) + max(ut)) / 2, vt, 0.002)
-    ang = math.atan2(F.up.z, F.n.z) if F.n.z > 0.05 else math.radians(70)
-    ang = min(max(ang, math.radians(50)), math.radians(80))
-    return L.mb, P.mb, hinge, ang
+    full = F.star(0.012)
+    vm = (min(v for _, v in full) + max(v for _, v in full)) / 2
+    return fixed, half_doors(F, full, vm, Vector((0, inset - 0.014, 0)))
+
+
+def half_doors(F, full, vm, fwd):
+    """Two painted doors that fill the lamp opening between them, meeting at v = vm, moved forward by `fwd`.
+    Each folds in about its outer edge. Returns [(door MB, hinge point, open angle)]."""
+    from cc_body import shrink_boundary
+    T = 0.006
+    doors = []
+    mid = F.c + F.up * vm
+    for up in (True, False):
+        bm = F.bm.copy()
+        shrink_boundary(bm, 0.004)
+        side = F.up if up else -F.up
+        bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=mid + side * 0.0012,
+                               plane_no=side, clear_inner=True)
+        bm.normal_update()
+        m = MB()
+        vi = {v: (m.add_v(v.co + fwd), m.add_v(v.co + fwd - F.n * T)) for v in bm.verts}
+        for f in bm.faces:
+            m.add_f([vi[v][0] for v in f.verts], 'paint_body')
+            m.add_f([vi[v][1] for v in reversed(f.verts)], 'trim_black')
+        far = max((v.co - mid).dot(side) for v in bm.verts)
+        for e in bm.edges:
+            if e.is_boundary:
+                a, b = e.verts
+                # a bright edge where the two doors meet
+                seam = max((v.co - mid).dot(side) for v in e.verts) < 0.003
+                m.add_f((vi[a][0], vi[b][0], vi[b][1], vi[a][1]), 'trim_chrome' if seam else 'trim_black')
+        out = [v.co for v in bm.verts if (v.co - mid).dot(side) > far - 0.012]
+        hinge = sum(out, Vector()) / len(out) + side * (far - sum((p - mid).dot(side) for p in out) / len(out) - 0.003) - F.n * T + fwd
+        bm.free()
+        doors.append((m, hinge, math.radians(-84 if up else 84)))
+    return doors
 
 
 # ---------------------------------------------------------------- taillights

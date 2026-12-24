@@ -146,6 +146,8 @@ KIT = dict(
     rear_plate_z=0.66,
 )
 
+# rounded lids in the front corners of the bonnet, one big round lamp each (cc_popup)
+POPUP = dict(x=(0.425, 0.655), y=(1.530, 1.742), sweep=0.022, r=0.036, taper=0.004, deg=45, lamp='round', marker=(0.45, 0.42))
 # ---------------------------------------------------------------- variants
 PARTS = 'var_coupe'
 SPLIT_KX, SPLIT_DZ = 0.94, -0.021

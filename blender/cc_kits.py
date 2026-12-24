@@ -488,7 +488,7 @@ def check(parts, slots, record, ov, bvh_world, hinges, OPEN, hinge_matrix):
         keep = [o for o in mesh_children(hinges[d]) if not o.name.startswith(('Handle_', 'Door_', 'RDoor_'))
                 and '__' not in o.name]
         fixed['%s fittings' % d] = bvh_world(keep)
-    tyre = obj['Tyre']
+    tyre = lambda m: L.tyre_of(m)
     OPENM = {'kit' + d: hinge_matrix(hinges[d], *OPEN[d]) for d in doors}
     OPENM['kitbonnet'] = hinge_matrix(hinges['bonnet'], *OPEN['bonnet'])
     OPENM['kitboot'] = hinge_matrix(hinges['boot'], *OPEN['boot'])
@@ -554,6 +554,6 @@ def check(parts, slots, record, ov, bvh_world, hinges, OPEN, hinge_matrix):
         for n in ('FL', 'FR', 'RL', 'RR'):
             m = obj['Wheel_' + n].matrix_world.translation
             sx = 1 if m.x > 0 else -1
-            tb.append(bvh_world([tyre], Matrix.Translation((m.x + sx * k['track'], m.y, m.z)) @ Matrix.Diagonal((sx, 1, 1, 1))))
+            tb.append(bvh_world([tyre(m)], Matrix.Translation((m.x + sx * k['track'], m.y, m.z)) @ Matrix.Diagonal((sx, 1, 1, 1))))
         n = sum(len(t.overlap(states[(p, 'closed')][0])) for t in tb for p in P)
         record('kit %s: tyres (track +%.3f) vs every piece' % (lab, k['track']), n)

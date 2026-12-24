@@ -12,7 +12,7 @@ export default async function (p, out) {
   // the picker
   await p.tap('#btnGarage'); await p.waitForTimeout(350);
   const cards = await p.$$eval('.car-card', (els) => els.map((e) => ({ id: e.dataset.car, on: e.classList.contains('on'), img: e.querySelector('img').naturalWidth })));
-  ok(cards.length === 3 && cards.map((c) => c.id).join() === 'hatch,saloon,coupe', 'three cars in the Garage: ' + cards.map((c) => c.id).join());
+  ok(cards.length === 4 && cards.map((c) => c.id).join() === 'hatch,saloon,coupe,muscle', 'four cars in the Garage: ' + cards.map((c) => c.id).join());
   ok(cards.find((c) => c.on)?.id === 'hatch', 'the hatch is marked as in the bay');
   ok(cards.every((c) => c.img > 0), 'every car card has its picture');
   ok((await p.textContent('#libSec')) === 'ROCKET BUILDS', 'builds are headed with the car name');

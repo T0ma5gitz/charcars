@@ -118,6 +118,12 @@ class Stance:
         tyre.data.vertices.foreach_get('co', tv)
         self.tyre_v = tv.reshape(-1, 3)
         self.tyre_p = [list(p.vertices) for p in tyre.data.polygons]
+        self.rear = None
+        if 'TyreRear' in bpy.data.objects:
+            me = bpy.data.objects['TyreRear'].data
+            rv = np.empty(len(me.vertices) * 3)
+            me.vertices.foreach_get('co', rv)
+            self.rear = (rv.reshape(-1, 3), [list(p.vertices) for p in me.polygons])
         self.mounts = {}
         for n in ('FL', 'FR', 'RL', 'RR'):
             self.mounts[n] = bpy.data.objects['Wheel_' + n].matrix_world.translation.copy()
@@ -141,10 +147,11 @@ class Stance:
                 M = (Matrix.Translation((m.x + sx * track, m.y, m.z + self.lifts[ci])) @
                      Matrix.Diagonal((sx, 1, 1, 1)) @ camber_rot(CAMBERS[ci]))
                 mm = np.array(M)
-                v = self.tyre_v @ mm[:3, :3].T + mm[:3, 3]
+                tv, tp = self.rear if self.rear and m.y < 0 else (self.tyre_v, self.tyre_p)
+                v = tv @ mm[:3, :3].T + mm[:3, 3]
                 off = len(verts)
                 verts.extend(v.tolist())
-                polys.extend([[off + i for i in p] for p in self.tyre_p])
+                polys.extend([[off + i for i in p] for p in tp])
             self._tyres[key] = BVHTree.FromPolygons(verts, polys)
         return self._tyres[key]
 

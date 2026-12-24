@@ -279,9 +279,9 @@ def make_bonnet(ctx, code):
     elif code == 'bn08':
         label = 'Race pins'
         P.shape(K.total(K.ridge((0.0, 0.86), (0.0, 1.70), 0.01, 0.06),
-                        K.mirror(K.plateau([(0.30, 1.34), (0.56, 1.34), (0.54, 1.62), (0.32, 1.62)], -0.012, 0.01))))
+                        K.mirror(K.plateau([(0.30, 1.22), (0.56, 1.22), (0.54, 1.50), (0.32, 1.50)], -0.012, 0.01))))
         P.snapshot()
-        P.cut([S.rect(0.43, 1.48, 0.18, 0.2, r=0.01)], depth=0.02)
+        P.cut([S.rect(0.43, 1.36, 0.18, 0.2, r=0.01)], depth=0.02)
     elif code == 'bn09':
         label = 'Extractor'
         P.shape(K.total(K.mirror(K.ridge((0.42, 0.86), (0.36, 1.70), 0.012, 0.035)),
@@ -300,11 +300,11 @@ def make_bonnet(ctx, code):
         P.add(scoop(P.bvh, 0.0, 1.42, 1.06, 0.36, 0.06, mouth='mesh_honeycomb'))
     elif code == 'bn08':
         for sx in (1, -1):
-            louvre_panel(P, 0.43 * sx, 1.48, 0.18, 0.2, 5, angle=40)
-        pins(P, [(0.58, 1.66)])
+            louvre_panel(P, 0.43 * sx, 1.36, 0.18, 0.2, 5, angle=40)
+        pins(P, [(0.32, 1.70)])
     elif code == 'bn09':
         louvre_panel(P, 0.0, 1.50, 0.44, 0.28, 9, mat='trim_black', angle=34)
-        pins(P, [(0.6, 1.66), (0.6, 0.9)])
+        pins(P, [(0.700, 1.60), (0.6, 0.9)])
     return P.bm, P.extra, label
 
 

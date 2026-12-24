@@ -1,7 +1,29 @@
-# CharCars v4.20
+# CharCars v4.21
 
-Charlie's true-3D car-customisation garage: three bespoke cars, 130 swappable parts each, paint,
+Charlie's true-3D car-customisation garage: four bespoke cars, 130 swappable parts each, paint,
 decals, sounds, four scenes and a photo mode. It's a Wardstar Games app.
+
+## New in v4.21: the Outlaw, and pop-up headlights done properly
+- **A fourth car: the Outlaw**, an original late-sixties muscle fastback. A long bonnet, a short deck,
+  big rear haunches and a face set deep in a tunnel, with four round lamps, chrome blade bumpers and
+  redline tyres that are wider at the back. A big V8 sits under the bonnet and sounds like it.
+- **Ten each of its own front bumpers, grilles, bonnets, spoilers and rear bumpers**, among them a
+  supercharger that stands through the bonnet, a shaker, velocity stacks, a drag chute and wheelie bars.
+- **Parts no other car has:** hideaway headlights behind folding doors, chrome side pipes, and three
+  wheels of its own. The Drag pack brings its own tyres: skinnies in front, wrinkle-wall slicks behind.
+- **Three body kits:** Aero Warrior, Quarter Mile and Wasteland.
+- It has its own chrome-script entrance in the showroom.
+- **Moving headlights rebuilt on every car**, each with its own mechanism:
+  - **Kitsune:** classic round pop-ups. A flush, body-coloured lid in the nose hinges at the back and
+    brings up a solid pod with the lamp in it.
+  - **Rocket:** squarer pop-ups with twin lamps.
+  - **Ronin:** a painted shutter that sits flush with the body, then drops behind the bumper.
+  - **Outlaw:** folding doors inside its deep-set face.
+- **Photo Mode has a slider for them** (Light tab): shut, open or anywhere between, with the lamps on or
+  off. It appears when the car has moving headlights fitted.
+- **Headlights light up properly.** Round, square and slit lamps were partly drawn inside-out or hidden
+  behind their own backing; every design now glows across its lens with the lights on.
+- Six bonnets had their vents, creases or pins moved a little, so every bonnet clears the pop-ups.
 
 ## New in v4.20: rear bumpers with real shape, and diffusers of their own
 - **Rear bumper and Diffuser are now two separate parts, on every car.** Any of the ten bumpers goes
@@ -229,7 +251,7 @@ decals, sounds, four scenes and a photo mode. It's a Wardstar Games app.
     twin rounds with a boomerang DRL), **pop-up** (roadster-style: body-coloured pods that wink when
     you pick them and stand up with the lights), rally yellow, retro square and laser blade.
   - Taillights: factory, **quad rounds** (the Skyline's round tail lamps), **roadster grid**
-    (segmented, like a Miata's), smoked LED, clear rounds, honeycomb, 3D blades, halo ring, retro
+    (segmented), smoked LED, clear rounds, honeycomb, 3D blades, halo ring, retro
     chrome and race strips.
 - **Engine deck.** The Sound tab is now a DJ-style deck of faders: cylinders, redline, idle, revs,
   bass, burble, growl, rasp, brightness, metal and grit, with presets from a lawnmower to an F1 V10,

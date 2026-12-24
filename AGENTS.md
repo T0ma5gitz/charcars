@@ -15,7 +15,8 @@ It is a standalone, buildless static web app with its own URL, manifest scope an
 - `web/`: the deployed site and nothing else. `index.html`, `css/`, `js/`, `vendor/three` (r170),
   `fonts/` (OFL), `icons/`, `assets/cars/<id>.glb`, `manifest.webmanifest`,
   `sw.js`.
-- `blender/`: the cars' source. Three cars: `hatch` (Rocket), `saloon` (Ronin), `coupe` (Kitsune).
+- `blender/`: the cars' source. Four cars: `hatch` (Rocket), `saloon` (Ronin), `coupe` (Kitsune),
+  `muscle` (Outlaw).
   - `build_car.py` rebuilds one car from scratch (`CC_CAR=<id>`): body, details, wheels, 14 slots × 10
     variants, the automated fitment checks, `<id>.blend` and `out/<id>-raw.glb` (git-ignored).
   - `car_<id>.py` is each car's spec: body loft, doors (`RDOOR_*` for rear doors), glass, lamps,
@@ -51,7 +52,7 @@ Blender runs as the `bpy` 5.x Python module (pip), in a venv at `/opt/bvenv`:
 
 ```
 python3 -m venv /opt/bvenv && /opt/bvenv/bin/pip install bpy
-cd tools && npm install && npm run car   # all three cars: build + checks + meshopt into web/assets/cars
+cd tools && npm install && npm run car   # all four cars: build + checks + meshopt into web/assets/cars
 CARS=saloon npm run car                  # one car
 ```
 
@@ -115,9 +116,14 @@ not ship a GLB from a run with failures.
 - Body kits: slots `kit`, `kitdoor_l/r`, `kitrdoor_l/r`, `kitbonnet`, `kitboot`, codes `k1-k3`
   (`car.setKit()`, `build.kit`; `car.hidden` holds the slots a kit overrides). They are not in
   `SLOTS`; the Parts tab shows them as the "Body kit" chip.
-- Lamps: `LampPos_Head_L/R` and `LampPos_Tail_L/R` mark where the real lights go. The pop-up
-  headlight (`hl06`) has hinge empties `PopUp_L/R` whose local X is the hinge axis, with an `open`
-  extra (radians); their pods are `PopPod_L/R`. `car.update()` raises them with the headlights
+- Lamps: `LampPos_Head_L/R` and `LampPos_Tail_L/R` mark where the real lights go. `hl06` is the
+  lamp that moves, and each car has its own kind: bonnet pop-ups (`cc_popup.build`, spec `POPUP`), a
+  drop-down `shutter`, or `hideaway` doors in a deep-set face. Moving parts are `PopPod_*` under empties
+  `PopUp_*`: turned about local X by `open` (radians), or moved by `back` then `slide` (three.js axes).
+  Photo Mode's slider holds them with `car.setPop(0..1)` (`null`: follow the headlights again).
+  Bonnet pop-ups live in slot `popup` on the bonnet's hinge and follow the headlight slot's code; their
+  pods may overlap things under the bonnet, but every bonnet design must keep off the lids (checked:
+  'pop-up lids lie on bonnet__*'). `car.update()` raises them with the headlights
   (`car.wink()` on select). Lamp materials: `lamp_led` (headlights), `lamp_red` (tail),
   `lamp_sig` / `lamp_sig_red` (the signature, `car.setSignature()`, `build.fx.sig`), `lamp_amber`,
   `lamp_chrome`, `lens_clear/red/smoke/yellow`.
@@ -125,6 +131,9 @@ not ship a GLB from a run with failures.
   (X) and `Hinge_Boot` (X). Angles are per car (spec `OPEN`, mirrored in `cars.js` `open`); hatch:
   doors ∓62°, bonnet +52°, boot −75°. three.js uses the same signs: Blender Z becomes three Y.
 - Wheels: `WheelLib` holds `Tyre`, `BrakeDisc`, `Caliper` and `Alloy__al00-09`, built for the right side.
+  A car can also have `TyreRear` (spec `TYRE`, `TYRE_REAR`), alloys of its own (`cc_wheels.OWN[car]`) and
+  an alloy that brings tyres (`ALLOY_TYRES` -> `Tyre__alXX`, `TyreRear__alXX`; never wider than the car's
+  own, because the checks use those). The root's `tyre_r` is the outside radius. `car.js _tyreKey` picks.
   The app clones them into `Wheel_FL/FR/RL/RR` and mirrors the left side.
 - Diffusers have children `Fill_l/c/r_<code>` that close the left, centre and right exhaust outlets. An
   exhaust's `lanes` extra names the outlets it uses; `car._fillOutlets()` hides those fills.
@@ -387,14 +396,15 @@ not ship a GLB from a run with failures.
   builds; the last item is `.gc-new`, which calls `enterShowroom()`. The modal opens and closes with
   the `.closed` class (no snapping).
 - Showroom: `body.showroom` slides `#topbar` and `#sheet` away; `#showroom` holds the arrows, the
-  title (`SR_TITLES`: per-car DOM + CSS animations `.t-rocket` / `.t-ronin` / `.t-kitsune`) and
+  title (`SR_TITLES`: per-car DOM + CSS animations `.t-rocket` / `.t-ronin` / `.t-kitsune` / `.t-outlaw`) and
   Start/Back. `srPump()` serialises everything: each car is a `stockBuild(..., id)` with
   `preview: true` (`Garage.save` ignores previews) brought in by `switchCar(id, { build, fast, quiet,
   view: 'showroom' })`. Start drops `preview`, names it `garage.freshName()` and saves it; Back
   switches to the build it came from.
 - `switchCar(id, opts)`: `opts.build` may be the same car (it drives out and back in).
 - Stock paint is `STOCK_PAINT` (gloss white) for every car; a new install seeds one stock Rocket.
-- Display fonts (OFL, licences in web/fonts): Racing Sans One, Yuji Boku and Mochiy Pop One,
+- Display fonts (OFL, licences in web/fonts): Racing Sans One, Yuji Boku and Mochiy Pop One
+  (and Yellowtail, whole Latin set),
   subset to just the letters used (`unicode-range`). Add a letter, re-subset (fontTools).
 
 ## Welcome tour (v4.7)
@@ -463,3 +473,9 @@ tests. `VW=420 VH=912 node apptest.mjs ../test-shots car-checks.mjs` runs the mu
 - Loading page: `loadStage` / `loadPark` in `main.js` say what `preloadAll` is doing; `LOAD_MSGS` holds
   the lines for each stage and `loadMessages()` cycles them. New car: add nothing, its name is used.
 - Garage portraits carry `THUMB_V`; bump it when a stock car's looks change so they are re-shot.
+
+- The app draws only the front of a face; `tools/preview.html` and the Blender sheets may draw both. Look
+  at new lamps in the app itself, with the lights on. A headlight frame (`LampFrame.M`) is left-handed, so
+  `Lamp.at` flips what it places. `lens_beam` is the lens that glows (`setLights`).
+- `?quick` opens the app without the launch warm-up in test browsers, for quick screenshots; run
+  `tools/preload-checks.mjs` without it after changing materials or `warmAll`.

@@ -15,6 +15,7 @@ from cc_var_kit import (front_panel, front_finish, yfront, lamp_pod, tow_hook, s
                         bonnet_panel, pins, louvre_panel, Deck, bar_across, fog_lamp, canard, grille_tools,
                         exhaust_zone, wing, endplate, scoop)
 from cc_spec import C as _C
+import cc_rear as RR
 
 FB_CODES = ['fb%02d' % i for i in range(10)]
 GRILLE_CODES = ['gr%02d' % i for i in range(10)]
@@ -31,6 +32,37 @@ def _canards(P, ctx, bvh, specs):
 
 
 # ================================================================ front bumpers
+def front_beam(bvh, z, sec, mat='trim_chrome', x0=None, side=1, trim=0.0):
+    """A bumper blade swept round the nose and both corners as far as the wheel arch (from x0 outwards on
+    one side if x0 is given). sec is the (out, up) section."""
+    xc, yc = 0.58, _C.NOSE_Y - 0.34
+    pts = []
+
+    def ray(o, d):
+        h = bvh.ray_cast(Vector((o[0], o[1], z)), Vector((d[0], d[1], 0)), 3.0)
+        if h[0] is not None:
+            pts.append((h[0].x, -h[0].y))
+    for k in range(21):
+        ray((xc * k / 20, 4.0), (0, -1))
+    for k in range(1, 18):
+        a = math.pi / 2 * k / 18
+        ray((xc + math.sin(a) * 1.5, yc + math.cos(a) * 1.5), (-math.sin(a), -math.cos(a)))
+    y = yc
+    while y > _C.FB_SEAM + 0.02:
+        ray((2.0, y), (-1, 0))
+        y -= 0.03
+    out = [pts[0]]
+    for p in pts[1:]:
+        if p[0] >= out[-1][0] - 0.004 or p[1] > out[-1][1]:
+            out.append(p)
+    path = RR.Path(out)
+    e = path.end - trim
+    s = (-e, e) if x0 is None else ((path.s_of_x(x0), e) if side > 0 else (-e, -path.s_of_x(x0)))
+    b = RR.Tail.beam(None, path, sec, s[0], s[1], mat, taper=0.02 if x0 is None else 0.0)
+    b.v = [Vector((v[0], -v[1], v[2])) for v in b.v]
+    return RR.closed(b)
+
+
 def make_fb(ctx, code):
     P = front_panel(ctx, code)
     PB = 'paint_fbumper'
@@ -109,8 +141,9 @@ def make_fb(ctx, code):
     pre = P.pre
     yf = lambda x, z: yfront(bvh, x, z)
     if code == 'fb00':
-        P.add(bar_across(pre, -0.86, 0.86, 0.535, 0.082, 0.050, 'trim_chrome', inset=0.004, n=44))
-        P.add(bar_across(pre, -0.84, 0.84, 0.535, 0.010, 0.0545, 'trim_satin', inset=0.004, n=44))
+        z, h, d = 0.535, 0.082, 0.050
+        P.add(front_beam(pre, z, [(-0.03, z - h / 2), (d * 0.62, z - h / 2), (d, z - h * 0.16), (d, z + h * 0.16), (d * 0.62, z + h / 2), (-0.03, z + h / 2)]))
+        P.add(front_beam(pre, z, [(d - 0.01, z - 0.005), (d + 0.004, z - 0.005), (d + 0.004, z + 0.005), (d - 0.01, z + 0.005)], mat='trim_satin', trim=0.02))
         for sx in (1, -1):
             x = 0.33 * sx
             P.add(mb_box((x, yf(x, 0.50) + 0.056, 0.500), (0.045, 0.034, 0.125), 'trim_chrome', bevel=0.014))
@@ -120,7 +153,7 @@ def make_fb(ctx, code):
         P.add(bar_across(pre, -0.46, 0.46, 0.36, 0.014, 0.014, PB, inset=0.03, n=24))
     elif code == 'fb02':
         for sx in (1, -1):
-            P.add(bar_across(pre, 0.47 * sx, 0.87 * sx, 0.515, 0.095, 0.052, 'trim_chrome', inset=0.004, n=22))
+            P.add(front_beam(pre, 0.515, RR.rr(-0.03, 0.052, 0.4675, 0.5625, 0.018, 5), x0=0.47, side=sx))
             x = 0.485 * sx
             P.add(mb_box((x, yf(x, 0.49) + 0.050, 0.485), (0.045, 0.04, 0.155), 'trim_chrome', bevel=0.016))
             P.add(fog_lamp(0.30 * sx, 0.40, yf(0.30 * sx, 0.40) - 0.045, r=0.045))
@@ -266,7 +299,7 @@ def _bug_catcher(P, zb):
     """A supercharger through the bonnet: ribbed blower case, drive pulleys and belt, a three-hole scoop."""
     o = MB()
     y0, y1 = YE - 0.24, YE + 0.24
-    o.extend(mb_box((0, YE, zb + 0.02), (0.44, 0.62, 0.035), 'trim_black', bevel=0.01))
+    o.extend(mb_box((0, YE + 0.04, zb + 0.02), (0.44, 0.74, 0.035), 'trim_black', bevel=0.01))
     o.extend(mb_box((0, YE, zb + 0.095), (0.27, 0.48, 0.15), 'metal', bevel=0.045))
     for k in range(11):
         y = lerp(y0 + 0.02, y1 - 0.02, k / 10)
@@ -317,19 +350,16 @@ def make_bonnet(ctx, code):
     if code == 'bn00':
         label = 'Twin nostrils'
         K.refine(P.bm, 0.05)
-        P.shape(K.total(K.ridge((0.0, 0.76), (0.0, 2.22), 0.010, 0.22),
+        P.shape(K.total(K.ridge((0.0, 0.76), (0.0, 2.02), 0.010, 0.22),
                         K.mirror(K.plateau([(0.18, 1.62), (0.40, 1.62), (0.38, 2.00), (0.20, 2.00)], -0.012, 0.02))))
         P.snapshot()
         P.cut([S.rect(0.29, 1.80, 0.12, 0.26, r=0.02)], depth=0.02)
     elif code == 'bn01':
         label = 'Power bulge'
-        P.shape(K.plateau([(-0.32, 0.78), (0.32, 0.78), (0.17, 2.16), (-0.17, 2.16)], 0.034, 0.05))
     elif code == 'bn02':
         label = 'Shaker'
-        P.shape(K.mirror(K.ridge((0.52, 0.80), (0.40, 2.16), 0.012, 0.04)))
     elif code == 'bn03':
         label = 'Cowl hood'
-        P.shape(K.plateau([(-0.36, 0.74), (0.36, 0.74), (0.24, 1.80), (-0.24, 1.80)], 0.040, 0.07))
     elif code == 'bn04':
         label = 'Supercharger'
     elif code == 'bn05':
@@ -347,18 +377,25 @@ def make_bonnet(ctx, code):
         P.cut([S.rect(0.35, 1.25, 0.28, 0.36, r=0.01), S.rect(0.34, 1.74, 0.26, 0.36, r=0.01)], depth=0.02)
     elif code == 'bn09':
         label = 'Velocity stacks'
-        P.shape(K.mirror(K.ridge((0.50, 0.80), (0.40, 2.16), 0.010, 0.035)))
     P.done()
     top = lambda x, y: K.top_pt(P.bvh, x, y)[0].z
     if code == 'bn00':
         for sx in (1, -1):
             louvre_panel(P, 0.29 * sx, 1.80, 0.12, 0.26, 5, mat='trim_black', angle=34)
+    elif code == 'bn01':
+        P.add(K.bulge(P.bvh, 0.80, 2.08, lambda t: 0.0, lambda t: lerp(0.34, 0.20, t), 0.036, 0.060, 0.16, 0.10))
+        P.add(K.bulge(P.bvh, 0.80, 2.14, lambda t: 0.0, lambda t: 0.030, 0.046, 0.022, 0.10, 0.10, nt=2))
     elif code == 'bn02':
+        for sx in (1, -1):
+            P.add(K.bulge(P.bvh, 0.80, 2.16, lambda t: sx * lerp(0.52, 0.40, t), lambda t: 0.036, 0.013, 0.026, 0.10, 0.08, nt=2))
         P.add(mb_box((0, 1.36, top(0, 1.36) + 0.002), (0.52, 0.66, 0.012), 'trim_black', bevel=0.004))
         P.add(scoop(P.bvh, 0.0, 1.62, 1.08, 0.42, 0.105, mat='trim_satin', mouth='mesh_honeycomb'))
         P.add(mb_box((0, 1.622, top(0, 1.62) + 0.055), (0.012, 0.012, 0.085), 'trim_red'))
     elif code == 'bn03':
-        P.add(scoop(P.bvh, 0.0, 0.765, 1.20, 0.44, 0.045, facing=-1, mouth='mesh_dark'))
+        # rises towards the windscreen, where its mouth faces back
+        P.add(K.bulge(P.bvh, 0.775, 1.98, lambda t: 0.0, lambda t: lerp(0.38, 0.24, t), 0.062, 0.070, 0.75))
+        z3 = top(0, 0.775)
+        P.add(mb_box((0, 0.7735, z3 + 0.031), (0.60, 0.004, 0.040), 'mesh_dark', bevel=0.0015))
         pins(P, [(0.66, 2.16)])
     elif code == 'bn04':
         zb = max(top(x, y) for x in (-0.2, 0, 0.2) for y in (YE - 0.3, YE, YE + 0.3)) - 0.012
@@ -381,6 +418,8 @@ def make_bonnet(ctx, code):
             louvre_panel(P, 0.34 * sx, 1.74, 0.26, 0.36, 8, mat='paint_bonnet', angle=32)
         pins(P, [(0.68, 2.14)])
     elif code == 'bn09':
+        for sx in (1, -1):
+            P.add(K.bulge(P.bvh, 0.80, 2.16, lambda t: sx * lerp(0.50, 0.40, t), lambda t: 0.032, 0.011, 0.024, 0.10, 0.08, nt=2))
         zb = max(top(x, y) for x in (-0.2, 0, 0.2) for y in (YE - 0.3, YE, YE + 0.3)) - 0.012
         P.add(_stacks(zb))
     return P.bm, P.extra, label
@@ -445,7 +484,12 @@ def make_spoiler(ctx, code):
         yl, zw = E + 0.24, 1.22
         o.extend(wing(1.60, 0.26, yl, zw, camber=0.06))
         for sx in (1, -1):
-            o.extend(D.swan(0.36 * sx, E + 0.24, yl - 0.09, zw))
+            # rises ahead of the wing and hooks over onto its top
+            x, yb = 0.36 * sx, E + 0.38
+            zb, c = D.zt(x, yb), yl - 0.10
+            o.extend(mb_extrude_poly([(yb + 0.05, zb - 0.01), (yb + 0.02, zb + 0.10), (yl + 0.055, zw + 0.03), (yl + 0.02, zw + 0.085), (c, zw + 0.095),
+                                      (c - 0.05, zw + 0.075), (c - 0.05, zw + 0.022), (c + 0.03, zw + 0.022), (c + 0.03, zw + 0.055), (yl - 0.005, zw + 0.050),
+                                      (yl + 0.025, zw + 0.01), (yb - 0.03, zb + 0.09), (yb - 0.05, zb - 0.01)], -0.008, 0.008, 'trim_black', plane='yz', at=x))
             o.extend(endplate(0.80 * sx, [(yl + 0.02, zw - 0.06), (yl - 0.30, zw - 0.06), (yl - 0.31, zw + 0.05), (yl, zw + 0.03)]))
     elif code == 'sp07':
         label = 'Carbon gurney'

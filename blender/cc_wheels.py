@@ -27,7 +27,7 @@ def tyre(spec=None):
     return m.extend(inner)
 
 
-def own_tyre(r=0.315, w=0.225, line=None, tread='groove', shoulder=0.022):
+def own_tyre(r=0.315, w=0.225, line=None, tread='groove', shoulder=0.022, wrinkle=False):
     h = w / 2
     side = r - 0.232
     prof = [(0.223, -h + 0.012), (0.232, -h), (0.232 + side * 0.4, -h - 0.004), (r - 0.03, -h + 0.001), (r - 0.010, -h + 0.012),
@@ -40,6 +40,11 @@ def own_tyre(r=0.315, w=0.225, line=None, tread='groove', shoulder=0.022):
         prof += [(r, 0.0)]
     prof += [(rr, -xx) for (rr, xx) in reversed(prof[:6])]
     m = mb_lathe(prof, 'tyre', seg=64, axis='x')
+    if wrinkle:         # a drag slick's soft sidewall
+        for i, (vx, vy, vz) in enumerate(m.v):
+            q = math.hypot(vy, vz)
+            k = math.sin(math.pi * min(1.0, max(0.0, (q - 0.236) / (r - 0.262))))
+            m.v[i] = (vx + math.copysign(0.0045, vx) * k * (math.sin(18 * math.atan2(vz, vy) + q * 90) - 1.0), vy, vz)
     m.extend(mb_lathe([(0.223, h - 0.012), (0.215, 0.0), (0.223, -h + 0.012)], 'tyre', seg=48, axis='x'))
     if line:
         a, b = 0.232 + side * 0.50, 0.232 + side * 0.50 + 0.007
@@ -287,3 +292,49 @@ ALLOYS = [
     ('al08', 'Fifteen spoke', al_fifteen),
     ('al09', 'Split seven', al_split7),
 ]
+
+
+# ---------------------------------------------------------------- the Outlaw's own
+def al_magnum():
+    """Five fat, square-shouldered spokes, dark between them, in a polished rim."""
+    m = barrel(lip_mat='trim_chrome')
+    for k in range(5):
+        a = 2 * math.pi * k / 5 + math.pi / 2
+        m.extend(rooted(spoke(a, 0.05, 0.213, 0.072, 0.060, 0.045, 0.070, 0.090), a, 0.213, 0.060, 0.090))
+        m.extend(spoke(a, 0.10, 0.195, 0.026, 0.020, 0.010, 0.0725, 0.0900, mat='trim_black'))
+    return m.extend(hub(0.070, r=0.070, cap_mat='trim_chrome'))
+
+
+def al_steelie():
+    """Painted steel wheel: a ring of round holes and a chrome dog-dish cap."""
+    m = barrel(lip_mat='trim_chrome')
+    m.extend(mb_lathe([(0.214, 0.030), (0.200, 0.040), (0.165, 0.052), (0.120, 0.046), (0.100, 0.040)], 'rim', seg=48, axis='x'))
+    m.extend(mb_lathe([(0.112, 0.040), (0.106, 0.052), (0.094, 0.050), (0.070, 0.066), (0.030, 0.078), (0.0, 0.080)], 'trim_chrome', seg=40, axis='x'))
+    for k in range(12):
+        a = 2 * math.pi * k / 12
+        p = Vector((0.0480, math.cos(a) * 0.150, math.sin(a) * 0.150))
+        m.extend(mb_cyl(p - Vector((0.012, 0, 0)), p + Vector((0.0045, 0, 0)), 0.0165, 'trim_black', seg=18))
+    return m
+
+
+def al_drag():
+    """Drag pack: a flat polished centre with five big round holes, on skinnies and slicks."""
+    m = barrel(lip_mat='metal')
+    m.extend(mb_lathe([(0.214, 0.020), (0.196, 0.018), (0.180, 0.026), (0.060, 0.030)], 'metal', seg=48, axis='x'))
+    for k in range(5):
+        a = 2 * math.pi * k / 5 + math.pi / 2
+        p = Vector((0.020, math.cos(a) * 0.128, math.sin(a) * 0.128))
+        m.extend(mb_cyl(p, p + Vector((0.0105, 0, 0)), 0.036, 'trim_black', seg=28))
+        m.extend(mb_lathe([(0.036, 0.0), (0.036, 0.013), (0.040, 0.013), (0.041, 0.0)], 'metal', seg=28, axis='x', center=tuple(p)))
+        b = a + math.pi / 5
+        q = Vector((0.026, math.cos(b) * 0.198, math.sin(b) * 0.198))
+        m.extend(mb_cyl(q - Vector((0.008, 0, 0)), q + Vector((0.006, 0, 0)), 0.007, 'trim_red', seg=10))
+    return m.extend(hub(0.044, r=0.062, cap_mat='trim_red'))
+
+
+OWN = {'muscle': {'al00': ('Magnum five', al_magnum), 'al05': ('Steelie', al_steelie), 'al09': ('Drag pack', al_drag)}}
+
+
+def alloys(car):
+    own = OWN.get(car, {})
+    return [(c,) + own.get(c, (label, fn)) for c, label, fn in ALLOYS]

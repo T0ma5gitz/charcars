@@ -295,43 +295,68 @@ def build_lamp_slots(slot, root, parts):
         e = slot(kind, root)
         for code in pick(codes):
             name = kind + '__' + code
-            pods = None
+            pods, label = None, ''
             if code in ('hl00', 'tl00'):
                 own = CAR in (FC.EYES if kind == 'headlight' else FC.TAILS)      # cc_faces orients its own faces
                 ob = stock_lamp(parts, kind, 'r').to_obj(name, parent=e, recalc=not own)
                 stock_lamp(parts, kind, 'l').to_obj('Lamp_L__' + code, parent=ob, recalc=not own)
             else:
-                if code == 'hl06':
-                    # as deep a pod as the engine bay leaves room for
-                    eng = bvh_world([bpy.data.objects['EngineBay']])
-                    for D in (0.1, 0.09, 0.08, 0.07, 0.06, 0.05):
-                        right, pod, hinge, ang = LP.popup(F, D)
-                        from cc_sculpt import bvh_mb
-                        pb = bvh_mb(pod)
-                        pl = bvh_mb(pod.mirrored_x())
-                        if not pb.overlap(eng) and not pl.overlap(eng):
-                            break
-                    pods = (pod, hinge, ang)
+                label = labels[code]
+                if code == 'hl06' and getattr(C, 'FACE_INSET', 0.0):
+                    label = 'Hideaway'
+                    right, pods = LP.hideaway(F, C.FACE_INSET)
+                elif code == 'hl06' and hasattr(C, 'POPUP'):
+                    from cc_popup import blank
+                    right = blank(F, C.POPUP)
+                elif code == 'hl06':
+                    from cc_popup import shutter
+                    label = 'Shutters'
+                    right, panel, back, drop = shutter(F)
                 else:
                     right = (LP.head_design if kind == 'headlight' else LP.tail_design)(F, code)
                 ob = right.to_obj(name, parent=e, recalc=False)
                 right.mirrored_x().to_obj('Lamp_L__' + code, parent=ob, recalc=False)
-            ob['label'] = labels[code]
-            if pods:
-                pod, hinge, ang = pods
+            ob['label'] = labels[code] if code != 'hl06' else label
+            if label == 'Shutters' and code == 'hl06':
+                for side, sx in (('R', 1), ('L', -1)):
+                    he = L.empty('PopUp_' + side, (F.c.x * sx, F.c.y, F.c.z), ob)
+                    # in the web app's axes: (x, z, -y)
+                    he['back'] = [back.x * sx, back.z, -back.y]
+                    he['slide'] = [drop.x * sx, drop.z, -drop.y]
+                    (panel if sx > 0 else panel.mirrored_x()).to_obj('PopPod_' + side, parent=he, recalc=False)
+            for k, (pod, hinge, ang) in enumerate(pods or []):
                 for side, sx in (('R', 1), ('L', -1)):
                     M3 = Matrix.Diagonal((sx, 1, 1))
                     n, up = M3 @ F.n, M3 @ F.up
                     ax = n.cross(up).normalized()
                     rot = Matrix((ax, n, ax.cross(n))).transposed().to_4x4()
-                    he = bpy.data.objects.new('PopUp_' + side, None)
+                    he = bpy.data.objects.new('PopUp_' + side + ('2' if k else ''), None)
                     he.empty_display_size = 0.05
                     bpy.context.scene.collection.objects.link(he)
                     he.parent = ob
                     he.matrix_basis = Matrix.Translation(M3 @ hinge) @ rot
                     he['open'] = ang
                     bpy.context.view_layer.update()
-                    (pod if sx > 0 else pod.mirrored_x()).to_obj('PopPod_' + side, parent=he, recalc=False)
+                    (pod if sx > 0 else pod.mirrored_x()).to_obj('PopPod_' + side + ('2' if k else ''), parent=he, recalc=False)
+
+
+def build_popups(slot, hinges, ctx):
+    """Pop-up lamps that rise out of the bonnet: a slot of their own on the bonnet's hinge, shown by the
+    web app together with the headlight of the same code."""
+    if not hasattr(C, 'POPUP') or not pick(['hl06']):
+        return
+    import cc_popup as PU
+    well, pod, hinge, ang = PU.build(C.POPUP, bm_bvh(ctx['bn_stock']))
+    e = slot('popup', hinges['bonnet'])
+    both = L.MB()
+    both.extend(well)
+    both.extend(well.mirrored_x())
+    ob = both.to_obj('popup__hl06', parent=e, recalc=False)
+    ob['label'] = 'Pop-Up'
+    for side, sx in (('R', 1), ('L', -1)):
+        he = L.empty('PopUp_' + side, (hinge.x * sx, hinge.y, hinge.z), ob)
+        he['open'] = ang
+        (pod if sx > 0 else pod.mirrored_x()).to_obj('PopPod_' + side, parent=he, recalc=False)
 
 
 def build_wheels(root):
@@ -341,9 +366,13 @@ def build_wheels(root):
     if tr:
         WH.tyre(tr).to_obj('TyreRear', parent=lib, auto_smooth_deg=32, local=True)
     root['tyre_r'] = (ts or {}).get('r', 0.3158)
+    # an alloy can bring its own tyres, no wider than the car's own (the checks use those)
+    for code, (tf, trr) in getattr(C, 'ALLOY_TYRES', {}).items():
+        WH.tyre(tf).to_obj('Tyre__' + code, parent=lib, auto_smooth_deg=32, local=True)
+        WH.tyre(trr).to_obj('TyreRear__' + code, parent=lib, auto_smooth_deg=32, local=True)
     WH.brake_disc().to_obj('BrakeDisc', parent=lib, local=True)
     WH.caliper().to_obj('Caliper', parent=lib, local=True)
-    for code, label, fn in WH.ALLOYS:
+    for code, label, fn in WH.alloys(CAR):
         ob = fn().to_obj('Alloy__' + code, parent=lib, auto_smooth_deg=35, local=True)
         ob['label'] = label
     for name, (y, sx) in (('FL', (B.WHEELBASE_F, -1)), ('FR', (B.WHEELBASE_F, 1)),
@@ -487,6 +516,7 @@ def build_variants(root, parts):
         mb, label = PM['sp'].make_spoiler(ctx, code)
         add_variant(e, 'spoiler__' + code, None, mb, label)
     build_lamp_slots(slot, root, parts)
+    build_popups(slot, hinges, ctx)
     import cc_roof as RF
     roof = RF.Roof([o for o in (parts['body'], parts.get('canopy')) if o is not None])
     ctx['roof'] = roof
@@ -614,26 +644,25 @@ def check_fitment(parts, slots, fit):
         t = bvh_world(boot, M)
         bad = [n for n, b in tails.items() if ov(t, b)]
         record('taillights vs boot %s' % label, len(bad), ', '.join(bad))
-    # pop-up pods: raised against the body, glass and every front part; lowered against the engine bay
+    # pop-ups: raised against the glass; and their lids and shut lines lie on every bonnet's skin, with
+    # nothing of the bonnet standing over them
     pods = [o for o in bpy.data.objects if o.name.startswith('PopPod_')]
-    if pods:
-        up = []
-        for p in pods:
-            he = p.parent
-            mw = he.matrix_world
-            up.append(bvh_world([p], mw @ Matrix.Rotation(he['open'], 4, 'X') @ mw.inverted()))
-        down = bvh_world(pods)
-        record('pop-ups raised vs body + glass', sum(ov(u, body) + ov(u, glass) for u in up))
-        record('pop-ups lowered vs engine bay', ov(down, engine))
-        for v in var_list('fbumper') + var_list('grille') + var_list('bonnet') + var_list('splitter'):
-            t = bvh_world(mesh_children(v))
-            record('pop-ups raised vs %s' % v.name, sum(ov(u, t) for u in up))
-        M = hinge_matrix(hinges['bonnet'], *OPEN['bonnet'])
+    for p in pods:
+        he = p.parent
+        if 'open' not in he:
+            continue
+        mw = he.matrix_world
+        record('%s raised vs glass' % p.name, ov(bvh_world([p], mw @ Matrix.Rotation(he['open'], 4, 'X') @ mw.inverted()), glass))
+    lids = [o for o in bpy.data.objects if o.name.startswith('popup__')]
+    if lids:
+        rim = [v.co for v in lids[0].data.vertices]
         for v in var_list('bonnet'):
-            t = bvh_world(mesh_children(v), M)
-            record('pop-ups raised vs %s open' % v.name, sum(ov(u, t) for u in up))
+            t = bvh_world(mesh_children(v))
+            zz = [(q, t.ray_cast(Vector((q.x, q.y, 3.0)), Vector((0, 0, -1)))[0]) for q in (lids[0].matrix_world @ q for q in rim)]
+            bad = [q for q, h in zz if h is None or not -0.0005 < q.z - h.z < 0.006]
+            record('pop-up lids lie on %s' % v.name, len(bad))
     # tyres at each corner (with the arch kit's track offset) vs body and every outer part
-    tyre = bpy.data.objects['Tyre']
+    tyre = lambda m: L.tyre_of(m)
     for v in var_list('arches'):
         track = v.get('track', 0.0)
         tb = []
@@ -641,7 +670,7 @@ def check_fitment(parts, slots, fit):
             m = bpy.data.objects['Wheel_' + n].matrix_world.translation
             sx = 1 if m.x > 0 else -1
             M = Matrix.Translation((m.x + sx * track, m.y, m.z)) @ Matrix.Diagonal((sx, 1, 1, 1))
-            tb.append(bvh_world([tyre], M))
+            tb.append(bvh_world([tyre(m)], M))
         others = [body, bvh_world(mesh_children(v))]
         n = sum(ov(t, o) for t in tb for o in others)
         record('tyres (track +%.3f) vs body + %s' % (track, v.name), n)
@@ -649,7 +678,7 @@ def check_fitment(parts, slots, fit):
     for n in ('FL', 'FR', 'RL', 'RR'):
         m = bpy.data.objects['Wheel_' + n].matrix_world.translation
         sx = 1 if m.x > 0 else -1
-        tyres0.append(bvh_world([tyre], Matrix.Translation((m.x + sx * 0.05, m.y, m.z)) @ Matrix.Diagonal((sx, 1, 1, 1))))
+        tyres0.append(bvh_world([tyre(m)], Matrix.Translation((m.x + sx * 0.05, m.y, m.z)) @ Matrix.Diagonal((sx, 1, 1, 1))))
     for v in var_list('skirts') + var_list('fbumper') + var_list('rbumper') + var_list('splitter'):
         t = bvh_world(mesh_children(v))
         record('tyres (widest track) vs %s' % v.name, sum(ov(t, tt) for tt in tyres0))

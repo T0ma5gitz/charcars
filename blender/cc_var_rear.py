@@ -149,8 +149,13 @@ def make_exhaust(ctx, code):
         r = size if isinstance(size, float) else min(size) / 2
         flames.append(((x, y - 0.005, zz), fr or r))
     if code == 'ex00':
-        label = 'Stock single'
-        add('round', -0.45, z, 0.034, mat='metal')
+        if getattr(_C, 'EX_STOCK', '') == 'dual':
+            label = 'Stock dual'
+            for sx in (1, -1):
+                add('round', 0.45 * sx, z, 0.034, mat='metal')
+        else:
+            label = 'Stock single'
+            add('round', -0.45, z, 0.034, mat='metal')
     elif code == 'ex01':
         label = 'Twin round'
         for sx in (1, -1):

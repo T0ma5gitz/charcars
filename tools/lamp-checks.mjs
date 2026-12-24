@@ -22,7 +22,7 @@ export default async function (p, out) {
   const chips = await p.$$eval('#panel .hscroll[data-key="slots"] .chip', (l) => l.map((e) => e.textContent));
   ok(chips.includes('Headlights') && chips.includes('Taillights'), 'lamp slots in the parts menu: ' + chips.join(', '));
 
-  for (const id of ['hatch', 'saloon', 'coupe']) {
+  for (const id of ['hatch', 'saloon', 'coupe', 'muscle']) {
     if (id !== 'hatch') { await p.evaluate((i) => window.__charcars.switchCar(i), id); await waitSwap(p); await p.waitForTimeout(400); }
     const n = await p.evaluate(() => { const c = window.__charcars.car; return { hl: c.labels.headlight?.length, tl: c.labels.taillight?.length, pop: Object.keys(c.popups), sel: [c.sel.headlight, c.sel.taillight], vis: ['headlight', 'taillight'].map((s) => Object.values(c.slots[s]).filter((o) => o.visible).length) }; });
     ok(n.hl === 10 && n.tl === 10 && n.pop.join() === 'hl06' && n.vis.join() === '1,1', `${id}: 10 + 10 lamp designs, one of each shown, pop-ups on hl06: ${JSON.stringify(n)}`);
@@ -35,22 +35,22 @@ export default async function (p, out) {
     await pick('taillight', 'tl02'); await p.waitForTimeout(500); await shot(`${id}-tl02`);
     // pop-ups: picking them winks them up and back down
     await pick('headlight', 'hl06');
-    const wink = await p.evaluate(async () => { const c = window.__charcars.car; const q0 = c.popups.hl06[0].base.clone(); let mx = 0;
-      for (let i = 0; i < 16; i++) { await new Promise((r) => setTimeout(r, 70)); mx = Math.max(mx, c.popups.hl06[0].obj.quaternion.angleTo(q0)); }
-      await new Promise((r) => setTimeout(r, 1500)); return { mx, end: c.popups.hl06[0].obj.quaternion.angleTo(q0) }; });
+    const wink = await p.evaluate(async () => { const c = window.__charcars.car; let mx = 0;
+      for (let i = 0; i < 16; i++) { await new Promise((r) => setTimeout(r, 70)); mx = Math.max(mx, c.pop.t); }
+      await new Promise((r) => setTimeout(r, 1500)); return { mx, end: c.pop.t }; });
     ok(wink.mx > 0.6 && wink.end < 0.02, `${id}: pop-ups wink when picked: ${JSON.stringify(wink)}`);
     await shot(`${id}-hl06-down`);
     // lights on: they stand up and stay up
     await p.evaluate(() => { const C = window.__charcars; C.build.fx.lights = true; C.car.setLights(true, true); C.photo.requestRender(); });
     await p.waitForTimeout(1400);
     // the raise runs on frames: under software GL allow it to finish
-    await p.waitForFunction(() => window.__charcars.car.popups.hl06.every((x) => Math.abs(x.obj.quaternion.angleTo(x.base) / x.open - 1) < 0.03), null, { timeout: 12000 }).catch(() => {});
-    const up = await p.evaluate(() => { const c = window.__charcars.car; return c.popups.hl06.map((x) => x.obj.quaternion.angleTo(x.base) / x.open); });
+    await p.waitForFunction(() => window.__charcars.car.pop.t > 0.97, null, { timeout: 12000 }).catch(() => {});
+    const up = await p.evaluate(() => { const c = window.__charcars.car; return c.popups.hl06.map((x) => (x.slide ? x.obj.position.distanceTo(x.pos) / x.back.clone().add(x.slide).length() : x.obj.quaternion.angleTo(x.base) / Math.abs(x.open))); });
     ok(up.every((x) => Math.abs(x - 1) < 0.03), `${id}: pop-ups up with the headlights on: ${up.map((x) => x.toFixed(2))}`);
     await shot(`${id}-hl06-up`);
     await p.evaluate(() => { const C = window.__charcars; C.build.fx.lights = false; C.car.setLights(false, false); });
-    await p.waitForFunction(() => window.__charcars.car.popups.hl06.every((x) => x.obj.quaternion.angleTo(x.base) < 0.02), null, { timeout: 5000 }).catch(() => {});
-    const down = await p.evaluate(() => window.__charcars.car.popups.hl06.map((x) => x.obj.quaternion.angleTo(x.base)));
+    await p.waitForFunction(() => window.__charcars.car.pop.t < 0.02, null, { timeout: 5000 }).catch(() => {});
+    const down = await p.evaluate(() => window.__charcars.car.popups.hl06.map((x) => x.obj.quaternion.angleTo(x.base) + x.obj.position.distanceTo(x.pos)));
     ok(down.every((x) => x < 0.02), `${id}: and back down with them off: ${down.map((x) => x.toFixed(3))}`);
     // every design selects cleanly
     const all = await p.evaluate(() => { const c = window.__charcars.car; const bad = [];

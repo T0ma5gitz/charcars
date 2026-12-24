@@ -14,7 +14,7 @@ import math
 import bmesh
 from mathutils import Vector, Matrix
 from mathutils.bvhtree import BVHTree
-from cc_lib import MB, smooth
+from cc_lib import MB, lerp, smooth
 import cc_shape as S
 
 
@@ -344,6 +344,44 @@ def front_pt(bvhs, x, z, front=True):
 
 def top_pt(bvh, x, y):
     return hit_dir(bvh, (x, y, 4.0), (0, 0, -1))
+
+
+def bulge(bvh, y0, y1, xc, half, h, bevel, front=0.10, rear=0.0, mat='paint_bonnet', nt=5):
+    """A crisp raised panel swept along the bonnet from its rear end y0 to its front end y1. xc(t), half(t)
+    are its centre and half width (t = 0 rear, 1 front); its sides are chamfers `bevel` wide, and the ends
+    ramp down over `front` and `rear` metres. The rim is tucked just under the skin."""
+    m = MB()
+    ys = [y0, y1] + ([y0 + rear] if rear else []) + ([y1 - front] if front else [])
+    ys += [lerp(y0 + rear, y1 - front, k / 24) for k in range(1, 24)]
+    ys = sorted(set(ys))
+    rows = []
+    for y in ys:
+        t = (y - y0) / (y1 - y0)
+        up = 1.0
+        if front and y > y1 - front:
+            up = (y1 - y) / front
+        if rear and y < y0 + rear:
+            up = min(up, (y - y0) / rear)
+        w = half(t) - bevel * 0.0
+        inner = w - bevel
+        us = [-w, -inner] + [lerp(-inner, inner, k / nt) for k in range(1, nt)] + [inner, w]
+        # at a ramped end the flat top runs out to a mitred corner
+        k_ = 1 - up
+        row = []
+        for i, u in enumerate(us):
+            edge = i in (0, len(us) - 1)
+            uu = u if edge else math.copysign(lerp(abs(u), abs(u) * w / inner, k_ * (abs(u) / inner)), u)
+            x = xc(t) + uu
+            q = top_pt(bvh, x, y)[0]
+            z = q.z if q is not None else 0.0
+            row.append(m.add_v((x, y, z + (h * up if not edge else 0.0) - (0.0015 if edge or up < 0.02 else 0.0))))
+        rows.append(row)
+    for a, b in zip(rows, rows[1:]):
+        for i in range(len(a) - 1):
+            m.add_f((a[i], a[i + 1], b[i + 1], b[i]), mat)
+    if not rear:
+        m.add_f(tuple(reversed(rows[0])), mat)
+    return m
 
 
 def side_pt(bvh, y, z, sx=1):

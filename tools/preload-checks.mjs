@@ -30,7 +30,7 @@ export default async function (p) {
   await wait(() => !window.__charcars.backdrops.fade);
 
   // car swaps: no download, no set-up
-  for (const id of ['saloon', 'coupe', 'hatch']) {
+  for (const id of ['saloon', 'coupe', 'muscle', 'hatch']) {
     const a = await progs(), t0 = Date.now();
     await p.evaluate((id) => window.__charcars.switchCar(id), id);
     await wait(() => !window.__charcars.switching);
@@ -51,7 +51,7 @@ export default async function (p) {
   }, 1500);
 
   // parts, kits and roofs on every car
-  for (const id of ['hatch', 'saloon', 'coupe']) {
+  for (const id of ['hatch', 'saloon', 'coupe', 'muscle']) {
     if (await p.evaluate(() => window.__charcars.car.id) !== id) { await p.evaluate((id) => window.__charcars.switchCar(id), id); await wait(() => !window.__charcars.switching); }
     await step(`${id}: every part, kit and roof`, async () => {
       const C = window.__charcars, car = C.car, nf = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
