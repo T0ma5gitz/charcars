@@ -4,7 +4,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { Car, SLOTS } from './car.js';
 import { PANELS, PANEL_KEYS, FINISHES, PAINT_SWATCHES, panelsFor, applyFinish } from './materials.js';
 import { CARS, carSpec, mapPreset } from './cars.js';
-import { DecalManager, hitToLocal, SHAPES, DECAL_FONTS, otherSide, mirrorLook, mirrored } from './decals.js';
+import { DecalManager, hitToLocal, SHAPES, CUTS, DECAL_FONTS, otherSide, mirrorLook, mirrored } from './decals.js';
 import { EngineAudio, ENGINE_PRESETS, CYLS, enginePreset } from './audio.js';
 import { Sound } from './sound.js';
 import { Backdrops, LIGHT_DEFAULT, LIGHT_COLOURS, timeLabel, SCENES } from './scenes.js';
@@ -16,6 +16,7 @@ import { Underglow } from './underglow.js';
 import { makeCard, prepareCard } from './sharecard.js';
 import { runTour, tourDue, resetTour } from './tour.js';
 import { Pace } from './pace.js';
+import { choosePic, addPic, pic, loadPics, tidyPics } from './pics.js';
 import { kitsUnlocked, unlockKits, glassChip, kitSplash } from './kitlock.js';
 
 const $ = (s) => document.querySelector(s);
@@ -706,17 +707,32 @@ function panelTopPaint(P, paint) {
   }
 }
 
-function newDecal(kind) {
-  const d = { id: uid(), kind, text: kind === 'text' ? 'CHARLIE' : kind === 'roundel' ? '7' : '', font: 'Unbounded', color: kind === 'text' ? '#FFFFFF' : '#111214', outline: null, panel: 'door_r', p: [0.05, -0.12, 0.7], n: [1, 0, 0], size: kind === 'stripes' ? 1.2 : kind === 'text' ? 0.7 : 0.4, rot: 0, mirror: !!build.mirror };
+function newDecal(kind, extra) {
+  const d = { id: uid(), kind, text: kind === 'text' ? 'CHARLIE' : kind === 'roundel' ? '7' : '', font: 'Unbounded', color: kind === 'text' ? '#FFFFFF' : '#111214', outline: null, panel: 'door_r', p: [0.05, -0.12, 0.7], n: [1, 0, 0], size: kind === 'stripes' ? 1.2 : kind === 'text' ? 0.7 : 0.4, rot: 0, mirror: !!build.mirror, ...extra };
   // Place it where the camera is looking, if that is a paint panel
   const [cx, cy] = viewCentre();
   const hit = pick(cx, cy, (o) => o.material.name.startsWith('paint_') && o.material.name !== 'paint_mirrors' && o.material.name !== 'paint_hardtop');
   if (hit) { d.panel = hit.object.material.name.slice(6); Object.assign(d, hitToLocal(car, d.panel, hit.point, hitNormal(hit))); }
-  else { if (camera.position.x < 0) { d.panel = 'door_l'; d.p = [-0.05, -0.12, 0.7]; d.n = [-1, 0, 0]; } snapDecal(d); }
+  if (!hit || (kind === 'image' && d.panel === 'body')) {   // (a picture goes on the door, not across the gap beside it)
+    Object.assign(d, { panel: 'door_r', p: [0.05, -0.12, 0.7], n: [1, 0, 0] });
+    if (camera.position.x < 0) { d.panel = 'door_l'; d.p = [-0.05, -0.12, 0.7]; d.n = [-1, 0, 0]; }
+    snapDecal(d);
+    if (kind === 'image') frame(PANEL_VIEW[d.panel], 1);     // and into view
+  }
   build.decals.push(d);
   selDecal = d.id;
   decals.set(d); sfx.decal(); commit(false); renderPanel();
   toast('Drag on the panel to move it');
+}
+
+async function takePicture(file) {
+  const b = build;
+  try {
+    const { id, kept } = await addPic(file);
+    if (build !== b || tab !== 'decals') return;     // moved on while it loaded
+    newDecal('image', { pic: id, cut: 'full', size: 0.5 });
+    if (!kept) toast('This picture will be gone when you close CharCars');
+  } catch (e) { console.warn(e); toast('That picture won’t open. Try another'); }
 }
 
 // centre of the part of the screen the car is framed in (above the sheet, or beside it in landscape)
@@ -743,7 +759,7 @@ function nudge(d, dx, dy) {
 // matching one opposite (put there by hand) is left alone.
 function setMirror(on) {
   build.mirror = on;
-  const twin = (d) => { const m = mirrored(d); return build.decals.some((e) => e !== d && e.kind === d.kind && e.text === d.text && e.panel === m.panel && V3(e.p).distanceTo(V3(m.p)) < 0.12); };
+  const twin = (d) => { const m = mirrored(d); return build.decals.some((e) => e !== d && e.kind === d.kind && e.text === d.text && e.pic === d.pic && e.panel === m.panel && V3(e.p).distanceTo(V3(m.p)) < 0.12); };
   const paired = on ? build.decals.filter(twin) : [];
   for (const d of build.decals) { d.mirror = on && !paired.includes(d); decals.set(d); }
   if (build.decals.length) sfx.decal(); else sfx.click();
@@ -755,15 +771,16 @@ function panelDecals(P) {
     ...[[false, 'One side'], [true, 'Both sides']].map(([v, n]) => h('button', { class: !!build.mirror === v ? 'on' : '', onclick: () => { if (!!build.mirror !== v) setMirror(v); } }, n))));
   P.append(secLabel('ADD A DECAL'));
   const add = h('div', { class: 'hscroll prime', 'data-key': 'add' });
+  add.append(h('button', { class: 'chip accent', id: 'addPic', onclick: () => { sfx.click(); choosePic({ sfx, onFile: takePicture }); } }, '+ Your picture'));
   for (const [k, n] of SHAPES) add.append(h('button', { class: 'chip', onclick: () => newDecal(k) }, '+ ' + n));
   P.append(add);
   if (!build.decals.length) return;
   P.append(secLabel('ON THE CAR', String(build.decals.length)));
   const list = h('div', { class: 'decal-list' });
   for (const d of build.decals) {
-    const name = d.kind === 'text' ? `“${d.text}”` : SHAPES.find((s) => s[0] === d.kind)[1];
+    const name = d.kind === 'image' ? 'Your picture' : d.kind === 'text' ? `“${d.text}”` : SHAPES.find((s) => s[0] === d.kind)[1];
     list.append(h('button', { class: 'decal-item' + (d.id === selDecal ? ' on' : ''), onclick: () => { selDecal = d.id === selDecal ? null : d.id; renderPanel(); } },
-      h('span', { class: 'dot', style: `background:${d.color}` }), name, h('span', { class: 'meta' }, panelName(d.panel) + (d.mirror ? ' ⇄' : ''))));
+      d.kind === 'image' ? h('span', { class: 'dot pic', style: pic(d.pic) ? `background-image:url(${pic(d.pic).url})` : '' }) : h('span', { class: 'dot', style: `background:${d.color}` }), name, h('span', { class: 'meta' }, panelName(d.panel) + (d.mirror ? ' ⇄' : ''))));
   }
   P.append(list);
   const d = build.decals.find((x) => x.id === selDecal);
@@ -777,8 +794,11 @@ function panelDecals(P) {
     for (const [f, n] of DECAL_FONTS) fs.append(h('button', { class: d.font === f ? 'on' : '', onclick: () => { d.font = f; decals.set(d); commit(false); renderPanel(); } }, n));
     P.append(fs);
   }
+  if (d.kind === 'image') {
+    P.append(h('div', { class: 'seg', id: 'picCut' }, ...CUTS.map(([k, n]) => h('button', { class: (d.cut || 'full') === k ? 'on' : '', onclick: () => { d.cut = k; decals.set(d); sfx.decal(); commit(false); renderPanel(); } }, n))));
+  }
   P.append(h('div', { style: 'height:8px' }));
-  P.append(swatchRow(['#FFFFFF', '#111214', '#FF842B', '#C8102E', '#FFD400', '#2F7DE1', '#9ACD32', '#FF5FA2', '#B5A27A', '#8C9096'], d.color, (c, live) => { d.color = c; decals.set(d); sfx.spray(live); if (!live) { commit(false); renderPanel(); } }));
+  if (d.kind !== 'image') P.append(swatchRow(['#FFFFFF', '#111214', '#FF842B', '#C8102E', '#FFD400', '#2F7DE1', '#9ACD32', '#FF5FA2', '#B5A27A', '#8C9096'], d.color, (c, live) => { d.color = c; decals.set(d); sfx.spray(live); if (!live) { commit(false); renderPanel(); } }));
   if (d.kind === 'text') P.append(h('div', { class: 'row' }, h('button', { class: 'btn small' + (d.outline ? ' on' : ''), onclick: () => { d.outline = d.outline ? null : (d.color.toLowerCase() === '#111214' ? '#FFFFFF' : '#111214'); decals.set(d); commit(false); renderPanel(); } }, d.outline ? 'Outline on' : 'Add outline')));
   P.append(slider('Size', 0.05, 1.8, 0.01, d.size, (v) => `${Math.round(v * 100)}cm`, (v) => { d.size = v; scheduleDecal(d); commit(false); }));
   P.append(slider('Rotate', -180, 180, 1, d.rot, (v) => `${v}°`, (v) => { d.rot = v; scheduleDecal(d); commit(false); }));
@@ -1405,7 +1425,7 @@ addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#photoResult'
 // Each build's card shows a studio shot: the car as built, always in the workshop, from the same
 // three-quarter front angle, framed to the car. The workshop is swapped in behind the car for one
 // draw into the canvas, copied off, and the view drawn again, all before the screen shows a frame.
-const THUMB_V = 7, TW = 640, TH = 320;
+const THUMB_V = 8, TW = 640, TH = 320;
 const thumbCam = new THREE.PerspectiveCamera(28, 2, 0.1, 200);
 const _tb = new THREE.Box3(), _tbo = new THREE.Box3(), _tv = new THREE.Vector3(), _tdir = new THREE.Vector3(0.95, 0.24, -1.12).normalize();
 let thumbDirty = true;
@@ -1473,7 +1493,7 @@ async function reshootOld() {
       const m = $('#library'); if (m.hidden || switching || inShowroom()) break;
       const b = garage.builds.find((x) => !x.preview && x.id !== build.id && x.thumbV !== THUMB_V && carCache[x.car]);
       if (!b) break;
-      await new Promise((res) => setTimeout(res, 120));
+      await Promise.all([loadPics(b), new Promise((res) => setTimeout(res, 120))]);
       if ($('#library').hidden || switching) break;
       const c = carCache[b.car];
       try {
@@ -1502,8 +1522,9 @@ function openBuild(id) {
   renderPanel();
 }
 
-// The garage: every build as a card, newest first, with filters by car once there is more than one,
-// and a last card that starts a new build in the showroom
+// The garage: a button that starts a new build in the showroom, always in view above the list, then every
+// build as a card, newest first, with filters by car once there is more than one
+$('#garNew').onclick = () => { sfx.click(); enterShowroom(); };
 const garView = { car: 'all', sort: 'recent' };
 function renderLibrary() {
   const all = garage.builds.filter((b) => !b.preview);
@@ -1538,9 +1559,6 @@ function renderLibrary() {
         all.length > 1 ? h('button', { class: 'btn small danger', onclick: () => deleteBuild(b) }, 'Delete') : null)));
     L.append(li);
   });
-  L.append(h('li', {}, h('button', { class: 'gc-new', style: `animation-delay:${Math.min(list.length, 6) * 0.05}s`, onclick: () => { sfx.click(); enterShowroom(); } },
-    h('span', { class: 'gc-plus', 'aria-hidden': 'true' }),
-    h('span', {}, h('b', {}, 'Start a new build'), h('span', {}, 'Pick a stock car and make it yours')))));
 }
 function svgEl(tag, attrs) { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); return e; }
 // the car's name in its own lettering, small, on its cards
@@ -2110,6 +2128,8 @@ async function boot() {
   // heavy set-up (materials, shaders) would stutter the launch: once Start is tapped it waits for the
   // logo to finish, otherwise it goes straight on (usually while the Start button is showing)
   if (seqRunning) await launchOverP;
+  // (pictures on the car; never hold the launch up for them, they appear when they're ready)
+  await Promise.race([tidyPics(garage.builds).then(() => loadPics(build)), new Promise((r) => setTimeout(r, 1500))]);
   prepareCar(car);
   scene.add(car.root);
   decals = car.decals;
