@@ -8,7 +8,7 @@ const STEPS = [
   { id: 'car', title: 'Spin it', text: 'Drag to spin the car and pinch to zoom. Tap a door, the bonnet or the boot to open it.', live: true },
   { id: 'tabs', sel: '#tabs', title: 'Mod it', text: 'Parts, stance, paint, livery, lights, cabin, sound and scene. Pick a tab, then pick a part.' },
   { id: 'photo', sel: '#btnPhoto', title: 'Show it off', text: 'Photo Mode: pick a lens, add effects, then share a card with your mates.' },
-  { id: 'garage', sel: '#btnGarage', title: 'Your garage', text: 'Every build you make gets a card in here. Tap + at the end to start a new one on any of the three cars.' },
+  { id: 'garage', sel: '#btnGarage', title: 'Your garage', text: 'Every build you make gets a card in here. Tap + at the end to start a new one on any of the four cars.' },
 ];
 
 export function tourDue() {
@@ -34,7 +34,7 @@ export function runTour(hooks) {
         <div class="tw-ring"><img src="${hooks.profileSrc}" alt="" width="112" height="112"></div>
         <div class="tw-kick">WELCOME TO</div>
         <h1 id="twTitle" class="tw-mark"><span>Char</span><span class="acc">Cars</span></h1>
-        <p class="tw-sub">Your garage, Charlie. Three cars, hundreds of parts, all yours.</p>
+        <p class="tw-sub">Your garage, Charlie. Four cars, hundreds of parts, all yours.</p>
         <button class="tw-go" type="button">Show me around</button>
         <button class="tw-skip" type="button">Skip</button>
       </div>

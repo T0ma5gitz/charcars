@@ -35,7 +35,7 @@ export class Car {
     this.trackOffset = 0;
     this.flames = {};    // exhaust code -> [{obj, radius}]
     this.popups = {};    // headlight code -> [{obj, base, open}] (pop-up pods)
-    this.pop = { t: 0, target: 0, wink: false };
+    this.pop = { t: 0, target: 0, wink: false, manual: null };   // manual: Photo Mode's own position (0..1)
     this.lightsOn = false;
     this.stance = { pitch: 0, lift: 0, frac: 0, camber: 0, size: 18, drop: 0 };
     this.hidden = new Set();   // slots a body kit stands in for
@@ -140,9 +140,14 @@ export class Car {
       this.labels[slot].sort((a, b) => a.code.localeCompare(b.code));
     });
     // pop-up headlight pods: hinge empties whose local X is the hinge axis, `open` = raised angle
-    for (const [code, obj] of Object.entries(this.slots.headlight || {})) {
-      const list = [];
-      obj.traverse((c) => { if (c.name.startsWith('PopUp_')) list.push({ obj: c, base: c.quaternion.clone(), open: c.userData.open || 1.2 }); });
+    // (the ones that rise out of the bonnet hang on its hinge, in a slot of their own: popup)
+    for (const [code, obj] of [...Object.entries(this.slots.headlight || {}), ...Object.entries(this.slots.popup || {})]) {
+      const list = this.popups[code] || [];
+      obj.traverse((c) => { if (c.name.startsWith('PopUp_')) {
+        // lids and doors turn by `open`; a shutter draws back, then slides
+        const u = c.userData, V = (a) => new THREE.Vector3(...a);
+        list.push({ obj: c, base: c.quaternion.clone(), pos: c.position.clone(), open: u.open || 0, back: u.slide && V(u.back), slide: u.slide && V(u.slide) });
+      } });
       if (list.length) this.popups[code] = list;
     }
     // flames
@@ -191,10 +196,15 @@ export class Car {
       if (n[1] === 'L') m.scale.x = -1;
       this.wheelMounts[n] = { mount: m, holder, spin, alloy: null, parts, sizeSpin, sizeFixed };
     }
-    const tyre = lib.getObjectByName('Tyre');
-    tyre.updateMatrix();
-    this.tyreGeo = { 18: tyre.geometry };
-    this.tyreMatrix = tyre.matrix.clone();   // geometry -> wheel space (metres)
+    // the tyres on offer: Tyre, TyreRear (a car with wider rears), and Tyre__<alloy> / TyreRear__<alloy>
+    // (an alloy that brings its own). matrix: geometry -> wheel space (metres)
+    this.tyres = {};
+    this.tyreR = root.userData.tyre_r || 0.3158;
+    for (const c of lib.children) if (c.name.startsWith('Tyre')) {
+      c.updateMatrix();
+      const meshes = c.isMesh ? [c] : c.children.filter((m) => m.isMesh);     // a redline tyre has two materials
+      this.tyres[c.name] = { node: c, matrix: c.matrix.clone(), geo: { 18: meshes.map((m) => m.geometry) } };
+    }
   }
 
   _setupPlates() {
@@ -220,6 +230,7 @@ export class Car {
     // a fitted body kit stands in for this slot: remember the choice, show nothing
     const off = this.hidden.has(slot);
     for (const [c, obj] of Object.entries(parts)) obj.visible = !off && c === code;
+    if (slot === 'headlight') for (const [c, obj] of Object.entries(this.slots.popup || {})) obj.visible = !off && c === code;
     if (off) return;
     if (slot === 'headlight') this._popTarget();
     if (slot === 'roof') {
@@ -288,34 +299,53 @@ export class Car {
       w.alloy = src.clone(); w.sizeSpin.add(w.alloy);
     }
     this.sel.alloy = code;
+    if (this.stance) this._fitTyres(this.stance.size);
+  }
+  _tyreKey(wheel) {
+    const own = '__' + this.sel.alloy, T = this.tyres;
+    return (wheel[0] === 'R' ? ['TyreRear' + own, 'Tyre' + own, 'TyreRear', 'Tyre'] : ['Tyre' + own, 'Tyre']).find((k) => T[k]);
+  }
+  _fitTyres(size) {
+    for (const [n, w] of Object.entries(this.wheelMounts)) {
+      const key = this._tyreKey(n);
+      if (w.tyre !== key) {
+        w.spin.remove(w.parts.Tyre);
+        w.parts.Tyre = this.tyres[key].node.clone(); w.spin.add(w.parts.Tyre); w.tyre = key;
+      }
+      const t = w.parts.Tyre, geo = this._tyreFor(key, size);
+      (t.isMesh ? [t] : t.children.filter((m) => m.isMesh)).forEach((m, i) => { m.geometry = geo[i]; });
+    }
   }
 
   // ---------------------------------------------------------------- stance
   // Plus-sizing: the tyre keeps its outside diameter, the alloy (with the brakes behind it) grows
   // and the sidewall gets thinner. The tyre's inner radius is remapped so its bead meets the rim.
-  _tyreFor(size) {
-    if (this.tyreGeo[size]) return this.tyreGeo[size];
-    const g = this.tyreGeo[18].clone(), pos = g.attributes.position;
-    const M = this.tyreMatrix, Mi = M.clone().invert(), v = new THREE.Vector3();
-    const R0 = 0.3158, RIN = 0.2285, k = size / 18, s = (R0 - RIN * k) / (R0 - RIN);
-    for (let i = 0; i < pos.count; i++) {
-      v.fromBufferAttribute(pos, i).applyMatrix4(M);
-      const r = Math.hypot(v.y, v.z);
-      if (r < 1e-6) continue;
-      const r2 = R0 - (R0 - Math.min(r, R0)) * s;
-      v.y *= r2 / r; v.z *= r2 / r;
-      v.applyMatrix4(Mi); pos.setXYZ(i, v.x, v.y, v.z);
-    }
-    g.computeVertexNormals();
-    return (this.tyreGeo[size] = g);
+  _tyreFor(key, size) {
+    const T = this.tyres[key];
+    if (T.geo[size]) return T.geo[size];
+    const M = T.matrix, Mi = M.clone().invert(), v = new THREE.Vector3();
+    const R0 = this.tyreR, RIN = 0.2285, k = size / 18, s = (R0 - RIN * k) / (R0 - RIN);
+    return (T.geo[size] = T.geo[18].map((g0) => {
+      const g = g0.clone(), pos = g.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        v.fromBufferAttribute(pos, i).applyMatrix4(M);
+        const r = Math.hypot(v.y, v.z);
+        if (r < 1e-6) continue;
+        const r2 = R0 - (R0 - Math.min(r, R0)) * s;
+        v.y *= r2 / r; v.z *= r2 / r;
+        v.applyMatrix4(Mi); pos.setXYZ(i, v.x, v.y, v.z);
+      }
+      g.computeVertexNormals();
+      return g;
+    }));
   }
   // how far a wheel cambered by `rad` rises so its lowest point stays on the ground (as cc_stance.py)
-  _camberLift(rad) {
-    const pos = this.tyreGeo[18].attributes.position, v = new THREE.Vector3();
+  _camberLift(key, rad) {
+    const T = this.tyres[key], pos = T.geo[18][0].attributes.position, v = new THREE.Vector3();
     let m0 = 1e9, m1 = 1e9;
     const sn = Math.sin(rad), cs = Math.cos(rad);
     for (let i = 0; i < pos.count; i++) {
-      v.fromBufferAttribute(pos, i).applyMatrix4(this.tyreMatrix);
+      v.fromBufferAttribute(pos, i).applyMatrix4(T.matrix);
       const x = v.x, y = v.y;
       m0 = Math.min(m0, y); m1 = Math.min(m1, x * sn + y * cs);
     }
@@ -359,11 +389,10 @@ export class Car {
     const pitch = (dr - df) / (yf - yr);
     this.stance = { pitch, lift: -df - yf * pitch, frac: hgt, camber: cam, size: s.size || 18, drop: (df + dr) / 2, max: D };
     // wheels
-    const rad = THREE.MathUtils.degToRad(cam), lift = cam ? this._camberLift(rad) : 0;
-    const k = this.stance.size / 18, geo = this._tyreFor(this.stance.size);
+    const rad = THREE.MathUtils.degToRad(cam), k = this.stance.size / 18, lifts = {};
+    this._fitTyres(this.stance.size);
     for (const w of Object.values(this.wheelMounts)) {
-      w.holder.rotation.z = rad; w.holder.position.y = lift;
-      w.parts.Tyre.geometry = geo;
+      w.holder.rotation.z = rad; w.holder.position.y = cam ? (lifts[w.tyre] ??= this._camberLift(w.tyre, rad)) : 0;
       w.sizeSpin.scale.set(1, k, k); w.sizeFixed.scale.set(1, k, k);
     }
     this.setBodyAttitude(0, 0, 0);
@@ -404,15 +433,26 @@ export class Car {
 
   // Pop-ups stand up while the headlights are on; wink() flips them up and back down once
   _popTarget() {
-    this.pop.target = this.popups[this.sel.headlight] && (this.lightsOn || this.pop.wink) ? 1 : 0;
+    this.pop.target = !this.popups[this.sel.headlight] ? 0 : this.pop.manual ?? (this.lightsOn || this.pop.wink ? 1 : 0);
   }
+  // the moving headlights fitted, by name ('Pop-Up', 'Shutters', 'Hideaway'), or null
+  get movingLamps() {
+    const code = this.sel.headlight;
+    if (!this.popups[code] || this.hidden.has('headlight')) return null;
+    return this.labels.headlight.find((l) => l.code === code)?.label || 'Pop-Up';
+  }
+  // hold them anywhere from shut (0) to open (1); null lets them follow the headlights again
+  setPop(v) { this.pop.manual = v; this.pop.wink = false; this._popTarget(); }
   wink() {
     if (!this.popups[this.sel.headlight] || this.lightsOn) return;
     this.pop.wink = true; this._popTarget();
   }
   _popPose(e) {
     const q = new THREE.Quaternion(), X = new THREE.Vector3(1, 0, 0);
-    for (const list of Object.values(this.popups)) for (const p of list) p.obj.quaternion.copy(p.base).multiply(q.setFromAxisAngle(X, p.open * e));
+    for (const list of Object.values(this.popups)) for (const p of list) {
+      if (p.slide) p.obj.position.copy(p.pos).addScaledVector(p.back, Math.min(1, e * 6)).addScaledVector(p.slide, Math.max(0, (e - 0.12) / 0.88));
+      else p.obj.quaternion.copy(p.base).multiply(q.setFromAxisAngle(X, p.open * e));
+    }
   }
 
   setHinge(key, open) { this.hinge[key].target = open ? 1 : 0; }
@@ -431,9 +471,9 @@ export class Car {
     }
     const P = this.pop;
     if (Math.abs(P.t - P.target) > 1e-4) {
-      P.t += Math.sign(P.target - P.t) * Math.min(dt * 2.6, Math.abs(P.target - P.t));
-      // a little overshoot as the pod reaches the top, like the real motor's linkage
-      const t = P.t, e = P.target > 0.5 ? 1 - (1 - t) ** 3 + Math.sin(t * Math.PI) * 0.06 * t : t * t * (3 - 2 * t);
+      P.t += Math.sign(P.target - P.t) * Math.min(dt * 1.7, Math.abs(P.target - P.t));
+      // one steady sweep of the motor, easing off its stops at each end
+      const t = P.t, e = t * t * (3 - 2 * t);
       this._popPose(e);
       moving = true;
     } else if (P.wink) { P.wink = false; this._popTarget(); moving = true; }
@@ -479,6 +519,8 @@ export class Car {
   setLights(on, tail = on) {
     this.lightsOn = on; this.pop.wink = false; this._popTarget();
     this.M.lamp_led.emissiveIntensity = on ? 3.2 : 0.6;
+    this.M.lens_beam.emissiveIntensity = on ? 1.5 : 0; this.M.lens_beam.opacity = on ? 0.72 : 0.18;
+    this.M.lens_yellow.emissiveIntensity = on ? 14 : 1; this.M.lens_yellow.opacity = on ? 0.8 : 0.5;
     this.M.lamp_amber.emissiveIntensity = on ? 0.6 : 0.25;
     this.M.lamp_red.emissiveIntensity = tail ? 2.2 : 0.5;
     // real light from the lamps: beams onto the ground ahead, a red glow behind

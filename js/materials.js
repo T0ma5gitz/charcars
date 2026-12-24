@@ -145,6 +145,7 @@ export function makeMaterials() {
     mesh_wire: std({ color: 0x26272a, roughness: 0.4, metalness: 0.6, alphaMap: T.wire, alphaTest: 0.5, side: THREE.DoubleSide }),
     glass: phys({ color: 0x1a2328, roughness: 0.04, metalness: 0, transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthWrite: false, clearcoat: 1 }),
     lens_clear: phys({ color: 0xffffff, roughness: 0.02, transparent: true, opacity: 0.18, depthWrite: false, clearcoat: 1 }),
+    lens_beam: phys({ color: 0xffffff, roughness: 0.02, transparent: true, opacity: 0.18, depthWrite: false, clearcoat: 1, emissive: 0xfff1da, emissiveIntensity: 0 }),   // setLights
     lens_red: phys({ color: 0x9a0d0d, roughness: 0.05, transparent: true, opacity: 0.78, clearcoat: 1, emissive: 0x400000 }),
     lamp_chrome: std({ color: 0xdddddd, metalness: 1, roughness: 0.15 }),
     lamp_led: std({ color: 0xffffff, emissive: 0xeaf3ff, emissiveIntensity: 0.6 }),
@@ -158,6 +159,8 @@ export function makeMaterials() {
     lens_yellow: phys({ color: 0xffc21a, roughness: 0.04, transparent: true, opacity: 0.5, depthWrite: false, clearcoat: 1, emissive: 0x2a1c00 }),
     interior_main: std({ color: 0x232427, roughness: 0.85, side: THREE.DoubleSide }),
     interior_trim: std({ color: 0x18191b, roughness: 0.6, side: THREE.DoubleSide }),
+    stripe: phys({ color: 0xf4f2ec, roughness: 0.28, clearcoat: 1 }),
+    tyre_line: std({ color: 0xc41a1c, roughness: 0.7, side: THREE.DoubleSide }),
     trim_red: phys({ color: 0xd3121a, roughness: 0.3, clearcoat: 1 }),
     interior_accent: std({ color: 0xff842b, roughness: 0.75 }),
     carpet: std({ color: 0x141416, roughness: 1, side: THREE.DoubleSide }),

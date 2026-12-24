@@ -35,6 +35,17 @@ export const CARS = [
       spoiler: [1, 3, 2, 5, 7, 8, 8, 5, 10, 6],
     },
   },
+  {
+    id: 'muscle', name: 'Outlaw', kind: 'Muscle fastback', blurb: 'Big V8, bigger attitude',
+    url: 'assets/cars/muscle.glb',
+    open: { door_l: -60, door_r: 60, bonnet: 50, boot: -56 },
+    geo: { nose: -2.40, fAxle: -1.44, rAxle: 1.34, tail: 2.44, roof: 1.30 },
+    stock: { color: '#1E4D2B', finish: 'metallic', plate: '0UT L4W', engine: 'v8' },
+    intensity: {
+      rbumper: [1, 2, 3, 5, 4, 5, 7, 7, 9, 10], bonnet: [1, 3, 5, 4, 10, 5, 6, 4, 6, 9],
+      alloy: [1, 3, 3, 5, 6, 2, 6, 6, 4, 10],
+    },
+  },
 ];
 export const CAR_IDS = CARS.map((c) => c.id);
 export const carSpec = (id) => CARS.find((c) => c.id === id) || CARS[0];
