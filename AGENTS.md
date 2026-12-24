@@ -13,7 +13,7 @@ It is a standalone, buildless static web app with its own URL, manifest scope an
 
 ## Layout
 - `web/`: the deployed site and nothing else. `index.html`, `css/`, `js/`, `vendor/three` (r170),
-  `fonts/` (OFL), `icons/`, `assets/cars/<id>.glb` and `<id>.webp` (picker card), `manifest.webmanifest`,
+  `fonts/` (OFL), `icons/`, `assets/cars/<id>.glb`, `manifest.webmanifest`,
   `sw.js`.
 - `blender/`: the cars' source. Three cars: `hatch` (Rocket), `saloon` (Ronin), `coupe` (Kitsune).
   - `build_car.py` rebuilds one car from scratch (`CC_CAR=<id>`): body, details, wheels, 11 slots × 10
@@ -445,3 +445,15 @@ VW=420 VH=912 node apptest.mjs ../test-shots v3-checks.mjs   # iPhone Air portra
 ```
 `window.__charcars` exposes the car on show, garage, framing, `switchCar` and capture helpers for
 tests. `VW=420 VH=912 node apptest.mjs ../test-shots car-checks.mjs` runs the multi-car checks.
+
+## Stock faces and the loading messages (v4.19)
+- `blender/cc_faces.py` draws each car's factory lamps (`EYES`, `TAILS`) and the mouth shapes
+  (`grin()`); the matching bumper and grille are `fb00` and `gr00` in each car's parts file. A lamp
+  whose skin should join the bodywork uses `masked()`. Leave a hair's gap to the grille: skins that
+  overlap fail the "headlights vs grille" check.
+- Quick look while designing: `CC_CAR=<id> CC_CODES=00,03 python blender/build_car.py` builds only the
+  designs ending in those numbers, with no kits and no checks, to `blender/out/<id>-quick.glb`.
+  `tools/look.mjs` renders it (raw and quick GLBs only: the preview page has no meshopt decoder).
+- Loading page: `loadStage` / `loadPark` in `main.js` say what `preloadAll` is doing; `LOAD_MSGS` holds
+  the lines for each stage and `loadMessages()` cycles them. New car: add nothing, its name is used.
+- Garage portraits carry `THUMB_V`; bump it when a stock car's looks change so they are re-shot.

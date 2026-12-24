@@ -27,10 +27,15 @@ def make_fb(ctx, code):
     plate_w = 0.25
     label = ''
     if code == 'fb00':
-        label = 'Stock'
+        label = 'Scowl'
+        # a mouth that turns down at the corners, its lip creased over the top; a slashed duct each side
+        K.refine(P.bm, 0.03)
+        P.shape(K.plateau([(-0.60, 0.262), (0.60, 0.262), (0.44, 0.445), (-0.44, 0.445)], -0.014, 0.012))
         P.snapshot()
-        P.cut([S.rect(0, 0.335, 0.86, 0.05, r=0.012)], depth=0.04, back='mesh_dark', both=False)
-        P.cut([S.rect(0.645, 0.345, 0.15, 0.062, r=0.012)], depth=0.03, back='trim_black')
+        P.cut([[(-0.555, 0.275), (-0.36, 0.30), (0.36, 0.30), (0.555, 0.275), (0.405, 0.428), (-0.405, 0.428)]],
+              depth=0.085, back='trim_black', both=False)
+        P.cut([[(0.655, 0.285), (0.775, 0.30), (0.775, 0.455), (0.735, 0.445)]], depth=0.05, back='mesh_dark')
+        plate_z = 0.52
     elif code == 'fb01':
         label = 'Tourer'
         # a crisp chin shelf and three intakes split by body-colour bars, fogs in the outer pair
@@ -117,9 +122,11 @@ def make_fb(ctx, code):
 
     # ---- bolt-ons, all placed on the finished surface
     if code == 'fb00':
-        P.add(bar_across(pre, -0.80, 0.80, 0.47, 0.026, 0.008, 'rubber', inset=-0.003, n=30))
-        for sx in (1, -1):
-            P.add(fog_lamp(0.645 * sx, 0.345, yf(0.645 * sx, 0.345) - 0.012, round_=False, w=0.13, h=0.046))
+        # an intercooler fills the mouth
+        yc = min(yf(x, z) for x in (-0.38, 0, 0.38) for z in (0.31, 0.42)) - 0.05
+        P.add(mb_box((0, yc, 0.36), (0.72, 0.05, 0.115), 'metal_dark'))
+        for k in range(12):
+            P.add(mb_box((0, yc + 0.026, 0.308 + k * 0.0095), (0.70, 0.004, 0.003), 'metal'))
     elif code == 'fb01':
         for sx in (1, -1):
             P.add(fog_lamp(0.47 * sx, 0.40, yf(0.47 * sx, 0.40) - 0.03, r=0.03))
@@ -300,10 +307,12 @@ def make_grille(ctx, code):
     full = S.shrink_poly(poly, 0.016)
     label = ''
     if code == 'gr00':
-        label = 'Stock slats'
-        o.extend(g.frame(poly, 'trim_chrome'))
-        g.bars_h(full, 3, 0.014, 'trim_chrome', depth=0.02)
-        o.extend(g.badge(0.0, VC, 0.032, d=-0.01))
+        label = 'War mask'
+        # a narrow shield nose, pinched at the chin, between brows that run down into it
+        sh = [(-0.215, 0.722), (0.215, 0.722), (0.15, 0.638), (-0.15, 0.638)]
+        g.nose('paint_body', [sh], fn=K.mirror(K.ridge((0.30, 0.70), (0.04, 0.742), 0.007, 0.02)), depth=0.03, gap=0.0003)
+        g.bars_v(S.shrink_poly(sh, 0.006), 13, 0.005, 'trim_gloss', d=0.012, tilt=math.radians(25))
+        o.extend(g.badge(0.0, 0.682, 0.027, d=0.0))
     elif code == 'gr01':
         label = 'Black mesh'
         o.extend(g.frame(poly, 'trim_gloss'))

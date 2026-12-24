@@ -20,7 +20,13 @@ def mirror(sx, bvh, y, z, reach=0.11, style='round'):
     o.extend(mb_box((x0 + 0.006, y + 0.02, z - 0.005), (0.026, 0.085, 0.046), 'trim_black', bevel=0.008))
     c = Vector((x0 + reach, y - 0.005, z + 0.03))
     o.extend(mb_box(((x0 + c.x) / 2, y, z + 0.008), (reach - 0.02, 0.028, 0.02), 'trim_black', bevel=0.006))
-    if style == 'aero':
+    shell_mat = 'paint_mirrors'
+    if style == 'chrome':
+        # small round chrome bullet on a bright stalk
+        prof = [(0.0, 0.05), (0.018, 0.044), (0.036, 0.026), (0.045, 0.004), (0.046, -0.012)]
+        sxr, szr = 1.12, 1.0
+        shell_mat = 'trim_chrome'
+    elif style == 'aero':
         # slim, angular housing for the coupe
         prof = [(0.0, 0.03), (0.026, 0.029), (0.046, 0.018), (0.054, 0.0), (0.055, -0.016)]
         sxr, szr = 1.45, 0.72
@@ -35,7 +41,7 @@ def mirror(sx, bvh, y, z, reach=0.11, style='round'):
         rows.append([shell.add_v((c.x + math.cos(a) * r * sxr, c.y + yy, c.z + math.sin(a) * r * szr)) for (r, yy) in prof])
     for k in range(seg):
         for i in range(len(prof) - 1):
-            shell.add_f((rows[k][i], rows[k + 1][i], rows[k + 1][i + 1], rows[k][i + 1]), 'paint_mirrors')
+            shell.add_f((rows[k][i], rows[k + 1][i], rows[k + 1][i + 1], rows[k][i + 1]), shell_mat)
     o.extend(shell)
     gl = MB()
     rr = prof[-1][0] - 0.004
@@ -50,7 +56,11 @@ def mirror(sx, bvh, y, z, reach=0.11, style='round'):
 def door_handle(sx, bvh, y, z, style='pull'):
     x = side_x(bvh, y, z, 1) or 0.86
     o = MB()
-    if style == 'flap':
+    if style == 'chrome':
+        o.extend(mb_box((x + 0.010, y, z), (0.012, 0.15, 0.016), 'trim_chrome', bevel=0.005))
+        o.extend(mb_cyl((x - 0.004, y + 0.06, z), (x + 0.012, y + 0.06, z), 0.012, 'trim_chrome', seg=14))
+        o.extend(mb_box((x + 0.002, y - 0.06, z), (0.01, 0.02, 0.014), 'trim_chrome', bevel=0.003))
+    elif style == 'flap':
         # flush flap handle with a body-colour paddle in a dark recess (90s saloon)
         o.extend(mb_box((x - 0.002, y, z), (0.012, 0.15, 0.04), 'mesh_dark', bevel=0.006))
         o.extend(mb_box((x + 0.003, y + 0.006, z + 0.002), (0.008, 0.12, 0.028), 'trim_chrome', bevel=0.005))
@@ -218,6 +228,47 @@ def interior(k):
 
 
 # ---------------------------------------------------------------- engine bay (longitudinal)
+def v8(yf, yr):
+    """A big carburetted V8: finned chrome rocker covers in a vee, a round chrome air cleaner on top,
+    ignition leads, a belt drive with a six-blade fan and tubular headers."""
+    o = MB()
+    yc, L_ = (yf + yr) / 2, yf - yr
+    o.extend(mb_box((0, yc, 0.44), (0.34, L_, 0.24), 'metal_dark', bevel=0.02))
+    o.extend(mb_box((0, yc, 0.615), (0.20, L_ - 0.10, 0.10), 'metal', bevel=0.02))                 # intake manifold
+    for sx in (1, -1):
+        M = Matrix.Translation((0.185 * sx, yc, 0.575)) @ Matrix.Rotation(math.radians(38 * sx), 4, 'Y')
+        o.extend(mb_box((0, 0, 0.0), (0.15, L_ - 0.03, 0.15), 'metal_dark', bevel=0.015).transformed(M))
+        o.extend(mb_box((0, 0, 0.098), (0.125, L_ - 0.07, 0.055), 'trim_chrome', bevel=0.02).transformed(M))
+        for q in range(7):
+            o.extend(mb_box(((q - 3) * 0.014, 0, 0.128), (0.005, L_ - 0.16, 0.008), 'trim_chrome').transformed(M))
+        for i in range(4):
+            y = lerp(yf - 0.10, yr + 0.10, i / 3)
+            # headers sweeping down and back to a collector, a lead from the distributor to each plug
+            a, b, c = (0.30 * sx, y, 0.50), (0.39 * sx, y - 0.03, 0.44), (0.40 * sx, lerp(y, yr, 0.45), 0.36)
+            o.extend(mb_cyl(a, b, 0.021, 'metal', seg=10))
+            o.extend(mb_cyl(b, c, 0.021, 'metal', seg=10))
+            o.extend(mb_cyl((0.02 * sx, yr + 0.05, 0.72), (0.20 * sx, y, 0.715), 0.0045, 'trim_red', seg=6))
+        o.extend(mb_cyl((0.40 * sx, yc, 0.36), (0.36 * sx, yr - 0.05, 0.28), 0.036, 'metal', seg=12))
+    # four-barrel carburettor under a round chrome air cleaner with a red element
+    o.extend(mb_box((0, yc + 0.03, 0.685), (0.15, 0.17, 0.05), 'metal', bevel=0.01))
+    c = (0.0, yc + 0.03, 0.0)
+    o.extend(mb_lathe([(0.0, 0.712), (0.150, 0.712), (0.158, 0.718), (0.150, 0.724)], 'trim_chrome', seg=40, axis='z', center=c))
+    o.extend(mb_lathe([(0.143, 0.722), (0.143, 0.748)], 'trim_red', seg=40, axis='z', center=c))
+    o.extend(mb_lathe([(0.150, 0.747), (0.158, 0.753), (0.148, 0.762), (0.03, 0.768), (0.0, 0.768)], 'trim_chrome', seg=40, axis='z', center=c))
+    o.extend(mb_lathe([(0.012, 0.766), (0.012, 0.778), (0.0, 0.780)], 'trim_chrome', seg=12, axis='z', center=c))
+    o.extend(mb_cyl((0, yr + 0.05, 0.62), (0, yr + 0.05, 0.73), 0.042, 'plastic_black', seg=16))         # distributor
+    # belt drive and fan
+    for (x, z, r) in ((0.0, 0.40, 0.085), (0.0, 0.56, 0.07), (0.17, 0.60, 0.045), (-0.17, 0.58, 0.05)):
+        o.extend(mb_cyl((x, yf + 0.02, z), (x, yf + 0.05, z), r, 'metal', seg=24))
+    for q in range(6):
+        a = 2 * math.pi * q / 6
+        o.extend(mb_box((0, 0, 0.10), (0.06, 0.006, 0.13), 'metal').transformed(
+            Matrix.Translation((0, yf + 0.085, 0.56)) @ Matrix.Rotation(a, 4, 'Y') @ Matrix.Rotation(0.5, 4, 'Z')))
+    o.extend(mb_cyl((0, yf + 0.05, 0.56), (0, yf + 0.10, 0.56), 0.03, 'metal_dark', seg=14))
+    o.extend(mb_cyl((0.08, yf - 0.02, 0.66), (0.24, yf + 0.20, 0.64), 0.024, 'hose', seg=12))           # top hose
+    return o
+
+
 def engine_bay(k):
     """Front-mid longitudinal engine. k: firewall y, radiator y, inner wing x, tower y, cylinders."""
     o = MB()
@@ -255,6 +306,13 @@ def engine_bay(k):
     yf, yr = blk
     yc = (yf + yr) / 2
     L_ = yf - yr
+    if k.get('style') == 'v8':
+        o.extend(v8(yf, yr))
+        o.extend(mb_box((0.0, (yr + fw) / 2, 0.40), (0.26, abs(yr - fw) + 0.02, 0.24), 'metal_dark', bevel=0.03))
+        o.extend(mb_box((0.50, fw + 0.20, 0.60), (0.18, 0.24, 0.18), 'battery', bevel=0.01))
+        o.extend(mb_box((-0.50, fw + 0.18, 0.62), (0.13, 0.16, 0.13), 'coolant', bevel=0.02))
+        walls.extend(o.transformed(Matrix.Translation((0, 0, k.get('dz', 0.0)))))
+        return walls
     o.extend(mb_box((0.0, yc, 0.46), (0.30, L_, 0.28), 'metal', bevel=0.02))
     o.extend(mb_box((0.0, yc, 0.64), (0.26, L_ - 0.04, 0.09), 'metal_dark', bevel=0.02))
     o.extend(mb_box((0.0, yc, 0.705), (0.22, L_ - 0.08, 0.05), 'engine_cover', bevel=0.02))

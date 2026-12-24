@@ -1,6 +1,6 @@
 // CharCars offline cache. Bump CACHE on every release.
 // Install fetches with cache:'reload' so a new version never copies stale files from the HTTP cache.
-const CACHE = 'charcars-v4.18.0';
+const CACHE = 'charcars-v4.19.0';
 const CORE = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
   'js/main.js', 'js/cars.js', 'js/car.js', 'js/materials.js', 'js/decals.js', 'js/audio.js', 'js/scenes.js', 'js/garage.js', 'js/splash.js', 'js/sheet.js', 'js/sound.js', 'js/photofx.js', 'js/underglow.js', 'js/tops.js', 'js/sharecard.js', 'js/scenekit.js', 'js/scene-fuji.js', 'js/scene-whilton.js', 'js/scene-home.js', 'js/home-props.js', 'js/scene-workshop.js', 'js/tour.js', 'js/kitlock.js',
@@ -13,7 +13,6 @@ const CORE = [
   'fonts/yuji-boku-0.woff2', 'fonts/yuji-boku-2.woff2', 'fonts/mochiy-pop-one-0.woff2', 'fonts/mochiy-pop-one-1.woff2', 'fonts/mochiy-pop-one-2.woff2', 'fonts/racing-sans-one-0.woff2',
   'icons/apple-touch-icon.png', 'icons/icon-192.png', 'icons/icon-512.png',
   'assets/cars/hatch.glb', 'assets/cars/saloon.glb', 'assets/cars/coupe.glb',
-  'assets/cars/hatch.webp', 'assets/cars/saloon.webp', 'assets/cars/coupe.webp',
   'assets/profile.webp', 'assets/profile-sm.webp',
 ];
 self.addEventListener('install', (e) => {

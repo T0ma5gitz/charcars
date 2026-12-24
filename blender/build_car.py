@@ -35,6 +35,11 @@ ROOT = os.path.dirname(HERE)
 OUT_GLB = os.path.join(HERE, 'out', CAR + '-raw.glb')   # compressed into web/assets/cars/<car>.glb
 OUT_BLEND = os.path.join(HERE, CAR + '.blend')
 STAGE = os.environ.get('CC_STAGE', 'all')               # 'body': body, lamps and wheels only (quick look)
+ONLY = [c for c in os.environ.get('CC_CODES', '').split(',') if c]   # quick look: only variants ending in these (no kits, no checks)
+
+
+def pick(codes):
+    return [c for c in codes if not ONLY or c[-2:] in ONLY]
 
 
 def reset():
@@ -90,11 +95,57 @@ def build_body(root):
             parts['fbumper_bm'] = bmg
         elif g == 'rbumper':
             parts['rbumper_bm'] = bmg
+    inset_face(root, holes)
     parts['holes'] = holes
     parts['regions'] = regions
     liner.to_obj('ArchLiners', parent=root)
     print('body built in %.1fs' % (time.time() - t0))
     return parts
+
+
+def inset_face(root, holes):
+    """Deep-set lamps and grille (spec FACE_INSET / TAIL_INSET, metres): the lens patches and the grille
+    aperture move back into the car, all together, and a tunnel joins them to the bodywork. Every lamp
+    and grille design is laid out on those patches, so all of them sit deep on such a car."""
+    for key, sign, names, nm in (('FACE_INSET', 1, ('headlight_l', 'grille', 'headlight_r'), 'FaceTunnel'),
+                                 ('TAIL_INSET', -1, ('taillight_l', 'taillight_r'), 'TailTunnel')):
+        d = getattr(C, key, 0.0)
+        if not d:
+            continue
+        groups = [names] if sign > 0 else [(n,) for n in names]
+        o = L.MB()
+        for g in groups:
+            bm = bmesh.new()
+            for n in g:
+                me = bpy.data.meshes.new('t')
+                holes[n].to_mesh(me)
+                bm.from_mesh(me)
+                bpy.data.meshes.remove(me)
+            bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
+            bm.normal_update()
+            loop = [v.co.copy() for v in D.boundary_loop(bm)]
+            back = Vector((0, -d * sign, 0))
+            k = len(loop)
+            cz = sum(p.z for p in loop) / k
+            trim = getattr(C, 'FACE_TRIM', 'trim_chrome')
+            # a bright bead round the mouth, then dark walls straight back
+            rings = []
+            for off, lift in ((0.0, 0.0), (0.004, 0.0035), (-0.010, 0.0035), (-0.010, 0.0)):
+                rings.append([o.add_v(p + Vector((0, off * sign, 0)) + Vector((0, 0, (lift if p.z < cz else -lift)))) for p in loop])
+            rings.append([o.add_v(p + back) for p in loop])
+            for r, (a, b) in enumerate(zip(rings, rings[1:])):
+                m = trim if r < 3 else 'trim_black'
+                for i in range(k):
+                    j = (i + 1) % k
+                    o.add_f((a[i], a[j], b[j], b[i]), m)
+            bm.free()
+        for n in names:
+            for v in holes[n].verts:
+                v.co.y -= d * sign
+            holes[n].normal_update()
+        ob = o.to_obj(nm, parent=root, recalc=False)
+        for m in ob.data.materials:
+            m.use_backface_culling = False
 
 
 def split_obj(ob, pred, name, parent):
@@ -206,6 +257,10 @@ def build_details_kit(root, parts):
 def stock_lamp(parts, kind, side):
     """The car's own factory lamp (variant hl00 / tl00) for one side, as an MB."""
     import cc_kit as KT
+    import cc_faces as FC
+    own = (FC.factory_eye if kind == 'headlight' else FC.factory_tail)(CAR, parts['holes'][kind + '_r'])
+    if own is not None:
+        return own if side == 'r' else own.mirrored_x()
     lamps = getattr(C, 'LAMPS', None)
     sx = -1 if side == 'l' else 1
     hole = parts['holes'][kind + '_' + side]
@@ -232,17 +287,19 @@ def build_lamp_slots(slot, root, parts):
     """Headlight and taillight slots: ten designs each (cc_lamps), both sides in one variant.
     The variant object is the right-hand lamp; the left-hand lamp is its child Lamp_L__<code>."""
     import cc_lamps as LP
+    import cc_faces as FC
     FH = LP.LampFrame(parts['holes']['headlight_r'])
     FT = LP.LampFrame(parts['holes']['taillight_r'])
     for kind, codes, labels, F in (('headlight', LP.HL_CODES, LP.HL_LABELS, FH),
                                    ('taillight', LP.TL_CODES, LP.TL_LABELS, FT)):
         e = slot(kind, root)
-        for code in codes:
+        for code in pick(codes):
             name = kind + '__' + code
             pods = None
             if code in ('hl00', 'tl00'):
-                ob = stock_lamp(parts, kind, 'r').to_obj(name, parent=e)
-                stock_lamp(parts, kind, 'l').to_obj('Lamp_L__' + code, parent=ob)
+                own = CAR in (FC.EYES if kind == 'headlight' else FC.TAILS)      # cc_faces orients its own faces
+                ob = stock_lamp(parts, kind, 'r').to_obj(name, parent=e, recalc=not own)
+                stock_lamp(parts, kind, 'l').to_obj('Lamp_L__' + code, parent=ob, recalc=not own)
             else:
                 if code == 'hl06':
                     # as deep a pod as the engine bay leaves room for
@@ -279,7 +336,11 @@ def build_lamp_slots(slot, root, parts):
 
 def build_wheels(root):
     lib = L.empty('WheelLib', (0, 0, 0), root)
-    WH.tyre().to_obj('Tyre', parent=lib, auto_smooth_deg=50, local=True)
+    ts, tr = getattr(C, 'TYRE', None), getattr(C, 'TYRE_REAR', None)
+    WH.tyre(ts).to_obj('Tyre', parent=lib, auto_smooth_deg=50 if not ts else 32, local=True)
+    if tr:
+        WH.tyre(tr).to_obj('TyreRear', parent=lib, auto_smooth_deg=32, local=True)
+    root['tyre_r'] = (ts or {}).get('r', 0.3158)
     WH.brake_disc().to_obj('BrakeDisc', parent=lib, local=True)
     WH.caliper().to_obj('Caliper', parent=lib, local=True)
     for code, label, fn in WH.ALLOYS:
@@ -381,39 +442,39 @@ def build_variants(root, parts):
 
     t0 = time.time()
     e = slot('fbumper', root)
-    for code in PM['fb'].FB_CODES:
+    for code in pick(PM['fb'].FB_CODES):
         bm, extra, label, plate = PM['fb'].make_fb(ctx, code)
         ob = B.bm_to_named_obj(bm, 'fbumper__' + code, regions, gap=0.0, parent=e, sharp_deg=30)
         add_variant(e, 'fbumper__' + code, ob, extra, label)
         L.empty('PlateMount__' + code, plate, ob)
     e = slot('rbumper', root)
-    for code in PM['rb'].RB_CODES:
+    for code in pick(PM['rb'].RB_CODES):
         bm, extra, label = PM['rb'].make_rb(ctx, code)
         ob = B.bm_to_named_obj(bm, 'rbumper__' + code, regions, gap=0.0, parent=e, sharp_deg=30)
         add_variant(e, 'rbumper__' + code, ob, extra, label)
     e = slot('bonnet', hinges['bonnet'])
-    for code in PM['bn'].BN_CODES:
+    for code in pick(PM['bn'].BN_CODES):
         bm, extra, label = PM['bn'].make_bonnet(ctx, code)
         ob = B.bm_to_named_obj(bm, 'bonnet__' + code, regions, gap=0.0, parent=e, sharp_deg=30)
         add_variant(e, 'bonnet__' + code, ob, extra, label)
     e = slot('splitter', root)
-    for code in VF.SPLIT_CODES:
+    for code in pick(VF.SPLIT_CODES):
         mb, label = VF.make_splitter(ctx, code)
         add_variant(e, 'splitter__' + code, None, mb, label)
     e = slot('grille', root)
-    for code in PM['gr'].GRILLE_CODES:
+    for code in pick(PM['gr'].GRILLE_CODES):
         mb, label = PM['gr'].make_grille(ctx, code)
         add_variant(e, 'grille__' + code, None, mb, label)
     e = slot('skirts', root)
-    for code in VS.SK_CODES:
+    for code in pick(VS.SK_CODES):
         mb, label = VS.make_skirt(ctx, code)
         add_variant(e, 'skirts__' + code, None, mb, label)
     e = slot('arches', root)
-    for code in VS.AR_CODES:
+    for code in pick(VS.AR_CODES):
         mb, label, track = VS.make_arches(ctx, code)
         add_variant(e, 'arches__' + code, None, mb, label, {'track': track})
     e = slot('spoiler', hinges['boot'])
-    for code in PM['sp'].SP_CODES:
+    for code in pick(PM['sp'].SP_CODES):
         mb, label = PM['sp'].make_spoiler(ctx, code)
         add_variant(e, 'spoiler__' + code, None, mb, label)
     build_lamp_slots(slot, root, parts)
@@ -421,19 +482,21 @@ def build_variants(root, parts):
     roof = RF.Roof([o for o in (parts['body'], parts.get('canopy')) if o is not None])
     ctx['roof'] = roof
     e = slot('roof', root)
-    for code in RF.RF_CODES:
+    for code in pick(RF.RF_CODES):
         mb = RF.make_roof(roof, code)
         ob = add_variant(e, 'roof__' + code, None, mb, RF.RF_LABELS[code])
     if getattr(C, 'CONVERTIBLE', False):
         import cc_tops as TP
         TP.build_tops(e, root, parts, add_variant, RF.RF_LABELS)
     e = slot('exhaust', root)
-    for code in VR.EX_CODES:
+    for code in pick(VR.EX_CODES):
         mb, flames, label = VR.make_exhaust(ctx, code)
         ob = add_variant(e, 'exhaust__' + code, None, mb, label)
         for i, (p, r) in enumerate(flames):
             fe = L.empty('Flame__%s_%d' % (code, i), p, ob)
             fe['radius'] = r
+    if ONLY:
+        return slots, fit, ctx
     import cc_kits as KT
     t1 = time.time()
     KT.build_kits(root, parts, slots, add_variant)
@@ -608,6 +671,11 @@ def main():
         split_canopy(root, parts)
     build_wheels(root)
     slots, fit, ctx = build_variants(root, parts)
+    if ONLY:
+        out = OUT_GLB.replace('-raw', '-quick')
+        export(out)
+        print('exported quick look', out)
+        return
     rep = check_fitment(parts, slots, fit)
     import cc_stance as ST
     st, st_bad = ST.analyse(root, slots)

@@ -26,6 +26,9 @@ CREASE_ROWS = C.CREASE_ROWS
 # x offsets of the side rows j1..j10 from the half-width, and the step in to the glasshouse at the belt
 SIDE_DX = getattr(C, 'SIDE_DX', (-0.30, -0.07, -0.024, -0.007, 0.0, 0.004, 0.004, 0.001, -0.006, -0.021))
 TUMBLE = getattr(C, 'TUMBLE', 0.045)
+# last word on every cage point: TWEAK(row, station y, station s, x, y, z) -> (x, y, z), for a car whose
+# surfaces the shared profile cannot draw (hips, wedges, flat sides)
+TWEAK = getattr(C, 'TWEAK', None)
 
 
 def profile(y, s):
@@ -86,14 +89,17 @@ def profile(y, s):
         yy = y
         if s < 1.0:
             # plan-view superellipse corner: base station (s=1) to the row's tip
-            n = 2.5
+            n = getattr(C, 'SE_N', 2.5)
             f = (1 - s ** n) ** (1 / n)
             if y > 0:
                 yb, yf = C.NOSE_BASE_Y, C.NOSE_Y + OFF_F[j]
             else:
                 yb, yf = C.TAIL_BASE_Y, C.TAIL_Y - OFF_R[j]
             yy = yb + (yf - yb) * f
-        out.append((x * s, yy, z))
+        if TWEAK is not None:
+            out.append(TWEAK(j, y, s, x * s, yy, z))
+        else:
+            out.append((x * s, yy, z))
     return out
 
 

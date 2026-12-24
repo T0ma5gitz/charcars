@@ -11,16 +11,16 @@ const VIEWS = {
   cabin: [1.8, 1.9, 0.6, 0, 0.75, 0.0], bay: [1.6, 2.6, -3.6, 0, 0.6, -1.6], baylow: [1.2, 1.5, -3.4, 0, 0.5, -1.6],
 };
 const views = (viewsS || 'side,f34,r34,front').split(',');
-const W = 900, H = 560;
+const W = +(process.env.W||900), H = +(process.env.H||560);
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const p = await b.newPage({ viewport: { width: W, height: H } });
 p.on('pageerror', (e) => console.log('pageerror', e.message));
 await p.goto(`http://localhost:8099/tools/preview.html?fov=24&glb=${encodeURIComponent(glb)}&${extra}`);
-await p.waitForFunction(() => document.title === 'ready', null, { timeout: 120000 });
+await p.waitForFunction(() => document.title === 'ready', null, { timeout: 60000 });
 const files = [];
 for (const [i, v] of views.entries()) {
   await p.evaluate(([c]) => window.view('', c), [VIEWS[v] || v.slice(2).split('/').map(Number)]);   // or c:x/y/z/tx/ty/tz
-  const f = `/tmp/claude-0/s/918480415911/scratchpad/look-${i}.png`; fs.writeFileSync(f, await p.screenshot()); files.push(f);
+  const f = `/tmp/claude-0/s/918480415911/scratchpad/look-${process.pid}-${i}.png`; fs.writeFileSync(f, await p.screenshot()); files.push(f);
 }
 await b.close();
 execFileSync('python3', ['-c', `

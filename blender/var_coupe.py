@@ -10,6 +10,7 @@ import math
 from mathutils import Vector, Matrix
 import cc_shape as S
 import cc_sculpt as K
+import cc_faces as FC
 from cc_lib import MB, mb_box, mb_cyl, mb_lathe, mb_tube, mb_extrude_poly, lerp, smooth
 from cc_var_kit import (front_panel, front_finish, yfront, lamp_pod, tow_hook, strap, rear_panel, Rear,
                         bonnet_panel, pins, louvre_panel, Deck, bar_across, fog_lamp, canard, grille_tools,
@@ -35,8 +36,12 @@ def make_fb(ctx, code):
     label = ''
     if code == 'fb00':
         label = 'Stock smile'
+        # a big open smile
+        K.refine(P.bm, 0.022)
         P.snapshot()
-        P.cut([S.rect(0, 0.315, 0.56, 0.09, r=0.044)], depth=0.05, back='mesh_dark', both=False)
+        P.cut([FC.grin(0.47, 0.248, 0.366, 0.118, 0.03, power=2.2, tip=0.014)], depth=0.06, back='mesh_dark', both=False)
+        plate_z = 0.452
+        plate_w = 0.262
     elif code == 'fb01':
         label = 'Roadster sport'
         # a wider smile over a crisp little lip, round fogs set in its ends
@@ -117,10 +122,10 @@ def make_fb(ctx, code):
         return yfront(bvh, x, z)
 
     if code == 'fb00':
-        P.add(bar_across(pre, -0.22, 0.22, 0.315, 0.01, 0.012, 'trim_gloss', inset=0.018))
+        P.add(bar_across(pre, -0.36, 0.36, 0.328, 0.009, 0.012, 'trim_chrome', inset=0.02, n=20))
         for sx in (1, -1):
-            x = 0.64 * sx
-            P.add(K.surface_plate(lambda u, v: K.front_pt(bvh, u, v), S.rect(x, 0.36, 0.08, 0.03, r=0.012), 0.004,
+            x = 0.60 * sx
+            P.add(K.surface_plate(lambda u, v: K.front_pt(bvh, u, v), S.circle(x, 0.392, 0.024, 24), 0.005,
                                   'lamp_amber', res=0.008, lift=0.0004, side_mat='trim_black'))
     elif code == 'fb01':
         for sx in (1, -1):
@@ -264,10 +269,10 @@ def make_grille(ctx, code):
     full = S.shrink_poly(poly, 0.014)
     label = ''
     if code == 'gr00':
-        label = 'Stock mesh'
-        o.extend(g.frame(poly, 'trim_black'))
-        o.extend(mb_box((0, g.yat(0, VC, 0.02), VC), (0.52, 0.004, 0.08), 'mesh_dark'))
-        o.extend(g.badge(0.0, VC, 0.024, d=-0.006))
+        label = 'Button nose'
+        # no grille: smooth bodywork with a round badge, the smile below does the breathing
+        g.nose('paint_body', [], gap=-0.0021)
+        o.extend(g.badge(0.0, VC + 0.004, 0.03, d=-0.006))
     elif code == 'gr01':
         label = 'Chrome bar'
         o.extend(g.frame(poly, 'trim_gloss'))

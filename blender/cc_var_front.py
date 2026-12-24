@@ -13,6 +13,7 @@ from cc_lib import MB, mb_box, mb_cyl, mb_lathe, mb_tube, mb_extrude_poly, lerp,
 from cc_details import bvh_of, face_y
 from cc_body import shrink_boundary
 import cc_sculpt as K
+import cc_faces as FC
 
 
 def oy(out, x):
@@ -140,10 +141,11 @@ def make_fb(ctx, code):
         pre['bvh'] = K.bvh_bm(bm)
 
     if code == 'fb00':
-        label = 'Stock'
+        label = 'Cheeky grin'
+        # one wide grin with upturned ends; round lamps sit like dimples above its corners
+        K.refine(bm, 0.022)
         snapshot()
-        cutf([S.trap(0, 0.285, 0.425, 0.66, 0.74, r=0.03)], back='mesh_honeycomb', both=False)
-        cutf([S.rect(0.64, 0.36, 0.13, 0.075, r=0.025)], depth=0.03, back='trim_black')
+        cutf([FC.grin(0.66, 0.285, 0.375, 0.085, 0.05, power=2.6, tip=0.05)], depth=0.06, back='mesh_honeycomb', both=False)
         plate_z = 0.49
     elif code == 'fb01':
         label = 'Sport chevron'
@@ -247,7 +249,8 @@ def make_fb(ctx, code):
     # ---- bolt-on features (need the final surface)
     if code == 'fb00':
         for sx in (1, -1):
-            extra.extend(fog_lamp(0.64 * sx, 0.36, yf(0.64 * sx, 0.36) - 0.02, r=0.028))
+            extra.extend(fog_lamp(0.585 * sx, 0.372, yf(0.585 * sx, 0.372) - 0.03, r=0.026))
+        extra.extend(bar_across(bpre, -0.50, 0.50, 0.337, 0.008, 0.012, 'trim_red', inset=0.016, n=24))
     elif code == 'fb01':
         extra.extend(bar_across(bpre, -0.30, 0.30, 0.337, 0.012, 0.012, 'trim_gloss', inset=0.012))
     elif code == 'fb02':
@@ -601,12 +604,12 @@ def grille_tools(ctx, o):
             f.add_f((b[i], b[i2], c[i2], c[i]), mat_)
         return f
 
-    def nose(mat_, openings, fn=None, depth=0.032, back='mesh_dark'):
+    def nose(mat_, openings, fn=None, depth=0.032, back='mesh_dark', gap=0.005):
         """Shaped nose panel with the given openings (polys in x, z)."""
         bm = ctx['grille_bm'].copy()
         K.refine(bm, 0.014)
         bm.normal_update()
-        shrink_boundary(bm, 0.005)
+        shrink_boundary(bm, gap)
         bm.normal_update()
         kd = S.boundary_kd(bm)
         if fn is not None:
@@ -729,11 +732,15 @@ def make_grille(ctx, code):
     yat, frame, nose, bars_h, bars_v, cells, hex_ring, badge, punched = g.yat, g.frame, g.nose, g.bars_h, g.bars_v, g.cells, g.hex_ring, g.badge, g.punched
     full = S.shrink_poly(poly, 0.018)
     if code == 'gr00':
-        label = 'Stock bars'
-        o.extend(frame(poly, 'trim_chrome'))
-        bars_h(full, 4, 0.012, 'trim_gloss')
-        bars_h(full, 1, 0.004, 'interior_accent', d=0.006, depth=0.004)
-        o.extend(badge())
+        label = 'Pinstripe'
+        # gloss slats running into the lamp masks, a red pinstripe top and bottom, the badge to one side
+        o.extend(frame(poly, 'trim_gloss', w=0.006, out=0.001))
+        bars_h(S.shrink_poly(poly, 0.006), 6, 0.011, 'trim_gloss', d=0.012)
+        for (v, x1) in ((0.634, 0.402), (0.768, 0.402)):
+            path = K.sample_line(lambda u, w: (lambda p, n: (p + Vector(n) * 0.0006, n) if p is not None else (None, None))(*K.front_pt(bvh, u, w)),
+                                 (-x1, v), (x1, v), 26)
+            o.extend(K.strip(path, 0.0032, 0.003, 'trim_red'))
+        o.extend(badge(-0.24, None, 0.026, d=-0.004))
     elif code == 'gr01':
         label = 'Hex badge'
         # one big hexagon mouth in a gloss-black nose

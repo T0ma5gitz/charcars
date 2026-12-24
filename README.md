@@ -1,7 +1,16 @@
-# CharCars v4.18
+# CharCars v4.19
 
 Charlie's true-3D car-customisation garage: three bespoke cars, 120 swappable parts each, paint,
 decals, sounds, four scenes and a photo mode. It's a Wardstar Games app.
+
+## New in v4.19: three personalities, and a loading page that talks to Charlie
+- **Every stock car has its own face.** The Rocket is cheeky: round eyes in a black mask, a red
+  pinstripe and a lopsided badge over a grin. The Ronin is angry: slit eyes under a hard brow, a small
+  shield for a nose and a downturned mouth. The Kitsune is happy: big oval eyes, a button nose and a
+  wide smile. All thirty of the other bumpers, grilles and lamps are unchanged.
+- **The loading page has messages.** They slide in word by word and follow what is really going on:
+  the cars arriving, the locations being built, then each car being taken to each place.
+- Garage pictures are taken again by themselves, so they show the new faces.
 
 ## New in v4.18: body kits behind glass, and tidier aero and wheels
 - **Body kits are now unlocked by breaking the glass.** The Body kit button starts behind frosted

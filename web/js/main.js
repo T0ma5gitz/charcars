@@ -1366,7 +1366,7 @@ addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#photoResult'
 // Each build's card shows a studio shot: the car as built, always in the workshop, from the same
 // three-quarter front angle, framed to the car. The workshop is swapped in behind the car for one
 // draw into the canvas, copied off, and the view drawn again, all before the screen shows a frame.
-const THUMB_V = 2, TW = 640, TH = 320;
+const THUMB_V = 3, TW = 640, TH = 320;
 const thumbCam = new THREE.PerspectiveCamera(28, 2, 0.1, 200);
 const _tb = new THREE.Box3(), _tbo = new THREE.Box3(), _tv = new THREE.Vector3(), _tdir = new THREE.Vector3(0.95, 0.24, -1.12).normalize();
 let thumbDirty = true;
@@ -1792,6 +1792,7 @@ async function fetchCar(id) {
 // and Photo Mode's effects and particles), drawn once to the screen and once through Photo Mode.
 // It starts as soon as the app opens and runs in small steps (gate), which pause while the launch's
 // logo plays so it stays smooth. loadPct drives the loading page's progress.
+let loadStage = 'cars', loadPark = null;     // what the loading page's messages talk about
 async function preloadAll(gate) {
   const others = CARS.map((c) => c.id).filter((id) => id !== car.id);
   const prog = (a, b, k) => { loadPct = Math.max(loadPct, a + (b - a) * Math.min(1, k)); };
@@ -1805,6 +1806,7 @@ async function preloadAll(gate) {
     tick();
   });
   // 2. set up the other cars (40–55%)
+  loadStage = 'prep';
   for (let i = 0; i < others.length; i++) {
     await gate();
     try { await loadCar(others[i]); } catch (e) { console.error(e); }
@@ -1812,10 +1814,12 @@ async function preloadAll(gate) {
   }
   // 3. build the scenes (55–70%)
   let steps = 0;
+  loadStage = 'places';
   await gate();
   await backdrops.buildAll(() => { steps++; prog(0.55, 0.7, 1 - Math.exp(-steps / 20)); }, gate);
   prog(0.55, 0.7, 1);
   // 4. compile and draw everything (70–100%)
+  loadStage = 'park';
   await warmAll(gate, (k) => prog(0.7, 1, k));
 }
 
@@ -1839,6 +1843,7 @@ async function warmAll(gate, onP) {
   for (const sid of scenes) {
     backdrops.set(sid);
     for (const c of cars) {
+      loadPark = [c.spec.name, sid];
       await gate();
       if (car.root.parent) scene.remove(car.root);
       scene.add(c.root);
@@ -2049,12 +2054,43 @@ async function boot() {
   readyResolve();
   if (!splash.shown) revealApp();
 }
+// The loading page's messages: each is about what is really being made ready at the time.
+const LOAD_MSGS = {
+  cars: ['The cars are on their way', 'Unloading the transporter', 'Checking the tyre pressures', 'Topping up the fuel'],
+  prep: ['Bolting on the wheels', 'Polishing the paint', 'Filling the parts shelves'],
+  places: ['Building the locations', 'Sweeping the workshop', 'Planting trees up the mountain', 'Drying the track at Whilton Mill', 'Raking the gravel at home'],
+  park: ['Warming up the engines', 'Testing the headlights', 'Hiding the best parts for you to find', 'Choosing the music', 'Giving everything one last wipe'],
+};
+const LOAD_PLACES = { workshop: 'into the workshop', fuji: 'up the mountain pass', whilton: 'to Whilton Mill', home: 'home' };
+function loadMessages(box) {
+  const used = {}; let timer = 0, last = '', turn = 0, near = false;
+  const show = (text, cls) => {
+    const old = box.querySelector('.lp-line:not(.off)');
+    if (old) { old.classList.add('off'); setTimeout(() => old.remove(), 520); }
+    const l = h('div', { class: 'lp-line' + (cls ? ' ' + cls : '') }, ...text.split(' ').map((w, i) => { const s = h('span', {}, h('i', {}, w)); s.style.setProperty('--i', i); return s; }));
+    box.append(l);
+  };
+  const next = () => {
+    const pool = LOAD_MSGS[loadStage]; let t;
+    if (!last) t = 'One sec, Charlie';
+    else if (!near && loadPct > 0.9) { near = true; t = 'Nearly there, Charlie'; }
+    else
+    // while the cars are driven through every place, every other message says which one is where
+    if (loadStage === 'park' && turn++ % 2 && loadPark) t = `Taking the ${loadPark[0]} ${LOAD_PLACES[loadPark[1]] || 'for a spin'}`;
+    else { const k = used[loadStage] = (used[loadStage] ?? -1) + 1; t = pool[k % pool.length]; }
+    if (t !== last) show(last = t);
+    timer = setTimeout(next, 2300);
+  };
+  next();
+  return () => { clearTimeout(timer); show("Let's go, Charlie!", 'go'); };
+}
 // The logo zoomed away before everything was ready: a loading page holds until it is (its ring spins
 // on the compositor; the number moves between the app's steps), then fades into the garage.
 function showLoadPage() {
   const lp = $('#loadPage'), pct = lp.querySelector('.lp-pct');
   lp.hidden = false; requestAnimationFrame(() => requestAnimationFrame(() => lp.classList.add('on')));
   const t0 = performance.now(); let shown = 0;
+  const finish = loadMessages(lp.querySelector('.lp-msg'));
   const tick = () => {
     const p = isReady ? 1 : Math.min(0.99, loadPct);
     shown += (p - shown) * 0.3; if (isReady && shown > 0.995) shown = 1;
@@ -2062,11 +2098,12 @@ function showLoadPage() {
     pct.textContent = String(Math.round(shown * 100)); lp.setAttribute('aria-valuenow', pct.textContent);
     if (!isReady || shown < 1) { requestAnimationFrame(tick); return; }
     // a moment at 100%, then into the garage
+    finish(); lp.classList.add('done');
     setTimeout(() => {
       lp.classList.add('out');
       revealApp(); sfx.releaseBg();
       setTimeout(() => { lp.hidden = true; lp.classList.remove('on', 'out'); }, 600);
-    }, Math.max(250, 900 - (performance.now() - t0)));
+    }, Math.max(950, 900 - (performance.now() - t0)));
   };
   tick();
 }

@@ -12,7 +12,11 @@ TYRE_R = 0.315
 TYRE_W = 0.225
 
 
-def tyre():
+def tyre(spec=None):
+    """The car's tyre. spec (from the car, C.TYRE / C.TYRE_REAR): r outside radius, w width, line='red' a
+    period stripe on the sidewall, tread='road' | 'groove' | 'mud'. The bead always fits the 18 inch rim."""
+    if spec:
+        return own_tyre(**spec)
     h = TYRE_W / 2
     prof = [(0.223, -h + 0.012), (0.232, -h), (0.262, -h - 0.003), (0.292, -h + 0.002), (0.307, -h + 0.014),
             (0.3145, -h + 0.035), (0.3155, -0.05), (0.3158, 0.0), (0.3155, 0.05), (0.3145, h - 0.035),
@@ -21,6 +25,45 @@ def tyre():
     # tread grooves: four shallow circumferential rings (inner liner closes the tyre)
     inner = mb_lathe([(0.223, h - 0.012), (0.215, 0.0), (0.223, -h + 0.012)], 'tyre', seg=56, axis='x')
     return m.extend(inner)
+
+
+def own_tyre(r=0.315, w=0.225, line=None, tread='groove', shoulder=0.022):
+    h = w / 2
+    side = r - 0.232
+    prof = [(0.223, -h + 0.012), (0.232, -h), (0.232 + side * 0.4, -h - 0.004), (r - 0.03, -h + 0.001), (r - 0.010, -h + 0.012),
+            (r - 0.0015, -h + shoulder + 0.012)]
+    grooves = [-0.52, -0.18, 0.18, 0.52] if tread == 'groove' else []
+    for g in grooves:
+        x = g * (h - shoulder)
+        prof += [(r, x - 0.0045), (r - 0.007, x - 0.003), (r - 0.007, x + 0.003), (r, x + 0.0045)]
+    if not grooves:
+        prof += [(r, 0.0)]
+    prof += [(rr, -xx) for (rr, xx) in reversed(prof[:6])]
+    m = mb_lathe(prof, 'tyre', seg=64, axis='x')
+    m.extend(mb_lathe([(0.223, h - 0.012), (0.215, 0.0), (0.223, -h + 0.012)], 'tyre', seg=48, axis='x'))
+    if line:
+        a, b = 0.232 + side * 0.50, 0.232 + side * 0.50 + 0.007
+        for sx in (1, -1):
+            m.extend(mb_lathe([(a, (h + 0.0052) * sx), (b, (h + 0.0050) * sx)][::sx], 'tyre_line', seg=64, axis='x'))
+    if tread == 'mud':
+        # chunky staggered blocks that run over the shoulder
+        n = 26
+        for k in range(n):
+            for row, (x0, x1, dep) in enumerate(((-h + 0.004, -h * 0.42, 0.011), (-h * 0.34, h * 0.02, 0.009),
+                                                 (h * 0.10, h * 0.40, 0.009), (h * 0.48, h - 0.004, 0.011))):
+                a0 = 2 * math.pi * (k + (0.5 if row % 2 else 0.0)) / n
+                da = 2 * math.pi / n * 0.31
+                vs = []
+                for rr in (r - 0.012, r + dep):
+                    for (xx, aa) in ((x0, a0 - da), (x1, a0 - da * 0.8 + 0.03), (x1, a0 + da * 0.8 + 0.03), (x0, a0 + da)):
+                        q = rr - (0.006 if rr > r and row in (0, 3) and xx in (-h + 0.004, h - 0.004) else 0.0)
+                        vs.append(m.add_v((xx, math.cos(aa) * q, math.sin(aa) * q)))
+                a_, b_ = vs[:4], vs[4:]
+                m.add_f(tuple(b_), 'tyre')
+                for i in range(4):
+                    j = (i + 1) % 4
+                    m.add_f((a_[i], a_[j], b_[j], b_[i]), 'tyre')
+    return m
 
 
 def brake_disc():

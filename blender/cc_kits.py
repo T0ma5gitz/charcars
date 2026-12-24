@@ -48,6 +48,21 @@ def _kit(base, **kw):
 
 
 KITS = {
+    'muscle': [
+        dict(code='k1', label='Aero Warrior', track=0.03, addons=['strakes'],     # a long shovel nose and the tall wing
+             parts=dict(fbumper='fb03', rbumper='rb02', bonnet='bn01', grille='gr06', headlight='hl03', taillight='tl03',
+                        spoiler='sp03', splitter='fs04', skirts='sk01', arches='ar00', exhaust='ex04'),
+             warp=_kit(SPEED, nose=dict(dy=0.30, drop=0.11, pinch=0.07, dam=0.02), tail=dict(dy=0.05))),
+        dict(code='k2', label='Quarter Mile', track=0.05, addons=['rivets'],
+             parts=dict(fbumper='fb04', rbumper='rb06', bonnet='bn04', grille='gr09', headlight='hl01', taillight='tl01',
+                        spoiler='sp04', splitter='fs00', skirts='sk00', arches='ar00', exhaust='ex03'),
+             warp=_kit(WIDE, flare=dict(A=0.075, shape=3.0, rin=0.02, rout=0.18), nose=dict(dy=0.03, dam=0.0),
+                       tail=dict(dy=0.0, dif=0.0, duck=0.03), sill=dict(dx=0.02, dz=0.0))),
+        dict(code='k3', label='Wasteland', track=0.045, addons=['flaps', 'rivets'],
+             parts=dict(fbumper='fb05', rbumper='rb08', bonnet='bn09', grille='gr07', headlight='hl07', taillight='tl08',
+                        spoiler='sp00', splitter='fs08', skirts='sk09', arches='ar00', exhaust='ex06'),
+             warp=_kit(RALLY, nose=dict(dy=0.03, dam=-0.03))),
+    ],
     'hatch': [
         dict(code='k1', label='Super Silhouette', track=0.06, addons=['diffuser'],   # its bumper carries the dive planes
              parts=dict(fbumper='fb09', rbumper='rb06', bonnet='bn09', grille='gr07', headlight='hl03', taillight='tl09',
@@ -429,7 +444,7 @@ def build_kits(root, parts, slots, add_variant):
     for k, parent in pieces.items():
         slots[k] = L.empty('Slot_' + k, parent.matrix_world.translation, parent)
     obj = bpy.data.objects
-    shell = [parts['body'], obj['ArchLiners']] + ([obj['GrilleCavity']] if 'GrilleCavity' in obj else [])
+    shell = [parts['body'], obj['ArchLiners']] + [obj[n] for n in ('GrilleCavity', 'FaceTunnel', 'TailTunnel') if n in obj]
     # the floor, engine bay and cabin tub go through the warp too (as their own pieces, which the
     # stance check treats like the stock ones: only their ground clearance counts)
     ground = [obj[n] for n in ('Underside', 'EngineBay', 'Interior')]
