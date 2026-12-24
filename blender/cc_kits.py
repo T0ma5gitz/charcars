@@ -192,6 +192,11 @@ class Warp:
         zs = kfs_np(C.ZSILL, y)
         lo = w.get('ledge', 0.0)                            # drops the swell's top edge below the shoulder
         low = 1 - ss(zb - 0.15 - lo, zb - 0.045 - lo, z)    # sides below the belt
+        if getattr(C, 'ARCH_WRAP', False):
+            # a low nose has the top of its front arch right under the belt: there the swell carries on over
+            # the wheel, and dies away inwards across the wing (xr) instead of upwards
+            over = (1 - ss(self.R + 0.02, self.R + 0.16, np.abs(y - self.yF))) * ss(C.DOOR_FRONT_Y + 0.05, C.DOOR_FRONT_Y + 0.18, y)
+            low = np.maximum(low, over * (1 - ss(zb + 0.03, zb + 0.12, z)))
         under = 1 - ss(zb - 0.005, zb + 0.07, z)          # everything up to just over the belt
         xr = ss(self.tx - 0.10, self.tx + 0.08, ax)        # the wheel wells' inner walls stay put
         dx, dy, dz = np.zeros_like(x), np.zeros_like(x), np.zeros_like(x)
@@ -276,6 +281,14 @@ def warped_mb(objs, W):
         co = np.empty(n * 3); me.vertices.foreach_get('co', co); co = co.reshape(n, 3)
         M = np.array(ob.matrix_world)
         co = co @ M[:3, :3].T + M[:3, 3]
+        if ob.name == 'ArchLiners' and W is not IDENT and getattr(C, 'ARCH_WRAP', False):
+            # the liner's rim sits just outside the arch's edge, behind the skin; where the swell makes the
+            # skin lean in over the wheel it would come through, so it goes just inside the edge instead
+            for ay in (C.WHEELBASE_F, C.WHEELBASE_R):
+                rho = np.hypot(co[:, 1] - ay, co[:, 2] - C.AXLE_Z)
+                rim = np.abs(rho - C.ARCH_R - 0.003) < 0.0008
+                co[rim, 1] = ay + (co[rim, 1] - ay) * (C.ARCH_R - 0.003) / rho[rim]
+                co[rim, 2] = C.AXLE_Z + (co[rim, 2] - C.AXLE_Z) * (C.ARCH_R - 0.003) / rho[rim]
         co = W(co)
         flip = ob.matrix_world.determinant() < 0
         names = [m.name if m else 'trim_black' for m in me.materials] or ['trim_black']
@@ -390,7 +403,7 @@ def rivets(bvh, W, k):
                 continue
             for s in (-1, 1):
                 hit = bvh.ray_cast(Vector((s * 2.0, y, z)), Vector((-s, 0, 0)), 3.0)
-                if hit[0] is None:
+                if hit[0] is None or abs(hit[0].x) < C.TRACK_X:      # (past the top of a low wing)
                     continue
                 nrm = hit[1] if hit[1].x * s > 0 else Vector((s, 0, 0))
                 o.extend(mb_cyl(hit[0] - nrm * 0.002, hit[0] + nrm * 0.0045, 0.0075, 'metal', seg=8, r1=0.005))
@@ -485,6 +498,8 @@ def build_kits(root, parts, slots, add_variant):
         W.bonnet_y = hinges['bonnet'].matrix_world.translation.y
         srcs = list(shell)
         for s in ('fbumper', 'rbumper', 'diffuser', 'splitter', 'grille', 'skirts', 'arches', 'headlight', 'taillight', 'exhaust'):
+            if s == 'arches' and P[s] == 'ar00' and getattr(C, 'ARCH_WRAP', False):
+                continue              # the stock arch's thin moulding breaks up over the swell
             got = mesh_children(variant(slots, s, P[s]))
             if s == 'diffuser':       # its outlets are filled in wherever this kit's exhaust doesn't come out
                 lanes = variant(slots, 'exhaust', P['exhaust'])['lanes']

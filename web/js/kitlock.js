@@ -199,7 +199,7 @@ function shatter(r) {
 /** The "Body kits unlocked" splash. kits: [{label}], carName. onGo() opens the kits. */
 export function kitSplash({ kits, carName, sfx, onGo }) {
   const el = document.createElement('div');
-  el.id = 'kitSplash';
+  el.id = 'kitSplash'; el.className = 'ks';
   el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'ksTitle');
   const names = kits.map((k, i) => `<li style="--i:${i}"><b>${String(i + 1).padStart(2, '0')}</b>${k.label}</li>`).join('');
   el.innerHTML = `

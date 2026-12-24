@@ -643,6 +643,12 @@ def check_fitment(parts, slots, fit):
         bad = [n for n, b in sp.items() if ov(t, b)]
         record('splitters vs %s' % fb.name, len(bad), ', '.join(bad))
     ar = {v.name: bvh_world(mesh_children(v)) for v in var_list('arches')}
+    if getattr(C, 'ARCH_WRAP', False):
+        for bn in var_list('bonnet'):
+            M = hinge_matrix(hinges['bonnet'], *OPEN['bonnet'])
+            shut, up = bvh_world(mesh_children(bn)), bvh_world(mesh_children(bn), M)
+            bad = [n for n, b in ar.items() if ov(shut, b) or ov(up, b)]
+            record('arches vs %s, shut and open' % bn.name, len(bad), ', '.join(bad))
     for other in var_list('skirts') + var_list('fbumper') + var_list('rbumper'):
         t = bvh_world(mesh_children(other))
         bad = [n for n, b in ar.items() if ov(t, b)]

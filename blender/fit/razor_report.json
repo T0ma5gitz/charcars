@@ -803,6 +803,66 @@
    "note": ""
   },
   {
+   "check": "arches vs bonnet__bn00, shut and open",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "arches vs bonnet__bn01, shut and open",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "arches vs bonnet__bn02, shut and open",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "arches vs bonnet__bn03, shut and open",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "arches vs bonnet__bn04, shut and open",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "arches vs bonnet__bn05, shut and open",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "arches vs bonnet__bn06, shut and open",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "arches vs bonnet__bn07, shut and open",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "arches vs bonnet__bn08, shut and open",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
+   "check": "arches vs bonnet__bn09, shut and open",
+   "overlaps": 0,
+   "ok": true,
+   "note": ""
+  },
+  {
    "check": "arches vs skirts__sk00",
    "overlaps": 0,
    "ok": true,
@@ -2083,7 +2143,7 @@
   ],
   "arches__ar02": [
    0.0406,
-   0.0379,
+   0.0383,
    0.0367
   ],
   "arches__ar03": [
@@ -2093,8 +2153,8 @@
   ],
   "arches__ar04": [
    0.0398,
-   0.0363,
-   0.0352
+   0.0367,
+   0.0355
   ],
   "arches__ar05": [
    0.0316,
@@ -2108,7 +2168,7 @@
   ],
   "arches__ar07": [
    0.041,
-   0.0352,
+   0.0355,
    0.034
   ],
   "arches__ar08": [
@@ -2717,34 +2777,34 @@
    0.1
   ],
   "kit__k1": [
-   0.0363,
-   0.0359,
-   0.0367
+   0.0418,
+   0.0367,
+   0.0305
   ],
   "kit__k2": [
-   0.0348,
-   0.0293,
-   0.0258
+   0.0418,
+   0.0367,
+   0.0305
   ],
   "kit__k3": [
-   0.0355,
-   0.0324,
-   0.0324
+   0.0418,
+   0.0367,
+   0.0305
   ],
   "kitbonnet__k1": [
    0.0691,
-   0.0695,
-   0.0656
+   0.0691,
+   0.0637
   ],
   "kitbonnet__k2": [
-   0.0691,
-   0.0695,
-   0.0656
+   0.0688,
+   0.0676,
+   0.0617
   ],
   "kitbonnet__k3": [
    0.0691,
-   0.0695,
-   0.0656
+   0.0688,
+   0.0629
   ],
   "kitboot__k1": [
    0.1,

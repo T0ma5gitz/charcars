@@ -510,3 +510,19 @@ tests. `VW=420 VH=912 node apptest.mjs ../test-shots car-checks.mjs` runs the mu
   `Lamp.at` flips what it places. `lens_beam` is the lens that glows (`setLights`).
 - `?quick` opens the app without the launch warm-up in test browsers, for quick screenshots; run
   `tools/preload-checks.mjs` without it after changing materials or `warmAll`.
+
+## Pictures on the car (v4.25)
+- `js/pics.js`: a decal of kind `image` holds only a picture id (`d.pic`) and a trim (`d.cut`). The picture
+  itself (at most 1024 px, JPEG, or PNG if see-through) is in IndexedDB `charcars-pics`. It must never be
+  sent anywhere: the splash (`picSplash`, once, `charcars.picsOk`) promises that.
+- `loadPics(build)` before drawing a build off screen (garage portraits); on screen a decal redraws itself
+  when its picture arrives. `tidyPics` drops unused pictures at launch only.
+- Pictures are never flipped on the mirrored side, as they may have words in them.
+
+## Arches on low noses (v4.25)
+- `ARCH_WRAP = True` in a car's spec (Razor, Kitsune): `ArchSkin` in `cc_var_side.py` walks outward along
+  the body from the arch's edge, so an arch follows a wing that folds flat over the wheel. The profile is
+  scaled to the room before the bonnet and door lines. Use it for any car whose bonnet line is within
+  about 120 mm of the front arch; the checks then include every arch against every bonnet.
+- The same flag carries a body kit's front swell over the wheel (`over` in `cc_kits.py`) and leaves out the
+  stock arch moulding.

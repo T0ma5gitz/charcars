@@ -2,11 +2,13 @@
 // panel's pivot (door/bonnet/boot hinge or car root), so it moves with hinges and stays in photos.
 import * as THREE from 'three';
 import { DecalGeometry } from 'three/addons/geometries/DecalGeometry.js';
+import { pic, loadPic } from './pics.js';
 
 export const SHAPES = [
   ['text', 'Text'], ['stripes', 'Twin stripes'], ['flames', 'Flames'], ['roundel', 'Number roundel'], ['star', 'Star'],
   ['bolt', 'Lightning'], ['chequer', 'Chequers'], ['swoosh', 'Swoosh'], ['heart', 'Heart'], ['sun', 'Rising sun'],
 ];
+export const CUTS = [['full', 'Full'], ['soft', 'Rounded'], ['round', 'Circle']];   // how a picture is trimmed
 export const DECAL_FONTS = [['Unbounded', 'Block'], ['Manrope', 'Clean'], ['Georgia', 'Serif'], ['Snell Roundhand, Brush Script MT, cursive', 'Script']];
 
 function drawShape(g, kind, w, h, color, d) {
@@ -76,7 +78,20 @@ function drawShape(g, kind, w, h, color, d) {
 export function renderDecal(d) {
   const c = document.createElement('canvas');
   const g = c.getContext('2d');
-  if (d.kind === 'text') {
+  if (d.kind === 'image') {
+    const p = pic(d.pic);
+    if (!p) { c.width = c.height = 4; return { canvas: c, aspect: 1 }; }     // still loading: nothing shows
+    const w = p.img.naturalWidth, h = p.img.naturalHeight, s = Math.min(w, h);
+    if (d.cut === 'round') {
+      c.width = c.height = s;
+      g.beginPath(); g.arc(s / 2, s / 2, s / 2 - 1, 0, Math.PI * 2); g.clip();
+      g.drawImage(p.img, (s - w) / 2, (s - h) / 2);
+    } else {
+      c.width = w; c.height = h;
+      if (d.cut === 'soft') { g.beginPath(); g.roundRect(1, 1, w - 2, h - 2, s * 0.14); g.clip(); }
+      g.drawImage(p.img, 0, 0);
+    }
+  } else if (d.kind === 'text') {
     const fs = 160;
     const font = `${d.font === 'Manrope' ? 800 : d.font === 'Unbounded' ? 800 : 700} ${fs}px ${d.font || 'Unbounded'}, sans-serif`;
     g.font = font;
@@ -99,9 +114,10 @@ export function renderDecal(d) {
 // ---- both sides: a decal with `mirror` set is drawn again on the car's other side
 export const otherSide = (panel) => panel.endsWith('_l') ? panel.slice(0, -1) + 'r' : panel.endsWith('_r') ? panel.slice(0, -1) + 'l' : panel;
 // how a decal must turn to look the same from the other side: it leans the other way and a shape is
-// flipped, so flames still trail back; words and numbers are never flipped, so they still read
+// flipped, so flames still trail back; words, numbers and pictures (which may have words in them) are
+// never flipped, so they still read
 export function mirrorLook(d) {
-  return { rot: -(d.rot || 0), flip: d.kind === 'text' || d.kind === 'roundel' ? !!d.flip : !d.flip };
+  return { rot: -(d.rot || 0), flip: d.kind === 'text' || d.kind === 'roundel' || d.kind === 'image' ? !!d.flip : !d.flip };
 }
 // (the hinges and the body mirror each other, so this holds in each panel's own space)
 export const mirrored = (d) => ({ ...d, ...mirrorLook(d), panel: otherSide(d.panel), p: [-d.p[0], d.p[1], d.p[2]], n: [-d.n[0], d.n[1], d.n[2]] });
@@ -131,7 +147,8 @@ export class DecalManager {
     let it = this.items.get(d.id);
     if (!it) { it = { data: d, meshes: [], mat: null, key: '' }; this.items.set(d.id, it); }
     it.data = d;
-    const texKey = [d.kind, d.text, d.color, d.font, d.outline].join('|');
+    const texKey = [d.kind, d.text, d.color, d.font, d.outline, d.pic, d.cut, d.pic && !!pic(d.pic)].join('|');
+    if (d.pic && !pic(d.pic)) loadPic(d.pic).then((p) => { if (p && this.items.get(d.id) === it) this.set(it.data); });
     if (!it.mat || it.key !== texKey) {
       const { canvas, aspect } = renderDecal(d);
       const t = new THREE.CanvasTexture(canvas); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;

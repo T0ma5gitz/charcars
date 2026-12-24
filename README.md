@@ -1,7 +1,18 @@
-# CharCars v4.24
+# CharCars v4.25
 
 Charlie's true-3D car-customisation garage: six bespoke cars, 130 swappable parts each, paint,
 decals, sounds, four scenes and a photo mode. It's a Wardstar Games app.
+
+## New in v4.25: your own pictures
+- **Livery: + Your picture.** Pick any picture from the phone and it goes on the car like a decal: move it,
+  size it, turn it, trim it to rounded corners or a circle, and put it on both sides. See-through pictures
+  stay see-through. The first tap shows a heads-up that this is a public site.
+- **Pictures stay on the device.** They are made smaller, which also drops where and when they were taken,
+  and are saved only in that browser. Nothing is uploaded.
+- **Garage:** Start a new build is now a button at the top, always in view.
+- **Razor and Kitsune wheel arches:** every arch kit now follows the wing over the wheel and blends into
+  it, instead of standing up from it with a raw inner edge. The front arches of their body kits carry on
+  over the wheel too.
 
 ## New in v4.24: both sides at once
 - **Livery: One side / Both sides.** With Both sides on, every decal is copied to the other side of the

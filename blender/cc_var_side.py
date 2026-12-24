@@ -30,6 +30,7 @@ AR_DX = getattr(_C, 'TRACK_X', 0.77) - 0.77
 AR_DOOR = getattr(_C, 'AR_DOOR', 0.905)          # arch kits stop short of the front door shut line
 AR_RDOOR = getattr(_C, 'AR_RDOOR', None)         # ... and of the rear door's, on four-door cars
 AR_GILL_Z = getattr(_C, 'AR_GILL_Z', 0.745)
+ARCH_WRAP = getattr(_C, 'ARCH_WRAP', False)      # low wings that fold over the wheel: see ArchSkin
 
 
 def SY(y):
@@ -178,6 +179,176 @@ def arch_points(bvh, yc, a, r, sx=1):
     return Vector((x, y, z)), Vector((0, math.cos(a), math.sin(a)))
 
 
+class ArchSkin:
+    """The bodywork round one wheel, walked outward from the arch's edge. at(a, s) is the point s metres
+    along the skin at arch angle a, and its normal. On a low nose the wing folds flat over the wheel and
+    ends at the bonnet's shut line, so measuring straight up (arch_points) would run off into thin air."""
+    STEP, REACH = 0.004, 0.20
+
+    def __init__(self, bvh, yc, front):
+        self.c = Vector((0, yc, AXLE_Z))
+        self.lines = [self._walk(bvh, math.radians(d)) for d in range(0, 181)]
+        room = []
+        for d, line in enumerate(self.lines):
+            r, ca = (len(line) - 1) * self.STEP - 0.010, math.cos(math.radians(d))
+            if front and ca < 0:
+                r = min(r, (yc - AR_DOOR) / -ca - ARCH_R)
+            if not front and AR_RDOOR is not None and ca > 0:
+                r = min(r, (AR_RDOOR - yc) / ca - ARCH_R)
+            room.append(max(0.0, r))
+        # the room there is, evened out so that a kit's edge runs in one clean sweep
+        low = [min(room[max(0, d - 7):d + 8]) for d in range(181)]
+        self.room = [sum(low[max(0, d - 7):d + 8]) / len(low[max(0, d - 7):d + 8]) for d in range(181)]
+
+    def _walk(self, bvh, a):
+        rad = Vector((0, math.cos(a), math.sin(a)))
+        pn = rad.cross(Vector((1, 0, 0))).normalized()
+        p, n = bvh.ray_cast(self.c + rad * (ARCH_R + 0.003) + Vector((3, 0, 0)), Vector((-1, 0, 0)))[:2]
+        if p is None:
+            return [(self.c + rad * (ARCH_R + 0.003) + Vector((0.89, 0, 0)), Vector((1, 0, 0)))]
+        line, prev = [(p, n)], rad
+        while (len(line) - 1) * self.STEP < self.REACH:
+            m = (n - pn * n.dot(pn)).normalized()
+            t = pn.cross(m).normalized()
+            t = -t if t.dot(prev) < 0 else t
+            goal = p + t * self.STEP
+            q, qn = bvh.find_nearest(goal)[:2]
+            if q is None or (q - goal).length > 0.003:
+                break                                  # the panel's edge
+            p, n, prev = q - pn * (q - self.c).dot(pn), qn, t
+            line.append((p, n))
+        # softer normals, so what stands on the skin doesn't show its facets
+        return [(q, sum((line[j][1] for j in range(max(0, i - 3), min(len(line), i + 4))), Vector()).normalized())
+                for i, (q, _) in enumerate(line)]
+
+    def _on(self, d, s):
+        line = self.lines[d]
+        f = min(max(s / self.STEP, 0.0), len(line) - 1.0)
+        i = min(int(f), max(0, len(line) - 2))
+        (p, n), (q, m) = line[i], line[min(i + 1, len(line) - 1)]
+        return p.lerp(q, f - i), n.lerp(m, f - i)
+
+    def at(self, a, s):
+        d = min(max(math.degrees(a), 0.0), 180.0)
+        i = min(int(d), 179)
+        (p, n), (q, m) = self._on(i, s), self._on(i + 1, s)
+        return p.lerp(q, d - i), n.lerp(m, d - i).normalized()
+
+    def space(self, a):
+        d = min(max(math.degrees(a), 0.0), 180.0)
+        i = min(int(d), 179)
+        return lerp(self.room[i], self.room[i + 1], d - i)
+
+
+def wrapped_arch(skin, prof, a0, a1, steps, mat, box, soft, flat=1):
+    """A flare that grows out of the skin: its foot lies along the bodywork, it's squeezed where the panel
+    is narrow, and it fades into the arch's edge at both ends. flat > 1 makes straight-edged segments,
+    whose foot still follows the skin that many times between two corners."""
+    m = MB()
+    if soft:                                           # rounded sections, leaving the body on its own line
+        pts = [Vector((dn, dr)) for dn, dr in prof]
+        ctl = [Vector((0.0, pts[0].y * 1.3))] + pts + [pts[-1]]
+        out = []
+        for i in range(1, len(ctl) - 2):
+            p0, p1, p2, p3 = ctl[i - 1:i + 3]
+            for k in range(4 if i < len(ctl) - 3 else 1):
+                t = k / 4
+                out.append(0.5 * (2 * p1 + (p2 - p0) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (3 * p1 - p0 - 3 * p2 + p3) * t ** 3))
+        prof = [(max(0.0, q.x), q.y) if q.y > 0 else (q.x, q.y) for q in out] + [prof[-1]]
+    def section(a):
+        e = smooth((a - a0) / math.radians(38)) * smooth((a1 - a) / math.radians(38))
+        e = 0.05 + 0.95 * e
+        boxk = 1.0 + 0.9 * abs(math.sin(2 * a)) ** 1.5 if box else 1.0
+        wide = max(dr for _, dr in prof) * e * boxk
+        fit = min(1.0, skin.space(a) / wide)
+        rad = Vector((0, math.cos(a), math.sin(a)))
+        edge, _ = skin.at(a, 0.0)
+        row = []
+        for dn, dr in prof:
+            if dr > 0:
+                s = dr * e * boxk * fit
+                p, n = skin.at(a, s)
+                out = Vector((1, 0, 0)).lerp(n, min(1.0, s / 0.05)).normalized()
+                p = p + out * (dn * e) - n * 0.003
+            else:
+                p = Vector((edge.x + dn * e - 0.003, 0, 0)) + skin.c + rad * (ARCH_R + dr)
+            row.append(p)
+        return row
+    rows = []
+    for i in range(steps * flat + 1):
+        row = section(lerp(a0, a1, i / (steps * flat)))
+        k = i % flat
+        if k:
+            c0, c1 = (section(lerp(a0, a1, q / steps)) for q in (i // flat, i // flat + 1))
+            row = [row[0]] + [u.lerp(v, k / flat) for u, v in zip(c0[1:], c1[1:])]
+        rows.append([m.add_v(q) for q in row])
+    for r0, r1 in zip(rows, rows[1:]):
+        for j in range(len(prof) - 1):
+            m.add_f((r0[j], r1[j], r1[j + 1], r0[j + 1]), mat)
+    m.add_f(rows[0], mat)
+    m.add_f(list(reversed(rows[-1])), mat)
+    return m
+
+
+def wrapped_extras(side, code, front, skin, a0, a1):
+    """Rivets, vents, gills and fins for a wrapped arch, set on the flare itself."""
+    kit = K.bvh_mb(side)
+
+    def on_kit(a, s):
+        p, n = skin.at(a, s)
+        out = (Vector((1, 0, 0)) + n).normalized()
+        h = kit.ray_cast(p + out * 0.3, -out)
+        return (h[0], h[1]) if h[0] is not None else (p, n)
+
+    def ribbon(path, half_w, thick, mat):
+        ps = [p for p, _ in path]
+        side.extend(K.strip([(p, n, ps[min(i + 1, len(ps) - 1)] - ps[max(0, i - 1)]) for i, (p, n) in enumerate(path)], half_w, thick, mat))
+    deg = math.radians
+    if code in ('ar02', 'ar05'):
+        for i in range(15):
+            a = lerp(a0 + 0.15, a1 - 0.15, i / 14)
+            p, n = on_kit(a, min(0.035 if code == 'ar02' else 0.055, skin.space(a) * 0.55))
+            side.extend(mb_cyl(p - n * 0.002, p + n * 0.004, 0.005, 'metal', seg=8))
+    if code == 'ar04' and front:                       # slots through the back of the flare
+        for k in range(4):
+            a = deg(126 + k * 8)
+            w = skin.space(a)
+            path = [on_kit(a, lerp(0.10, 0.62, i / 7) * min(w, 0.09)) for i in range(8)]
+            ribbon(path, 0.0075, 0.0012, 'mesh_dark')
+    if code == 'ar06' and front:
+        side.extend(mb_box((0.80 + AR_DX, 0.935 + AR_DY + getattr(_C, 'AR_FLAP_DY', 0.0), 0.13 + AR_DZ), (0.18, 0.008, 0.18), 'rubber', bevel=0.003))
+    if code == 'ar08' and front:                       # three gills sweeping round behind the wheel's crown
+        for k in range(3):
+            s, b0, b1 = 0.050 + 0.024 * k, 116 + 5 * k, 146
+            path = [skin.at(deg(lerp(b0, b1, i / 12)), s) for i in range(13)]
+            ribbon(path, 0.0075, 0.0012, 'mesh_dark')
+            path = [skin.at(deg(lerp(b0, b1, i / 12)), s + 0.0095) for i in range(13)]
+            ribbon(path, 0.003, 0.006, 'paint_arches')
+    if code == 'ar09' and front:                       # the open back of the arch: a dark vent under low blades
+        b0, b1 = 133, 163
+        grid = []
+        for i in range(17):
+            a = deg(lerp(b0, b1, i / 16))
+            w = min(0.066, skin.space(a))
+            pts = [skin.at(a, lerp(0.004, w, j / 6)) for j in range(7)]
+            grid.append([side.add_v(p + n * 0.0015) for p, n in pts])
+        for g0, g1 in zip(grid, grid[1:]):
+            for j in range(6):
+                side.add_f((g0[j], g1[j], g1[j + 1], g0[j + 1]), 'mesh_dark')
+        for k in range(5):
+            a = deg(lerp(b0, b1, k / 4))
+            t = Vector((0, -math.sin(a), math.cos(a))) * 0.003
+            w = min(0.066, skin.space(a)) + 0.003
+            foot = [skin.at(a, lerp(0.0, w, q)) for q in (0.0, 0.25, 0.5, 0.75, 1.0)]
+            sec = [p - n * 0.003 for p, n in foot] + [p + n * h for (p, n), h in zip(reversed(foot), (0.004, 0.011, 0.013, 0.013, 0.012))]
+            lo, hi = [side.add_v(q - t) for q in sec], [side.add_v(q + t) for q in sec]
+            side.add_f(lo, 'carbon')
+            side.add_f(list(reversed(hi)), 'carbon')
+            for i in range(len(sec)):
+                j = (i + 1) % len(sec)
+                side.add_f((lo[i], hi[i], hi[j], lo[j]), 'carbon')
+
+
 def make_arches(ctx, code):
     bvh = ctx['body_bvh']
     P = 'paint_arches'
@@ -241,6 +412,14 @@ def make_arches(ctx, code):
         aa1 = a1
         if open_back and front:
             aa1 = math.radians(120)
+        if ARCH_WRAP:
+            skin = ArchSkin(bvh, yc, front)
+            if open_back and front:
+                aa1 = math.radians(128)
+            side = wrapped_arch(skin, prof, a0, aa1, 7 if segmented else 2 * n, mat, box, code in ('ar01', 'ar04', 'ar07'), 8 if segmented else 1)
+            wrapped_extras(side, code, front, skin, a0, aa1)
+            o.extend(side)
+            continue
         steps = 7 if segmented else n
         for i in range(steps + 1):
             a = lerp(a0, aa1, i / steps)
