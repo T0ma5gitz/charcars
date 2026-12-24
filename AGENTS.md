@@ -9,7 +9,12 @@ It is a standalone, buildless static web app with its own URL, manifest scope an
 - HTTPS hosting only. No accounts, no paid services, no analytics, no third-party requests at runtime
   (fonts, three.js and the model are all served from this folder).
 - Do not substitute sprites or placeholder models for the Blender cars.
-- Bump `CACHE` in `web/sw.js` on every release, or phones keep the old version.
+- Every release: `node tools/stamp.mjs X.Y.Z`, or phones keep the old version. It writes the version
+  (`js/version.js`, `CACHE` in `sw.js`) and each car's content hash (`js/cars.js`). Run without a version
+  it only checks.
+- Never put the car GLBs (or anything big) back in `CORE`: an update must install in seconds, because iOS
+  drops a long one and the phone then stays on the old version. The page keeps cars in the `charcars-cars`
+  cache (`keepCar`), which outlasts updates.
 
 ## Layout
 - `web/`: the deployed site and nothing else. `index.html`, `css/`, `js/`, `vendor/three` (r170),

@@ -1,7 +1,14 @@
-# CharCars v4.25
+# CharCars v4.26
 
 Charlie's true-3D car-customisation garage: six bespoke cars, 130 swappable parts each, paint,
 decals, sounds, four scenes and a photo mode. It's a Wardstar Games app.
+
+## New in v4.26: updates that arrive
+- **Updates are about 2 MB instead of 62 MB.** Each one used to download all six cars again in one go, and
+  an iPhone that didn't finish stayed on the old version. Now only the app itself updates, which takes
+  seconds, and a car is downloaded again only if that car has changed.
+- **The version number** is in the bottom left corner. When a newer version has arrived while the app is
+  open it says Update ready: tap it to switch.
 
 ## New in v4.25: your own pictures
 - **Livery: + Your picture.** Pick any picture from the phone and it goes on the car like a decal: move it,

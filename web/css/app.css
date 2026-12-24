@@ -264,6 +264,11 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
 @keyframes spin{to{transform:rotate(360deg)}}
 
 /* toast */
+/* the version, tucked clear of the screen's rounded corner */
+#ver{position:fixed;z-index:55;left:calc(var(--sal) + 26px);bottom:max(4px,calc(var(--sab) - 22px));padding:0;border:0;background:none;font:inherit;font-size:9.5px;line-height:12px;font-weight:700;letter-spacing:.04em;color:#fff;opacity:.38;pointer-events:none;font-variant-numeric:tabular-nums}
+#ver.new{opacity:1;color:var(--acc);pointer-events:auto}
+#ver.new::after{content:"";position:absolute;inset:-14px -18px}
+body.photo #ver{display:none}
 #toast{position:fixed;z-index:60;left:50%;top:calc(var(--sat) + 60px);transform:translate(-50%,-10px);background:var(--tx);color:var(--bg);font-weight:800;font-size:13px;padding:9px 16px;border-radius:999px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;max-width:86vw;text-align:center}
 #toast.show{opacity:1;transform:translate(-50%,0)}
 

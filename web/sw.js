@@ -1,9 +1,14 @@
 // CharCars offline cache. Bump CACHE on every release.
+// The version is stamped by tools/stamp.mjs. An update is only the app's own small files (about 2 MB), so
+// it installs in seconds. The cars (10 MB each) live in their own cache, CARS, which outlasts updates: the
+// page fills it (keepCar in main.js), and each car's address carries its content hash, so a car is fetched
+// again only when it has changed.
 // Install fetches with cache:'reload' so a new version never copies stale files from the HTTP cache.
-const CACHE = 'charcars-v4.25.0';
+const CACHE = 'charcars-v4.26.0';
+const CARS = 'charcars-cars';
 const CORE = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
-  'js/main.js', 'js/cars.js', 'js/car.js', 'js/materials.js', 'js/decals.js', 'js/audio.js', 'js/scenes.js', 'js/garage.js', 'js/splash.js', 'js/sheet.js', 'js/sound.js', 'js/photofx.js', 'js/underglow.js', 'js/tops.js', 'js/sharecard.js', 'js/scenekit.js', 'js/scene-fuji.js', 'js/scene-whilton.js', 'js/scene-home.js', 'js/home-props.js', 'js/scene-workshop.js', 'js/tour.js', 'js/kitlock.js', 'js/pace.js', 'js/pics.js',
+  'js/main.js', 'js/cars.js', 'js/car.js', 'js/materials.js', 'js/decals.js', 'js/audio.js', 'js/scenes.js', 'js/garage.js', 'js/splash.js', 'js/sheet.js', 'js/sound.js', 'js/photofx.js', 'js/underglow.js', 'js/tops.js', 'js/sharecard.js', 'js/scenekit.js', 'js/scene-fuji.js', 'js/scene-whilton.js', 'js/scene-home.js', 'js/home-props.js', 'js/scene-workshop.js', 'js/tour.js', 'js/kitlock.js', 'js/pace.js', 'js/pics.js', 'js/version.js',
   'vendor/three/three.module.min.js',
   'vendor/three/addons/controls/OrbitControls.js', 'vendor/three/addons/loaders/GLTFLoader.js',
   'vendor/three/addons/libs/meshopt_decoder.module.js', 'vendor/three/addons/geometries/DecalGeometry.js',
@@ -12,20 +17,24 @@ const CORE = [
   'fonts/manrope-latin-500-normal.woff2', 'fonts/manrope-latin-700-normal.woff2', 'fonts/manrope-latin-800-normal.woff2',
   'fonts/yuji-boku-0.woff2', 'fonts/yuji-boku-2.woff2', 'fonts/mochiy-pop-one-0.woff2', 'fonts/mochiy-pop-one-1.woff2', 'fonts/mochiy-pop-one-2.woff2', 'fonts/racing-sans-one-0.woff2', 'fonts/yellowtail-latin-400-normal.woff2', 'fonts/monoton-latin-400-normal.woff2', 'fonts/black-ops-one-latin-400-normal.woff2',
   'icons/apple-touch-icon.png', 'icons/icon-192.png', 'icons/icon-512.png',
-  'assets/cars/hatch.glb', 'assets/cars/saloon.glb', 'assets/cars/coupe.glb', 'assets/cars/muscle.glb', 'assets/cars/razor.glb', 'assets/cars/badger.glb',
   'assets/profile.webp', 'assets/profile-sm.webp',
 ];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE.map((u) => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', (e) => {
-  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('charcars-') && k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('charcars-') && k !== CACHE && k !== CARS).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
 });
 self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
-  e.respondWith(caches.match(req, { ignoreSearch: true }).then((hit) => hit || fetch(req).then((res) => {
-    if (res.ok && res.type === 'basic') { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); }
+  if (req.url.includes('/assets/cars/')) {
+    // this exact car, else the network, else (offline) whichever version of it we have
+    e.respondWith(caches.open(CARS).then(async (c) => (await c.match(req.url)) || fetch(req).catch(async () => (await c.match(req.url, { ignoreSearch: true })) || Response.error())));
+    return;
+  }
+  e.respondWith(caches.open(CACHE).then((c) => c.match(req, { ignoreSearch: true }).then((hit) => hit || fetch(req).then((res) => {
+    if (res.ok && res.type === 'basic') { const copy = res.clone(); e.waitUntil(c.put(req, copy).catch(() => {})); }
     return res;
-  }).catch(() => caches.match('index.html'))));
+  }).catch(() => (req.mode === 'navigate' ? c.match('index.html') : Response.error())))));
 });
