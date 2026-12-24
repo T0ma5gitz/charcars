@@ -1,7 +1,11 @@
-# CharCars v4.23.1
+# CharCars v4.23.2
 
 Charlie's true-3D car-customisation garage: six bespoke cars, 130 swappable parts each, paint,
 decals, sounds, four scenes and a photo mode. It's a Wardstar Games app.
+
+## New in v4.23.2
+- Razor: with the Pop-Up headlights, only the lids in the bonnet move. The slim lights in the nose stay
+  put (they had a second pair of folding doors that didn't fit).
 
 ## New in v4.23.1: stays smooth
 - **Fixed: the engine could get stuck on.** Swapping cars quickly, or tapping two engine sounds in a row,

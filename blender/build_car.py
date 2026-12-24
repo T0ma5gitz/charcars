@@ -319,7 +319,10 @@ def build_lamp_slots(slot, root, parts):
                 stock_lamp(parts, kind, 'l').to_obj('Lamp_L__' + code, parent=ob, recalc=not own)
             else:
                 label = labels[code]
-                if code == 'hl06' and getattr(C, 'FACE_INSET', 0.0):
+                if code == 'hl06' and hasattr(C, 'POPUP') and CAR in FC.EYES and getattr(C, 'FACE_INSET', 0.0):
+                    # the bonnet's lids are the lamps that move; the slim lights in the nose stay put
+                    right = stock_lamp(parts, kind, 'r')
+                elif code == 'hl06' and getattr(C, 'FACE_INSET', 0.0):
                     label = 'Hideaway'
                     right, pods = LP.hideaway(F, C.FACE_INSET)
                 elif code == 'hl06' and hasattr(C, 'POPUP'):

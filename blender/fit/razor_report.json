@@ -1481,31 +1481,7 @@
    "note": ""
   },
   {
-   "check": "PopPod_L.001 raised vs glass",
-   "overlaps": 0,
-   "ok": true,
-   "note": ""
-  },
-  {
-   "check": "PopPod_L2 raised vs glass",
-   "overlaps": 0,
-   "ok": true,
-   "note": ""
-  },
-  {
    "check": "PopPod_R raised vs glass",
-   "overlaps": 0,
-   "ok": true,
-   "note": ""
-  },
-  {
-   "check": "PopPod_R.001 raised vs glass",
-   "overlaps": 0,
-   "ok": true,
-   "note": ""
-  },
-  {
-   "check": "PopPod_R2 raised vs glass",
    "overlaps": 0,
    "ok": true,
    "note": ""
