@@ -250,7 +250,13 @@ def plate_mesh(w=0.52, h=0.111, mat='plate'):
 
 
 # ---------------------------------------------------------------- interior
-def seat(cx, cy, accent=True, rear=False, width=0.5):
+def recline(cx, y, z, deg):
+    """Where a backrest stands: x across, +y its front face, z up its length, tipped back (-Y) by deg."""
+    return Matrix.Translation((cx, y, z)) @ Matrix.Rotation(math.radians(deg), 4, 'X')
+
+
+def seat(cx, cy, accent=True, rear=False, width=0.5, lean=None):
+    lean = lean if lean is not None else (18 if rear else 21)
     o = MB()
     w = width
     zc = 0.34 if not rear else 0.36
@@ -259,16 +265,15 @@ def seat(cx, cy, accent=True, rear=False, width=0.5):
     for s in (-1, 1):
         o.extend(mb_box((cx + s * w * 0.4, cy, zc + 0.04), (w * 0.17, 0.5, 0.15), 'interior_main', bevel=0.035))
     # backrest (reclined)
-    R = Matrix.Rotation(math.radians(-14), 4, 'X')
     back = MB()
     back.extend(mb_box((0, 0, 0.3), (w * 0.62, 0.1, 0.56), 'interior_main', bevel=0.03))
     for s in (-1, 1):
         back.extend(mb_box((s * w * 0.41, 0.03, 0.28), (w * 0.16, 0.15, 0.58), 'interior_main', bevel=0.04))
     if accent:
-        back.extend(mb_box((0, -0.051, 0.32), (0.06, 0.004, 0.46), 'interior_accent'))
+        back.extend(mb_box((0, 0.051, 0.32), (0.06, 0.004, 0.46), 'interior_accent'))
     if not rear:
         back.extend(mb_box((0, 0.01, 0.68), (w * 0.5, 0.09, 0.13), 'interior_main', bevel=0.035))
-    o.extend(back.transformed(Matrix.Translation((cx, cy - 0.27, zc + 0.02)) @ R))
+    o.extend(back.transformed(recline(cx, cy - 0.27, zc + 0.02, lean)))
     if accent:
         o.extend(mb_box((cx, cy, zc + 0.051), (0.06, 0.4, 0.004), 'interior_accent'))
     if not rear:

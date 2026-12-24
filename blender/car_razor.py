@@ -193,7 +193,7 @@ KIT = dict(
     handle=(-0.30, 0.655), handle_style='pull',
     card=(-0.40, 0.80, 0.80, 0.77),
     wipers=[(0.05, 0.835, -0.40, 0.40)],            # one big arm sweeps the whole screen
-    cabin=dict(floor=(-0.40, 0.92, 0.175), seat_y=0.02, seat_z=0.235, buckets=True, rear_y=None,
+    cabin=dict(floor=(-0.40, 0.92, 0.175), seat_y=0.07, seat_z=0.235, buckets=True, rear_y=None,
                dash=(0.55, 0.74), wheel=(0.36, 0.40, 0.70), gear_y=0.30, bulkhead=(-0.46, 0.84), hoop=False,
                rv_mirror=(0.10, 0.985), rv_on_screen=True, gauges=True),
     bay=dict(style='mid', firewall=0.95, nose=1.84, wing_x=0.55, floor=0.30, top=0.66, engine=(-0.62, -1.40), dz=0.0),

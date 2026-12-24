@@ -136,7 +136,7 @@ KIT = dict(
     handle=(-0.26, 0.74), handle_style='pull',
     card=(-0.38, 0.70, 0.72, 0.80),
     wipers=[(0.30, 0.70, -0.20, 0.53), (-0.32, 0.70, -0.80, 0.55)],
-    cabin=dict(floor=(-0.66, 0.74, 0.19), seat_y=-0.18, seat_z=0.27, buckets=True, rear_y=None,
+    cabin=dict(floor=(-0.66, 0.74, 0.19), seat_y=-0.08, lean=18, seat_z=0.27, buckets=True, rear_y=None,
                dash=(0.42, 0.73), wheel=(0.36, 0.26, 0.70), gear_y=0.18, bulkhead=(-0.62, 0.80), hoop=True,
                boot_floor=(-1.86, -1.20, 0.44), rv_mirror=(-0.04, 1.14), rv_on_screen=True, gauges=False),
     bay=dict(firewall=0.82, radiator=1.78, wing_x=0.62, tower_y=1.20, top=0.70, cyl=4, block=(1.50, 1.00),

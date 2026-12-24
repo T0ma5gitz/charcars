@@ -96,6 +96,16 @@ export function renderDecal(d) {
   return { canvas: c, aspect: c.width / c.height };
 }
 
+// ---- both sides: a decal with `mirror` set is drawn again on the car's other side
+export const otherSide = (panel) => panel.endsWith('_l') ? panel.slice(0, -1) + 'r' : panel.endsWith('_r') ? panel.slice(0, -1) + 'l' : panel;
+// how a decal must turn to look the same from the other side: it leans the other way and a shape is
+// flipped, so flames still trail back; words and numbers are never flipped, so they still read
+export function mirrorLook(d) {
+  return { rot: -(d.rot || 0), flip: d.kind === 'text' || d.kind === 'roundel' ? !!d.flip : !d.flip };
+}
+// (the hinges and the body mirror each other, so this holds in each panel's own space)
+export const mirrored = (d) => ({ ...d, ...mirrorLook(d), panel: otherSide(d.panel), p: [-d.p[0], d.p[1], d.p[2]], n: [-d.n[0], d.n[1], d.n[2]] });
+
 export class DecalManager {
   constructor(car, requestRender) {
     this.car = car;
@@ -137,24 +147,35 @@ export class DecalManager {
   }
 
   rebuildAll() { for (const it of this.items.values()) this._project(it); }
-  rebuildPanel(panel) { for (const it of this.items.values()) if (it.data.panel === panel) this._project(it); }
+  rebuildPanel(panel) { for (const it of this.items.values()) if (it.data.panel === panel || (it.data.mirror && otherSide(it.data.panel) === panel)) this._project(it); }
 
   _project(it) {
-    const d = it.data, car = this.car;
     for (const m of it.meshes) { m.parent && m.parent.remove(m); m.geometry.dispose(); }
     it.meshes = [];
-    const pivot = car.framePivot(d.panel);
-    car.root.updateMatrixWorld(true);
+    this.car.root.updateMatrixWorld(true);
+    this._place(it, it.data);
+    if (it.data.mirror) this._place(it, mirrored(it.data), true);
+    this.requestRender();
+  }
+
+  _place(it, d, copy = false) {
+    const car = this.car, pivot = car.framePivot(d.panel);
     const pos = new THREE.Vector3().fromArray(d.p).applyMatrix4(pivot.matrixWorld);
     const nrm = new THREE.Vector3().fromArray(d.n).transformDirection(pivot.matrixWorld).normalize();
     // orientation: decal +Z along the surface normal, up roughly world-up (or car-forward on flat panels)
-    const up = Math.abs(nrm.y) > 0.8 ? new THREE.Vector3(0, 0, -1).transformDirection(car.root.matrixWorld) : new THREE.Vector3(0, 1, 0);
+    // (in the panel's own space, so an open door or bonnet makes no difference)
+    const up = (Math.abs(d.n[1]) > 0.8 ? new THREE.Vector3(0, 0, -1) : new THREE.Vector3(0, 1, 0)).transformDirection(pivot.matrixWorld);
     const mtx = new THREE.Matrix4().lookAt(new THREE.Vector3(), nrm.clone().negate(), up); // local +Z = surface normal
     const q = new THREE.Quaternion().setFromRotationMatrix(mtx);
     q.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), THREE.MathUtils.degToRad(-(d.rot || 0))));
     if (d.flip) q.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI));
     const e = new THREE.Euler().setFromQuaternion(q);
     const w = d.size, h = d.size / (it.aspect || 1);
+    if (copy && pivot === car.framePivot(it.data.panel)) {
+      // one on the centre line would lie over its own copy: it stays single until it's clear of the middle
+      const ax = (v) => Math.abs(v.applyQuaternion(q).transformDirection(new THREE.Matrix4().copy(pivot.matrixWorld).invert()).x);
+      if (Math.abs(d.p[0]) < (ax(new THREE.Vector3(1, 0, 0)) * w + ax(new THREE.Vector3(0, 1, 0)) * h) / 2) return;
+    }
     const size = new THREE.Vector3(w, h, Math.max(0.12, Math.min(w, h) * 0.8));
     const inv = new THREE.Matrix4().copy(pivot.matrixWorld).invert();
     for (const target of car.meshesWith('paint_' + d.panel)) {
@@ -167,7 +188,6 @@ export class DecalManager {
       pivot.add(mesh);
       it.meshes.push(mesh);
     }
-    this.requestRender();
   }
 
   setVisible(v) { for (const it of this.items.values()) for (const m of it.meshes) m.visible = v; }

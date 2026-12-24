@@ -1,7 +1,14 @@
-# CharCars v4.23.2
+# CharCars v4.24
 
 Charlie's true-3D car-customisation garage: six bespoke cars, 130 swappable parts each, paint,
 decals, sounds, four scenes and a photo mode. It's a Wardstar Games app.
+
+## New in v4.24: both sides at once
+- **Livery: One side / Both sides.** With Both sides on, every decal is copied to the other side of the
+  car and follows every edit. Shapes are flipped, so flames still trail back; words and numbers still read
+  the right way round. Either copy can be dragged, and a single decal can be set to one side only.
+- **Seats:** the backrests on all six cars now recline (they leaned forward), with the stitching on the
+  front.
 
 ## New in v4.23.2
 - Razor: with the Pop-Up headlights, only the lids in the bonnet move. The slim lights in the nose stay

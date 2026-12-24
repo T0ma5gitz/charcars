@@ -400,6 +400,12 @@ not ship a GLB from a run with failures.
   task. `thumb()` reshoots only when `thumbDirty` (set by `commit()`) or `thumbV !== THUMB_V`.
   `reshootOld()` dresses idle cars (`dress()`) to photograph old builds while the garage is open.
 
+## Mirrored decals (v4.24)
+- `decal.mirror` draws a second copy from the same data (`mirrored()` in `js/decals.js`); nothing extra is
+  saved. `build.mirror` is the switch for the whole car and the default for new decals.
+- Text and roundels are never flipped. On the bonnet, roof and bumpers a decal stays single while it
+  crosses the centre line. Decals are placed in their panel's own space, so open doors don't matter.
+
 ## Staying cool (v4.23.1)
 - The view is drawn on demand: with the engine off and nothing moving, **zero** frames may be drawn
   (count `renderer.info.render.frame`). Anything that keeps `anim`/`dirty` on for good heats the phone

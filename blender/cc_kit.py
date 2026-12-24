@@ -8,7 +8,7 @@ same code fits a tall saloon and a low coupe.
 import math
 from mathutils import Vector, Matrix
 from cc_lib import MB, mb_box, mb_cyl, mb_tube, mb_lathe, lerp
-from cc_details import side_x, top_z, coil, seat
+from cc_details import side_x, top_z, coil, seat, recline
 import cc_body as B
 
 
@@ -147,7 +147,7 @@ def steering_wheel(c, tilt_deg=-22, r=0.185):
     return sw.transformed(Matrix.Translation(c) @ Matrix.Rotation(math.radians(tilt_deg), 4, 'X'))
 
 
-def bucket(cx, cy, z=0.30, w=0.50):
+def bucket(cx, cy, z=0.30, w=0.50, lean=20):
     """Deep sports bucket with tall bolsters and a harness slot (coupe)."""
     o = MB()
     o.extend(mb_box((cx, cy, z), (w * 0.6, 0.46, 0.09), 'interior_main', bevel=0.03))
@@ -157,9 +157,9 @@ def bucket(cx, cy, z=0.30, w=0.50):
     back.extend(mb_box((0, 0, 0.32), (w * 0.6, 0.09, 0.62), 'interior_main', bevel=0.03))
     for s in (-1, 1):
         back.extend(mb_box((s * w * 0.42, 0.04, 0.32), (w * 0.17, 0.17, 0.62), 'interior_main', bevel=0.045))
-        back.extend(mb_box((s * 0.07, -0.045, 0.56), (0.035, 0.006, 0.07), 'mesh_dark'))
-    back.extend(mb_box((0, -0.046, 0.30), (0.05, 0.004, 0.5), 'interior_accent'))
-    o.extend(back.transformed(Matrix.Translation((cx, cy - 0.25, z + 0.01)) @ Matrix.Rotation(math.radians(-16), 4, 'X')))
+        back.extend(mb_box((s * 0.07, 0.045, 0.56), (0.035, 0.006, 0.07), 'mesh_dark'))
+    back.extend(mb_box((0, 0.046, 0.30), (0.05, 0.004, 0.5), 'interior_accent'))
+    o.extend(back.transformed(recline(cx, cy - 0.25, z + 0.01, lean)))
     o.extend(mb_box((cx, cy, z - 0.07), (w * 0.5, 0.40, 0.06), 'metal_dark'))
     return o
 
@@ -182,15 +182,17 @@ def _interior(k):
     ys = k['seat_y']
     for sx in (1, -1):
         if k.get('buckets'):
-            o.extend(bucket(0.36 * sx, ys, z=k.get('seat_z', 0.30)))
+            o.extend(bucket(0.36 * sx, ys, z=k.get('seat_z', 0.30), lean=k.get('lean', 20)))
         else:
-            o.extend(seat(0.37 * sx, ys))
+            o.extend(seat(0.37 * sx, ys, lean=k.get('lean')))
     if k.get('rear_y') is not None:
-        o.extend(seat(0.0, k['rear_y'], accent=False, rear=True, width=1.3))
-        # rear centre armrest and headrests
-        o.extend(mb_box((0.0, k['rear_y'] - 0.22, 0.62), (0.12, 0.08, 0.3), 'interior_main', bevel=0.03))
+        lean = k.get('rear_lean', 18)
+        o.extend(seat(0.0, k['rear_y'], accent=False, rear=True, width=1.3, lean=lean))
+        # rear centre armrest and headrests, on the backrest
+        extra = mb_box((0.0, 0.06, 0.25), (0.12, 0.08, 0.3), 'interior_main', bevel=0.03)
         for x in (-0.42, 0.42):
-            o.extend(mb_box((x, k['rear_y'] - 0.34, 0.98), (0.24, 0.08, 0.13), 'interior_main', bevel=0.035))
+            extra.extend(mb_box((x, 0.01, 0.635), (0.24, 0.08, 0.13), 'interior_main', bevel=0.035))
+        o.extend(extra.transformed(recline(0.0, k['rear_y'] - 0.27, 0.38, lean)))
     # dashboard
     dy, dz = k['dash']                               # front face y and top z
     dash = MB()
@@ -232,7 +234,7 @@ def _interior(k):
         o.extend(mb_box((0, by, (fl[2] + bz) / 2), (1.4, 0.03, bz - fl[2]), 'carpet'))
         if k.get('hoop'):
             # harness bar between the seats and the bulkhead
-            o.extend(mb_cyl((-0.62, by + 0.08, bz + 0.02), (0.62, by + 0.08, bz + 0.02), 0.019, 'interior_accent', seg=12))
+            o.extend(mb_cyl((-0.62, by + 0.045, bz + 0.02), (0.62, by + 0.045, bz + 0.02), 0.019, 'interior_accent', seg=12))
     if k.get('boot_floor'):
         by0, by1, bz = k['boot_floor']
         o.extend(mb_box((0, (by0 + by1) / 2, bz), (1.3, by1 - by0, 0.02), 'carpet'))
