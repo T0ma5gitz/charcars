@@ -7,7 +7,7 @@ import { Tops } from './tops.js';
 
 export const SLOTS = [
   ['fbumper', 'Front bumper'], ['splitter', 'Splitter'], ['grille', 'Grille'], ['headlight', 'Headlights'], ['bonnet', 'Bonnet'],
-  ['arches', 'Wings & arches'], ['skirts', 'Side skirts'], ['rbumper', 'Rear bumper'], ['taillight', 'Taillights'], ['exhaust', 'Exhaust tips'],
+  ['arches', 'Wings & arches'], ['skirts', 'Side skirts'], ['rbumper', 'Rear bumper'], ['diffuser', 'Diffuser'], ['taillight', 'Taillights'], ['exhaust', 'Exhaust tips'],
   ['spoiler', 'Spoiler'], ['roof', 'Roof'], ['alloy', 'Alloys'],
 ];
 
@@ -235,10 +235,18 @@ export class Car {
       const pm = parts[code].getObjectByName('PlateMount__' + code);
       if (pm) { pm.add(this.plateF); this.plateF.position.copy(this.plateFOffset); }
     }
+    if (slot === 'exhaust' || slot === 'diffuser') this._fillOutlets();
     if (slot === 'arches') {
       this.trackOffset = parts[code].userData.track || 0;
       for (const w of Object.values(this.wheelMounts)) w.mount.position.x = w.mount.userData.baseX + Math.sign(w.mount.userData.baseX) * this.trackOffset;
     }
+  }
+
+  // A diffuser has three outlets (left, centre, right): close the ones the exhaust doesn't use
+  _fillOutlets() {
+    const ex = (this.slots.exhaust || {})[this.sel.exhaust], df = (this.slots.diffuser || {})[this.sel.diffuser];
+    const lanes = (ex && ex.userData.lanes) || '';
+    if (df) df.traverse((o) => { if (o.name.startsWith('Fill_')) o.visible = !lanes.includes(o.name[5]); });
   }
 
   // Fit a body kit (code) or go back to the stock panels (null). The kit's pieces replace the body

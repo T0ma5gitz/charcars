@@ -451,7 +451,7 @@ export class Sound {
       tone(this, d, t + 0.28, { freq: 140, to: 80, amp: 0.25, dur: 0.12 });
       return;
     }
-    if (slot === 'splitter' || slot === 'skirts') {   // cordless driver, then the panel settles
+    if (slot === 'splitter' || slot === 'skirts' || slot === 'diffuser') {   // cordless driver, then the panel settles
       drill(this, d, t, 0.28);
       drill(this, d, t + 0.42, 0.22);
       tone(this, d, t + 0.75, { freq: 160, to: 90, amp: 0.3, dur: 0.14 });

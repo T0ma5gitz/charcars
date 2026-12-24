@@ -16,7 +16,7 @@ export function stockBuild(name = "Charlie's Rocket", carId = 'hatch') {
   return {
     v: 4, car: carId, id: uid(), name, created: Date.now(), updated: Date.now(),
     engine: enginePreset(s.engine),
-    parts: { fbumper: 'fb00', splitter: 'fs00', grille: 'gr00', headlight: 'hl00', bonnet: 'bn00', arches: 'ar00', skirts: 'sk00', rbumper: 'rb00', taillight: 'tl00', exhaust: 'ex00', spoiler: 'sp00', roof: 'rf00', alloy: 'al00' },
+    parts: { fbumper: 'fb00', splitter: 'fs00', grille: 'gr00', headlight: 'hl00', bonnet: 'bn00', arches: 'ar00', skirts: 'sk00', rbumper: 'rb00', diffuser: 'df00', taillight: 'tl00', exhaust: 'ex00', spoiler: 'sp00', roof: 'rf00', alloy: 'al00' },
     paint: {
       mode: 'all',
       all: { ...STOCK_PAINT },
@@ -62,6 +62,8 @@ export class Garage {
       if (!b.glow) { b.glow = stockGlow(); migrated = true; }
       // v4.3: roof parts and (Kitsune) convertible tops
       if (!b.parts.roof) { b.parts.roof = 'rf00'; migrated = true; }
+      // v4.20: the diffuser is its own part
+      if (!b.parts.diffuser) { b.parts.diffuser = 'df00'; migrated = true; }
       if (!b.paint.hardtop) { b.paint.softtop = '#1b1b1d'; b.paint.hardtop = { match: true, color: '#111214', finish: 'gloss' }; b.topDown = false; migrated = true; }
     }
     try { this.curByCar = JSON.parse(localStorage.getItem(CUR_BY_CAR) || '{}') || {}; } catch (e) { this.curByCar = {}; }
