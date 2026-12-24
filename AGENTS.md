@@ -240,6 +240,8 @@ not ship a GLB from a run with failures.
   `js/kanji.js` (outlines of only the characters used). `js/fuji-life.js` holds what moves, nearly all of it
   in shaders from one clock, `X.time`; `X.night` (0 to 1) lights everything after dark. There are no extra real
   lights: pools on the ground are in `POOLS`, and lamp panels in `envScene` light the paint.
+- Each scene's ambience plays in its own `room` (`Ambience` in sound.js). Connect new sounds to `this.out` or through
+  `_voice`, never straight to the bus, or they won't fade with the scene.
 - A scene may offer `life` (`update(dt, camera, carId, calm)`; `hold = true` stops it for checks), `ground(x, z)` and
   `solids` (boxes `[x0, x1, top, z0, z1]`). `loop()` in main.js draws a living scene at 30 fps, lets it rest after 65-75 s
   untouched, and never redraws shadows for it. `landKeepOut` keeps the camera out of ground and solids.

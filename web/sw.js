@@ -4,7 +4,7 @@
 // page fills it (keepCar in main.js), and each car's address carries its content hash, so a car is fetched
 // again only when it has changed.
 // Install fetches with cache:'reload' so a new version never copies stale files from the HTTP cache.
-const CACHE = 'charcars-v4.29.0';
+const CACHE = 'charcars-v4.29.1';
 const CARS = 'charcars-cars';
 const CORE = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',

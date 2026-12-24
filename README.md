@@ -1,7 +1,11 @@
-# CharCars v4.29.0
+# CharCars v4.29.1
 
 Charlie's true-3D car-customisation garage: six bespoke cars, 130 swappable parts each, paint,
 decals, sounds, four scenes and a photo mode. It's a Wardstar Games app.
+
+## New in v4.29.1
+- **Sound changes with the scene.** Everything you hear in a place now fades out as the picture does, while the next
+  place fades in. Longer sounds (cicadas, a car going by) used to play on to their end.
 
 ## New in v4.29: the pass comes alive
 - **The Fuji scene is rebuilt around the mountain.** The lay-by is deep enough to stand back and frame the car with

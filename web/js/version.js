@@ -1,2 +1,2 @@
 // written by tools/stamp.mjs
-export const VERSION = '4.29.0';
+export const VERSION = '4.29.1';
