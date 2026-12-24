@@ -10,6 +10,7 @@ import { sendPictures, healPictures } from './texcare.js';
 import { EngineAudio, ENGINE_PRESETS, CYLS, enginePreset } from './audio.js';
 import { Sound } from './sound.js';
 import { Backdrops, LIGHT_DEFAULT, LIGHT_COLOURS, timeLabel, SCENES } from './scenes.js';
+import { loadMeet } from './fuji-meet.js';
 import { Garage, uid, stockBuild } from './garage.js';
 import { runSplash } from './splash.js';
 import { PhotoFX, Particles, PARTICLES, FILTERS } from './photofx.js';
@@ -89,7 +90,7 @@ let paintPanel = 'body';
 const PRESETS = {
   overview: [[4.4, 1.5, -5.0], [0, 0.55, 0]],
   kit: [[4.6, 1.3, -4.6], [0, 0.5, 0]],
-  hero_fuji: [[4.5, 0.7, -5.3], [0, 0.95, 0]],
+  hero_fuji: [[4.5, 0.7, -5.3], [0, 1.14, 0]],
   hero_whilton: [[3.4, 1.25, -7.0], [-1.7, 0.55, 0.9]],
   hero_home: [[-4.8, 1.75, -14.2], [3.6, 1.9, 0.4]],
   fbumper: [[2.0, 0.75, -4.6], [0, 0.45, -1.7]],
@@ -167,6 +168,40 @@ function homeKeepOut() {
   camera.position.copy(T).addScaledVector(d, Math.max(0.2, (HOME_ZMAX - T.z) / d.z));
 }
 
+// Scenes with land of their own (Fuji) give the height of the ground anywhere and the boxes that stand on it.
+// The camera stops short of both instead of going into the hillside, and once the way is clear again it eases
+// back out to where it was.
+const LAND_NEAR = 4.2, _ld = new THREE.Vector3();
+const landCam = { want: 0, set: 0, busy: false };
+function landLimit(T, dir, R) {
+  const s = backdrops.current, G = s && s.ground; if (!G || R <= LAND_NEAR) return R;
+  const hit = (r) => {
+    const x = T.x + dir.x * r, y = T.y + dir.y * r, z = T.z + dir.z * r;
+    if (y < G(x, z) + 0.45) return true;
+    return !!s.solids && s.solids.some((b) => x > b[0] - 0.5 && x < b[1] + 0.5 && y < b[2] + 0.4 && z > b[3] - 0.5 && z < b[4] + 0.5);
+  };
+  for (let r = LAND_NEAR; r < R + 0.45; r += 0.45) {
+    const q = Math.min(r, R); if (!hit(q)) continue;
+    let a = Math.max(LAND_NEAR, q - 0.45), b = q; for (let i = 0; i < 4; i++) { const m = (a + b) / 2; if (hit(m)) b = m; else a = m; }
+    return a;
+  }
+  return R;
+}
+function landKeepOut(ease = 0) {
+  if (!backdrops.current || !backdrops.current.ground) { landCam.want = 0; return false; }
+  const T = controls.target, d = _ld.copy(camera.position).sub(T), R = d.length(); if (R < 1e-3) return false;
+  d.divideScalar(R);
+  // zoomed by hand (or moved by a view button) since the last look: that is what is wanted now
+  if (!landCam.want || Math.abs(R - landCam.set) > 0.004 * R) landCam.want = R;
+  const lim = landLimit(T, d, landCam.want);
+  let to = Math.min(R, lim);
+  if (lim > R + 0.01) to = ease ? Math.min(lim, R + (lim - R) * (1 - Math.exp(-ease * 7)) + 0.004) : R;
+  landCam.set = to;
+  if (Math.abs(to - R) < 1e-4) return false;
+  camera.position.copy(T).addScaledVector(d, to);
+  return true;
+}
+
 function stepTween(dt) {
   if (!tween) return false;
   tween.t = Math.min(1, tween.t + dt / tween.dur);
@@ -242,7 +277,7 @@ controls.maxPolarAngle = Math.PI * 0.64;
 controls.enablePan = true; controls.panSpeed = 0.6; controls.rotateSpeed = 0.75;
 controls.screenSpacePanning = true;
 controls.addEventListener('start', () => { tween = null; });
-controls.addEventListener('change', () => { homeKeepOut(); dirty = true; });   // the camera alone never changes the shadows
+controls.addEventListener('change', () => { homeKeepOut(); landKeepOut(); dirty = true; });   // the camera alone never changes the shadows
 
 // stickers: picked up, dragged, pinched and turned right on the car (js/stickers.js)
 const stickers = initStickers({
@@ -252,7 +287,7 @@ const stickers = initStickers({
   changed: () => { sfx.decal(); commit(false); },
   picked: () => { sfx.click(); stickerBar(); if (tab === 'decals') { $('#panel').scrollTop = 0; renderPanel(); } },
   draw: () => { dirty = true; },
-  turned: () => homeKeepOut(),
+  turned: () => { homeKeepOut(); landKeepOut(); },
 });
 
 // ------------------------------------------------------------------ layout
@@ -1710,7 +1745,9 @@ window.addEventListener('pagehide', () => { try { garage.save(build); } catch (e
 const clock = new THREE.Clock();
 const bodyRoll = { a: 0, v: 0 };
 const pace = new Pace();
-let streak = 0, still = 0, lastDraw = 0;
+let streak = 0, still = 0, lastDraw = 0, lastLife = 0, restUntil = 0, crawl = 0, lastTouch = performance.now();
+for (const ev of ['pointerdown', 'pointermove', 'keydown', 'wheel']) addEventListener(ev, () => { lastTouch = performance.now(); }, { capture: true, passive: true });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) lastTouch = performance.now(); });
 // Resolution for this frame (js/pace.js): lowered only during sustained movement on a phone that isn't
 // keeping up, and full again as soon as it stops. Returns true if a sharp frame is due.
 function paceView(moving, ms) {
@@ -1762,6 +1799,7 @@ function loop() {
   if (camTween) anim = true;
   if (stickers.tick(dt)) anim = true;
   if (controls.update()) anim = true;
+  if (!tween && landKeepOut(dt)) anim = true;
   if (backdrops.fade) anim = true;
   const photo = document.body.classList.contains('photo');
   if (photo) {
@@ -1774,7 +1812,16 @@ function loop() {
   const now = performance.now();
   const ticking = rock && !anim && !dirty && !(audio.running && audio.target > audio.V.idle * 1.2);
   if (rock && !(ticking && now - lastDraw < 30)) anim = true;
-  if (paceView(anim || dirty || ticking, ticking ? 0 : raw * 1000)) anim = true;
+  // a scene with a life of its own (Fuji) keeps moving gently at the same easy rate; left untouched for a while
+  // it settles (once any car on the road has gone by) and wakes at the next touch
+  const life = backdrops.current && backdrops.current.life;
+  if (life && !life.onReady) { life.onReady = requestRender; life.onShadow = () => { renderer.shadowMap.needsUpdate = true; }; life.onPass = (s, n, v) => sfx.carPass(s, n, v); }
+  const awake = !!life && !life.hold && isReady && now > restUntil && $('#library').hidden && (now - lastTouch < 75000 || life.busy());
+  const alive = awake && !anim && !dirty;
+  // a phone that can't even keep that up (hot, or very old) gets a still picture for a while instead
+  if (!alive) crawl = 0; else if ((crawl = crawl * 0.98 + Math.min(raw * 1000, 200) * 0.02) > 48) { restUntil = now + 45000; crawl = 0; }
+  if (alive && now - lastDraw >= 30) anim = true;
+  if (paceView(anim || dirty || ticking || alive, ticking || alive ? 0 : raw * 1000)) anim = true;
   if ((anim || dirty) && !coverScene) {
     lastDraw = now;
     // keep the near plane as far out as the view allows: much finer depth precision on phone GPUs
@@ -1783,6 +1830,8 @@ function loop() {
     // looking down from above: cut away the lights and beams between the camera and the car
     if (!photo) nn = THREE.MathUtils.lerp(nn, Math.max(nn, far - 2.7), THREE.MathUtils.smoothstep(-controls.getPolarAngle(), -0.6, -0.4));
     if (Math.abs(nn - camera.near) > 0.004) { camera.near = nn; camera.updateProjectionMatrix(); }
+    if (life && isReady) life.update(awake ? Math.min(0.1, (now - lastLife) / 1000) : 0, camera.position, car.id, now - lastTouch > 65000);
+    lastLife = now;
     if (photo) renderPhoto(clock.elapsedTime); else if (!backdrops.renderFade(camera)) renderer.render(scene, camera);
     dirty = false;
     if (tab === 'decals') stickers.draw();
@@ -1876,7 +1925,8 @@ async function preloadAll(gate) {
   }
   // (test browsers can open the app without the warm-up: ?quick)
   if (navigator.webdriver && new URLSearchParams(location.search).has('quick')) { loadPct = 1; return; }
-  // 3. build the scenes (55–70%)
+  // 3. build the scenes (55–70%), with the light cars that park up on the pass
+  await Promise.race([loadMeet(), new Promise((r) => setTimeout(r, 8000))]);
   let steps = 0;
   loadStage = 'places';
   await gate();
@@ -2097,6 +2147,7 @@ async function boot() {
     const pct = (p) => { carGot[car.id] = p; $('#ldPct').textContent = `${Math.round(p * 100)}%`; };
     await car.load(await fetchCar(car.id, pct) || car.spec.url, pct);
     carGot[car.id] = 1;
+    loadMeet();
   } catch (e) {
     console.error(e);
     $('.ld-text').textContent = 'The car could not load. Check your connection and reopen the app.';

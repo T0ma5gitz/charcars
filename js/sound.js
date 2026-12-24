@@ -306,6 +306,23 @@ function kartPass(o, dest, t, dur) {
   if (p) { const side = Math.random() < 0.5 ? -1 : 1; p.pan.setValueAtTime(-0.8 * side, t); p.pan.linearRampToValueAtTime(0.8 * side, t + dur); g.connect(p).connect(dest); } else g.connect(dest);
   os.start(t); os2.start(t); os.stop(t + dur + 0.1); os2.stop(t + dur + 0.1);
 }
+// a tuned car going by flat out: revs climbing through two gears, tyres singing in the bends, the note dropping as it passes
+function carBy(o, dest, t, close, v) {
+  const c = o.ctx, end = close + 6.5, N = 64, os = c.createOscillator(), os2 = c.createOscillator(), f = c.createBiquadFilter(), g = c.createGain(), p = c.createStereoPanner ? c.createStereoPanner() : null;
+  const F = new Float32Array(N), F2 = new Float32Array(N), G = new Float32Array(N), T = new Float32Array(N), P = new Float32Array(N), S = new Float32Array(N), base = rand(150, 185), gear = rand(1.9, 2.5), ph = rand(0, 1), side = Math.random() < 0.5 ? -1 : 1;
+  for (let i = 0; i < N; i++) {
+    const s = i / (N - 1) * end, d = (s - close) * v, q = ((s / gear + ph) % 1), rev = 0.78 + 0.42 * q - (q > 0.93 ? (q - 0.93) * 4 : 0);
+    F[i] = base * rev * (1 - 0.075 * d / Math.hypot(d, 9)); F2[i] = F[i] * 0.5;
+    const near = 1 / (1 + (d / 13) ** 2) ** 0.62, edge = Math.min(1, s / 1.2, (end - s) / 1.5); G[i] = near * edge * (q > 0.93 ? 0.45 : 1);
+    T[i] = 500 + 2600 * near; P[i] = Math.max(-0.9, Math.min(0.9, side * d / 22)); S[i] = Math.max(0, edge) * near ** 0.7 * Math.max(0, Math.min(1, (Math.abs(d + 8) - 22) / 22)) * 0.5;
+  }
+  os.type = 'sawtooth'; os2.type = 'square'; os.frequency.setValueCurveAtTime(F, t, end); os2.frequency.setValueCurveAtTime(F2, t, end);
+  f.type = 'lowpass'; f.Q.value = 1.6; f.frequency.setValueCurveAtTime(T, t, end); g.gain.setValueCurveAtTime(G, t, end);
+  const g2 = c.createGain(); g2.gain.value = 0.55; os.connect(f); os2.connect(g2).connect(f); f.connect(g);
+  const n = c.createBufferSource(), nf = c.createBiquadFilter(), ng = c.createGain(); n.buffer = o.a.noiseBuf; n.loop = true; nf.type = 'bandpass'; nf.frequency.value = rand(950, 1250); nf.Q.value = 14; ng.gain.setValueCurveAtTime(S, t, end); n.connect(nf).connect(ng);
+  if (p) { p.pan.setValueCurveAtTime(P, t, end); g.connect(p); ng.connect(p); p.connect(dest); } else { g.connect(dest); ng.connect(dest); }
+  for (const x of [os, os2, n]) { x.start(t); x.stop(t + end + 0.05); }
+}
 function birdSong(o, dest, t) {
   const kind = Math.floor(Math.random() * 4);
   if (kind === 0) { // warbler: fast descending twitters
@@ -410,6 +427,11 @@ export class Sound {
   setAmbience(on) {
     this.ambOn = on; localStorage.setItem('charcars.amb', on ? '1' : '0');
     if (this.amb && !this.holdBg) on ? this.amb.set(this.scene) : this.amb.stop();
+  }
+  // a car runs past on the pass, nearest in `close` seconds
+  carPass(close, n = 1, v = 20) {
+    if (!this.amb || this.amb.scene !== 'fuji' || !this.ambOn || this.ctx.state !== 'running') return;
+    for (let i = 0; i < n; i++) this.amb._voice((d, t) => carBy(this.amb, d, t, Math.max(0.5, close + i * 0.45), v), 0, i ? 0.05 : 0.075, 0.45);
   }
   // pause everything while the app is hidden
   suspend() { if (this.ctx && this.ctx.state === 'running') this.ctx.suspend(); }

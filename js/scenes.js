@@ -152,7 +152,18 @@ function* fujiGen(renderer) {
   const hg = new THREE.BufferGeometry(); hg.setAttribute('position', new THREE.Float32BufferAttribute(hp, 3));
   const hi = []; for (let i = 0; i < 64; i++) { const k = i * 2; hi.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); } hg.setIndex(hi);
   envScene.add(new THREE.Mesh(hg, hillM));
-  return { group: s.group, envScene, background: null, fog: null, exposure: 1.1, rig: { ...s.rig, egM, hillM },
+  // after dark the lit teahouse, vending machines and lay-by lamp show in the car's paint
+  const lampPanels = [[14, 1.7, 17.5, 8, 2.1, 1.0, 0.5, 0.2, 2.6], [16.6, 1.0, 12, 3.2, 1.8, 0.6, 0.82, 1, 3.2], [8.9, 5.7, -1.4, 1.4, 0.7, 1, 0.78, 0.48, 9]].map(([x, y, z, w, h, r, gg, b, k]) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })); m.position.set(x, y, z); m.lookAt(0, 0.8, 0); m.visible = false; envScene.add(m);
+    return { m, c: new THREE.Color(r, gg, b).multiplyScalar(k) };
+  });
+  const onLight = ({ el, day, rig }) => {
+    const night = 1 - THREE.MathUtils.smoothstep(el, -3, 5); s.X.night.value = night;
+    for (const p of lampPanels) { p.m.visible = night > 0.01; p.m.material.color.copy(p.c).multiplyScalar(night); }
+    rig.hemi.intensity *= 1 + 0.7 * night;      // moonlit haze, so the hills and Fuji still read
+    s.life.setLight(night, day);
+  };
+  return { group: s.group, envScene, background: null, fog: null, exposure: 1.1, rig: { ...s.rig, egM, hillM }, onLight, hazeTint: new THREE.Color(0.8, 0.93, 1.1), life: s.life, ground: s.ground, solids: s.solids,
     atmo: { fog: new THREE.Color(0xd0d6e0), sun: new THREE.Color(1, 0.8, 0.6), dir: new THREE.Vector3(0, 0.3, 1).normalize(), density: 0.00016, fall: 0.0018, glow: 0.6 } };
 }
 
@@ -386,6 +397,7 @@ export class Backdrops {
     // the atmosphere: haze takes the horizon's colour and glows towards the sun
     const A = s.atmo;
     A.fog.copy(k.fog).lerp(k.hor, 0.35);
+    if (s.hazeTint) A.fog.multiply(new THREE.Color(1, 1, 1).lerp(s.hazeTint, day));
     A.sun.copy(k.sun).multiplyScalar(U.sunVis.value * 0.9 + 0.1 * day);
     A.dir.copy(sd);
     A.glow = 0.35 + 0.65 * (1 - THREE.MathUtils.smoothstep(el, 5, 35));
@@ -393,6 +405,7 @@ export class Backdrops {
     U.cloudLit.value.copy(k.hor).lerp(new THREE.Color(1, 1, 1), 0.5 * day).multiplyScalar(0.35 + 0.75 * day + 0.15 * U.moonVis.value);
     U.cloudDark.value.copy(k.zen).lerp(k.hor, 0.4).multiplyScalar(0.55 + 0.2 * day);
     s.exposure = k.exp;
+    if (s.onLight) s.onLight({ el, day, rig: r });
   }
   _throttleEnv() {
     if (this._envT) return;
