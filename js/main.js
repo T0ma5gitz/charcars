@@ -1125,6 +1125,7 @@ function exitPhoto() {
   controls.minDistance = 1.2; controls.maxPolarAngle = Math.PI * 0.64;
   renderer.setPixelRatio(DPR);
   resize();
+  photoFX.dispose(); backdrops.trim();     // its buffers are big: made again next time
 }
 $('#btnPhoto').addEventListener('click', enterPhoto);
 $('#photoExit').addEventListener('click', exitPhoto);
@@ -2019,6 +2020,7 @@ async function warmAll(gate, onP) {
   }
   applyBuild(true);
   renderer.setRenderTarget(null);
+  photoFX.dispose(); backdrops.trim();     // hand back the big buffers (their shaders stay ready)
   onP(1);
   requestRender();
 }

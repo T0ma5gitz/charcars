@@ -63,7 +63,7 @@ export async function addPic(file) {
   const g = c.getContext('2d', { willReadFrequently: true });
   g.imageSmoothingQuality = 'high';
   g.drawImage(src.img, 0, 0, c.width, c.height);
-  URL.revokeObjectURL(src.url);
+  URL.revokeObjectURL(src.url); src.img.src = '';     // a full-size photo is 50 to 200 MB decoded: let it go now
   // see-through pictures (stickers, logos) stay PNG; photos are far smaller as JPEG
   let clear = false;
   if (!/jpe?g|hei[cf]/i.test(file.type)) {
@@ -72,6 +72,7 @@ export async function addPic(file) {
   }
   const blob = await new Promise((r) => c.toBlob(r, clear ? 'image/png' : 'image/jpeg', 0.88));
   if (!blob) throw new Error('could not draw the picture');
+  c.width = c.height = 0;
   const id = 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
   mem.set(id, await decode(blob));
   let kept = true;
@@ -96,8 +97,8 @@ export function choosePic({ sfx, onFile }) {
     const inp = document.createElement('input');
     inp.type = 'file'; inp.accept = 'image/*'; inp.id = 'picFile'; inp.hidden = true;
     document.querySelector('#picFile')?.remove();
-    document.body.append(inp);        // (iOS drops the choice if the input isn't in the page)
-    inp.addEventListener('change', () => { const f = inp.files[0]; inp.remove(); if (f) onFile(f); });
+    document.body.append(inp);        // (iOS drops the choice if the input isn't in the page, so it stays until next time)
+    inp.addEventListener('change', () => { const f = inp.files[0]; if (f) onFile(f); });
     inp.click();
   };
   if (seen()) { open(); return; }
@@ -109,7 +110,7 @@ function picSplash({ sfx, onGo }) {
   el.id = 'picSplash'; el.className = 'ks';
   el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'psTitle');
   el.innerHTML = `
-    <div class="ks-bg"><i class="ks-rays"></i><i class="ks-stripe a"></i><i class="ks-stripe b"></i><i class="ks-stripe c"></i></div>
+    <div class="ks-bg"><i class="ks-stripe a"></i><i class="ks-stripe b"></i><i class="ks-stripe c"></i></div>
     <div class="ks-card">
       <div class="ks-kick"><span>YOUR PICTURES</span></div>
       <h1 id="psTitle" class="ks-title"><span class="l1">HEADS</span><span class="l2">UP</span></h1>

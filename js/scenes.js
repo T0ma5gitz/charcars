@@ -252,10 +252,26 @@ export class Backdrops {
   }
 
   _finish(id, s) {
-    if (s.envScene === 'room') s.env = this.pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-    else s.env = this.pmrem.fromScene(s.envScene, 0.02).texture;
+    this._setEnv(s, s.envScene === 'room' ? this.pmrem.fromScene(new RoomEnvironment(), 0.04) : this.pmrem.fromScene(s.envScene, 0.02));
     this.cache[id] = s;
     return s;
+  }
+
+  // give a scene its environment map and free the last one. (The render target has to be disposed:
+  // disposing its texture frees nothing, and at 6 MB a scene change that filled the phone's memory)
+  _setEnv(s, rt) {
+    const old = s.envRT;
+    s.envRT = rt; s.env = rt.texture;
+    if (old) old.dispose();
+  }
+
+  // free what only the scenes off show and the cross-fade were using; it is all made again when needed
+  trim() {
+    if (this._rt) this._rt.dispose();
+    for (const s of Object.values(this.cache)) {
+      if (s === this.current) continue;
+      s.group.traverse((o) => { if (o.isLight && o.shadow && o.shadow.map) { o.shadow.map.dispose(); o.shadow.map = null; } });
+    }
   }
 
   // Cross-fade between two backdrops, live: the old scene (with the car lit by its lights) is drawn
@@ -269,7 +285,7 @@ export class Backdrops {
     if (f.last) f.k += Math.min(now - f.last, 33) / 1000 / f.dur;
     f.last = now;
     const k = f.k;
-    if (k >= 1) { this.fade = null; return false; }
+    if (k >= 1) { this.fade = null; this.trim(); return false; }
     const r = this.renderer, S = this.scene, cur = this.current, A = f.from.s;
     const size = r.getDrawingBufferSize(new THREE.Vector2());
     if (!this._rt) {
@@ -317,6 +333,8 @@ export class Backdrops {
     if (this.id === 'workshop') this._workshopLight(s); else this._fujiLight(s);
     this.renderer.shadowMap.needsUpdate = true;
     this.renderer.toneMappingExposure = s.exposure;
+    // (going back to a scene under the same light: its environment map still holds)
+    if (s.envKey === JSON.stringify(this.light)) { this._envDirty = false; return; }
     this._envDirty = true;
     if (now) this._rebuildEnv(); else this._throttleEnv();
   }
@@ -382,9 +400,9 @@ export class Backdrops {
   _rebuildEnv() {
     this._envDirty = false;
     const s = this.current; if (!s) return;
-    let tex;
+    let rt;
     if (this.id === 'workshop' && s.envScene && s.envScene.isScene) {
-      tex = this.pmrem.fromScene(s.envScene, 0.015).texture;
+      rt = this.pmrem.fromScene(s.envScene, 0.015);
     } else if (this.id === 'workshop') {
       if (!this._room) {
         this._room = new RoomEnvironment();
@@ -395,11 +413,10 @@ export class Backdrops {
         if (o.isMesh && o.userData.base != null) o.material.color.copy(c).multiplyScalar(o.userData.base * (0.3 + 0.7 * b));
         if (o.isPointLight) { o.color.copy(c); o.intensity = 900 * (0.3 + 0.7 * b); }
       });
-      tex = this.pmrem.fromScene(this._room, 0.04).texture;
-    } else tex = this.pmrem.fromScene(s.envScene, 0.02).texture;
-    if (s.env && s.env !== tex) s.env.dispose();
-    s.env = tex;
-    if (this.current === s) this.scene.environment = tex;
+      rt = this.pmrem.fromScene(this._room, 0.04);
+    } else rt = this.pmrem.fromScene(s.envScene, 0.02);
+    this._setEnv(s, rt); s.envKey = JSON.stringify(this.light);
+    this.scene.environment = s.env;
     if (this.onChange) this.onChange();
   }
 
