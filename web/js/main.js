@@ -6,6 +6,7 @@ import { PANELS, PANEL_KEYS, FINISHES, PAINT_SWATCHES, panelsFor, applyFinish } 
 import { CARS, carSpec, mapPreset } from './cars.js';
 import { DecalManager, SHAPES, CUTS, DECAL_FONTS, renderDecal, mirrored } from './decals.js';
 import { initStickers } from './stickers.js';
+import { sendPictures, healPictures } from './texcare.js';
 import { EngineAudio, ENGINE_PRESETS, CYLS, enginePreset } from './audio.js';
 import { Sound } from './sound.js';
 import { Backdrops, LIGHT_DEFAULT, LIGHT_COLOURS, timeLabel, SCENES } from './scenes.js';
@@ -1018,6 +1019,19 @@ function toggleHinge(k) {
 }
 
 // sound is always on: the phone's own silent switch and volume are the controls
+// surfaces whose picture went missing from graphics memory are put right: after a change of scene or car, and
+// when the app comes back (js/texcare.js). Two looks, in case memory was still short at the first.
+let careT = 0;
+function careSoon(ms = 900, again = true) {
+  clearTimeout(careT);
+  careT = setTimeout(async () => {
+    if (coverScene || !car || !car.root || !backdrops.current) return;
+    const n = await healPictures(renderer, [backdrops.current.group, car.root], () => !!backdrops.fade || switching || stickers.held);
+    if (n) { console.warn(`${n} pictures sent again`); requestRender(); if (again) careSoon(2500, false); }
+  }, ms);
+}
+backdrops.onSet = () => careSoon();
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') careSoon(500); });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { if (audio.running) { audio.stop(); if (tab === 'sound') renderPanel(); } sfx.suspend(); }
   else sfx.resume();
@@ -1891,6 +1905,7 @@ async function warmAll(gate, onP) {
   };
   photoFX.render(scene, camera, all, car, 0, null);   // makes Photo Mode's targets
   for (const sid of scenes) {
+    await sendPictures(renderer, [backdrops.cache[sid].group], gate);
     backdrops.set(sid);
     for (const c of cars) {
       loadPark = [c.spec.name, sid];
@@ -1967,6 +1982,7 @@ async function warmAll(gate, onP) {
   applyBuild(true);
   renderer.setRenderTarget(null);
   photoFX.dispose(); backdrops.trim();     // hand back the big buffers (their shaders stay ready)
+  for (const sid of scenes) await healPictures(renderer, [backdrops.cache[sid].group]);     // and with that room free, make sure every picture arrived
   onP(1);
   requestRender();
 }
@@ -2060,7 +2076,7 @@ async function switchCar(id, opts = {}) {
   endSwitch();
 }
 function endSwitch() {
-  switching = false;
+  switching = false; careSoon();
   if (tab === 'sound') renderPanel();
   document.body.classList.remove('swapping');
   updatePill();

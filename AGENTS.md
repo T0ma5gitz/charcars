@@ -557,3 +557,7 @@ tests. `VW=420 VH=912 node apptest.mjs ../test-shots car-checks.mjs` runs the mu
   keeps the sticker the same way up (`upright`).
 - Looking straight down, the near plane moves in to cut away lights and beams above the car (`loop()`).
 - `#ver` shows only until Start is tapped.
+- `js/texcare.js` (v4.28.1): on an iPhone some Home textures came up empty, which leaves a surface black
+  (seen once, not reproduced; short memory is the likely cause). `sendPictures()` uploads a scene's textures gradually before its first draw; `healPictures()`
+  reads each one's smallest mip back and uploads empty ones again (after launch, on a scene change, and when
+  the app returns). Keep CPU copies of textures: healing needs them.

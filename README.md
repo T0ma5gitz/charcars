@@ -1,7 +1,11 @@
-# CharCars v4.28
+# CharCars v4.28.1
 
 Charlie's true-3D car-customisation garage: six bespoke cars, 130 swappable parts each, paint,
 decals, sounds, four scenes and a photo mode. It's a Wardstar Games app.
+
+## New in v4.28.1
+- **Fixed: black walls at Home.** Some surface pictures (brick, roof tiles) had gone missing on the phone, most
+  likely because it ran short of memory. They are now sent a few at a time, checked, and sent again if any is missing.
 
 ## New in v4.28: decals work like stickers
 - **Drag a decal anywhere.** Tap one and it lands on the part of the car facing you, then slides over the

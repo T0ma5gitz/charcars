@@ -230,6 +230,7 @@ export class Backdrops {
     if (this.light) this.applyLight(this.light, true);
     this.renderer.toneMappingExposure = s.exposure;
     this.fade = fade && prev && prev.s !== s ? { from: prev, k: 0, last: 0, dur: fade } : null;
+    if (this.onSet) this.onSet();
     return s;
   }
 
