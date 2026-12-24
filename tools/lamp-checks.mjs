@@ -61,7 +61,7 @@ export default async function (p, out) {
 
   // signature switch in Photo Mode, at night by Fuji so it shows
   await p.evaluate(() => { const C = window.__charcars; C.car.select('headlight', 'hl04'); C.car.select('taillight', 'tl07'); C.build.parts.headlight = 'hl04'; C.build.parts.taillight = 'tl07'; });
-  await p.tap('#btnPhoto'); await p.waitForTimeout(900);
+  await p.evaluate(() => document.querySelector('#btnPhoto').click()); await p.waitForTimeout(900);
   await p.tap('#phTools button[data-tool="light"]'); await p.waitForTimeout(300);
   const sigBtn = await p.$('.ph-toggle[data-lamp="sig"]');
   ok(!!sigBtn && await sigBtn.evaluate((e) => e.classList.contains('on')), 'Photo Mode has a Signature toggle, on by default');

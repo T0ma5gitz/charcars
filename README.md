@@ -1,7 +1,20 @@
-# CharCars v4.29.1
+# CharCars v5.0.0
 
 Charlie's true-3D car-customisation garage: six bespoke cars, 130 swappable parts each, paint,
-decals, sounds, four scenes and a photo mode. It's a Wardstar Games app.
+decals, sounds, four scenes, a photo mode and a playground to drive them in. It's a Wardstar Games app.
+
+## New in v5.0: the Playground
+- **Drive the cars you build.** Pick one of your creations and take it to a toy island. Hold a thumb on the left of the
+  screen for a joystick, and use Go, Brake, Drift and Boost on the right. It works in portrait and landscape.
+- **Every car drives like itself.** Speed, grip, body roll, drift and toughness differ from car to car, and the parts
+  you fitted change them. The Outlaw hangs its tail out, the Razor sticks and flies, the Badger shrugs off dirt.
+- **Things to do:** a loop, a bus jump, a sky ramp, a car cannon with a target, trampolines, a half-pipe, dirt hills, an
+  ice rink, giant bowling and football, exploding barrels, glass, dominoes, and walls of boxes to smash.
+- **Drag races** against five rivals on a strip with starting lights, and a **timed circuit** with a ghost of your best lap.
+- **Proper crashes.** Bodywork dents where it was hit, and doors, bumpers and bonnets work loose and fall off. Drive
+  through the repair bay or press Fix the car. It never harms the car in the garage.
+- **Stunts score points** and chain together. There are 30 hidden stars; find them all for endless boost.
+- **One menu.** The button at the top right now holds the Playground, the Garage and Photo Mode.
 
 ## New in v4.29.1
 - **Sound changes with the scene.** Everything you hear in a place now fades out as the picture does, while the next

@@ -101,7 +101,7 @@ not ship a GLB from a run with failures.
   the spec's `OPEN`), framing landmarks (`geo`: nose, axles, tail, roof), stock paint and plate, and
   the per-car part meters (`intensity`). Camera presets in `main.js` are drawn around the hatch;
   `mapPreset` moves them onto another car by its landmarks.
-- Car picker: the garage button (`#btnGarage`, top right) opens the Garage (see below; the old
+- Car picker: the menu's Garage button (`#btnGarage`) opens the Garage (see below; the old
   build pill and per-car cards are gone). `switchCar()` drives the old car out and the next one in
   (`sfx.driveOff/driveIn/settle`), keeping loaded cars cached. The old car stays in the scene, out
   of shot, until the next one is added, so the light count never changes mid-drive.
@@ -205,8 +205,9 @@ not ship a GLB from a run with failures.
   keyboard. There is no drag handle and there are no side buttons: panels open by tapping the car.
 - Top bar: a 3-column grid. Left: the wordmark alone (`.wordmark.logo`, up to 27 px). Centre:
   the profile picture (`assets/profile-sm.webp`); tapping it grows `assets/profile.webp` to fill
-  the screen, and a tap outside the circle shrinks it back. Right: Photo Mode (`#btnPhoto`, orange), then
-  the garage (`#btnGarage`, top-right corner), 50 px each. `tools/profile-checks.mjs` checks this.
+  the screen, and a tap outside the circle shrinks it back. Right: the menu button (`#btnMenu`, 50 px), which
+  opens `#menu` with Playground (`#btnPlay`), Garage (`#btnGarage`) and Photo Mode (`#btnPhoto`).
+  `tools/profile-checks.mjs` checks the bar.
 - No helper or explanatory text in the panels. Short feedback toasts are fine.
 - The tab bar is a 7-column grid of icon + short label; keep labels to one short word so they fit
   a 56 px column on an iPhone Air (420 px wide).
@@ -458,7 +459,7 @@ not ship a GLB from a run with failures.
   subset to just the letters used (`unicode-range`). Add a letter, re-subset (fontTools).
 
 ## Welcome tour (v4.7)
-- `web/js/tour.js`: a welcome card, then spotlight steps (car, `#tabs`, `#btnPhoto`, `#btnGarage`).
+- `web/js/tour.js`: a welcome card, then spotlight steps (car, `#tabs`, `#btnMenu`).
   It runs 1.3 s after the launch settles when `localStorage['charcars.toured']` is unset, and
   stores `done` or `skipped`. main.js's `startTour()` passes the hooks (the car's screen box,
   a drag listener on OrbitControls, the slow auto-turn). The Garage's Replay button resets it.
@@ -575,3 +576,21 @@ tests. `VW=420 VH=912 node apptest.mjs ../test-shots car-checks.mjs` runs the mu
   (seen once, not reproduced; short memory is the likely cause). `sendPictures()` uploads a scene's textures gradually before its first draw; `healPictures()`
   reads each one's smallest mip back and uploads empty ones again (after launch, on a scene change, and when
   the app returns). Keep CPU copies of textures: healing needs them.
+
+## The Playground (v5.0)
+- Files: `js/play.js` (the conductor: flow, steps, camera, drag strip, laps, scores), `play-ride.js` (the car's physics and
+  each car's tune), `play-world.js` (the island and its toys), `play-damage.js`, `play-fx.js`, `play-sound.js`, `play-ui.js` and
+  `css/play.css`. All of it loads only when the Playground is first opened.
+- Physics: Rapier 0.14 (Apache-2.0), vendored in `web/vendor/rapier/` (2 MB). It is NOT in `CORE`; `sw.js` keeps it in the
+  lasting cars cache and main.js fetches it quietly 9 s after launch. A new version needs a new file name.
+- `playHooks` in main.js is the only way in and out. `take(id)` makes that build current and hands over its car;
+  `_borrow()` / `_return()` in play.js must put back everything they change (lights, shadows, wheels, materials, flames), because
+  it is the garage's own car. While `playing` is set, main's `loop()` and `resize()` do nothing else.
+- Fixed 1/60 s steps, drawn in between. `ride.held` means the world is carrying the car (loop, cannon): skip `ride.step`.
+- The car is four sprung rays under one box, not wheels with colliders. Tunes are in `TUNES`; part levels nudge them.
+- Damage is a shader: up to eight dents on clones of the body's materials. The clones share `clippingPlanes` by reference
+  (the Kitsune's door glass depends on it).
+- Smoke and glow sprites are pulled towards the camera in depth, so the ground doesn't cut them in a hard line.
+- Saves: `localStorage['charcars.play']` (stars, records, drag level, best lap's ghost).
+- Checks without a browser: `node --import ./tools/three-node.mjs tools/play-world-checks.mjs [car ...]` sends robot drivers
+  round every attraction; `tools/play-physics.mjs` measures the cars on a flat pad.

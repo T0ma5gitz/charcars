@@ -3,7 +3,7 @@
 export default async function (p, out) {
   const ok = (c, m) => console.log(`${c ? 'PASS' : 'FAIL'} ${m}`);
   const vw = p.viewportSize();
-  await p.tap('#btnPhoto'); await p.waitForTimeout(900);
+  await p.evaluate(() => document.querySelector('#btnPhoto').click()); await p.waitForTimeout(900);
   await p.tap('#photoShutter'); await p.waitForTimeout(2500);
   const open = async () => { await p.tap('#photoLast'); await p.waitForTimeout(400); };
   const fits = () => p.evaluate(() => {

@@ -10,7 +10,7 @@ export default async function (p, out) {
   p.on('console', (m) => { if (/unmapped material|404/i.test(m.text())) warns.push(m.text()); });
 
   // the picker
-  await p.tap('#btnGarage'); await p.waitForTimeout(350);
+  await p.evaluate(() => document.querySelector('#btnGarage').click()); await p.waitForTimeout(350);
   const cards = await p.$$eval('.car-card', (els) => els.map((e) => ({ id: e.dataset.car, on: e.classList.contains('on'), img: e.querySelector('img').naturalWidth })));
   ok(cards.length === 5 && cards.map((c) => c.id).join() === 'hatch,saloon,coupe,muscle,razor', 'five cars in the Garage: ' + cards.map((c) => c.id).join());
   ok(cards.find((c) => c.on)?.id === 'hatch', 'the hatch is marked as in the bay');
@@ -71,7 +71,7 @@ export default async function (p, out) {
   ok(parts.slots === 13 && !parts.bad.length, `saloon: 13 slots (10 parts each, 8 roofs) select cleanly ${JSON.stringify(parts.bad)}`);
 
   // a second saloon build, then away to the coupe and back: the saloon reopens on it
-  await p.tap('#btnGarage'); await p.waitForTimeout(350);
+  await p.evaluate(() => document.querySelector('#btnGarage').click()); await p.waitForTimeout(350);
   await p.tap('#libNew'); await p.waitForTimeout(500);
   s = await S(p);
   ok(s.bcar === 'saloon' && s.bid !== sal1, 'a new build on the saloon is a saloon build: ' + s.build);
@@ -100,23 +100,23 @@ export default async function (p, out) {
   await p.screenshot({ path: `${out}/c-08-coupe-spoiler.png` });
   await p.evaluate(() => window.__charcars.frame('overview', 1)); await p.waitForTimeout(1100);
 
-  await p.tap('#btnGarage'); await p.waitForTimeout(350);
+  await p.evaluate(() => document.querySelector('#btnGarage').click()); await p.waitForTimeout(350);
   const counts = await p.$$eval('.car-card .cc-n', (l) => l.map((e) => e.textContent));
   ok(counts[1] === '2 builds' && counts[2] === 'In the bay', 'cards show build counts: ' + counts.join(' / '));
   await p.tap('.car-card[data-car="saloon"]');
   await waitSwap(p);
   s = await S(p);
   ok(s.car === 'saloon' && s.bid === sal2, 'back on the saloon, its last build reopens');
-  await p.tap('#btnGarage'); await p.waitForTimeout(350);
+  await p.evaluate(() => document.querySelector('#btnGarage').click()); await p.waitForTimeout(350);
   await p.tap('.car-card[data-car="hatch"]');
   await waitSwap(p);
   s = await S(p);
-  await p.tap('#btnGarage'); await p.waitForTimeout(350);
+  await p.evaluate(() => document.querySelector('#btnGarage').click()); await p.waitForTimeout(350);
   ok(s.car === 'hatch' && (await p.$$eval('#libList .lib-item', (l) => l.length)) === hatchBuilds, 'back on the hatch with its builds untouched');
   await p.tap('#libClose'); await p.waitForTimeout(300);
 
   // reload on the coupe: the app opens on the car that was last on show
-  await p.tap('#btnGarage'); await p.waitForTimeout(350);
+  await p.evaluate(() => document.querySelector('#btnGarage').click()); await p.waitForTimeout(350);
   await p.tap('.car-card[data-car="coupe"]');
   await waitSwap(p);
   const coupeSpoiler = await p.evaluate(() => window.__charcars.build.parts.spoiler);

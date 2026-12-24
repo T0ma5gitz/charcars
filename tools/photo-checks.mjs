@@ -5,7 +5,7 @@ export default async function (p, out) {
   const shot = (n) => p.screenshot({ path: `${out}/p-${n}.png` });
   const set = (o) => p.evaluate((o2) => { const P = window.__charcars.photo; Object.assign(P.ph, o2); P.renderPhotoPanel(); P.requestRender(); }, o);
   const tool = async (t) => { await p.tap(`#phTools button[data-tool="${t}"]`); await p.waitForTimeout(250); };
-  await p.tap('#btnPhoto'); await p.waitForTimeout(900);
+  await p.evaluate(() => document.querySelector('#btnPhoto').click()); await p.waitForTimeout(900);
   ok(await p.evaluate(() => document.body.classList.contains('photo') && !document.getElementById('photoUI').hidden), 'photo mode opens');
   await shot('01-open');
   for (const t of ['lens', 'focus', 'motion', 'filter', 'fx', 'light']) {

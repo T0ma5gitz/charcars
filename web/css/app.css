@@ -864,3 +864,14 @@ body.sr-leave #sheet{transition:transform .65s cubic-bezier(.2,.9,.25,1)}
 .ks.off .ks-bg,.ks.off .ks-card,.ks.off .ks-stripe{transition:opacity .4s ease,transform .5s ease;opacity:0}
 .ks.off .ks-card{transform:scale(.96)}
 @media (prefers-reduced-motion:reduce){.glass-sheen{animation:none}.chip.glass.wob{animation:none}}
+
+/* the menu: a hamburger at the top right that opens the app's three places */
+#btnMenu path{transition:transform .28s cubic-bezier(.2,.9,.25,1),opacity .2s ease;transform-origin:12px 12px}
+#btnMenu[aria-expanded=true] .m1{transform:translateY(5px) rotate(45deg)}#btnMenu[aria-expanded=true] .m2{opacity:0}#btnMenu[aria-expanded=true] .m3{transform:translateY(-5px) rotate(-45deg)}
+#menu{position:fixed;inset:0;z-index:9;background:rgba(8,8,10,.5);transition:background-color .25s ease}
+#menu nav{position:absolute;right:calc(var(--sar) + 14px);top:calc(var(--sat) + 70px);width:min(270px,calc(100vw - 28px));display:grid;gap:10px;transform-origin:calc(100% - 24px) -20px;transition:transform .28s cubic-bezier(.2,1.1,.3,1),opacity .2s ease}
+#menu.closed{background:transparent;pointer-events:none}#menu.closed nav{transform:scale(.6);opacity:0}
+.mn{display:flex;align-items:center;gap:16px;height:72px;padding:0 20px;border-radius:20px;background:var(--bg2);border:1px solid var(--line2);font-family:Unbounded;font-weight:800;font-size:16px;letter-spacing:-.02em}
+.mn svg{width:30px;height:30px;fill:none;stroke:var(--acc);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.mn.play{background:var(--acc);border-color:var(--acc);color:#1a0f06}.mn.play svg{stroke:#1a0f06}.mn:active{transform:scale(.97)}
+body.playing #topbar,body.playing #sheet,body.playing #menu{visibility:hidden}

@@ -84,6 +84,7 @@ try {
   })().catch(e => done({ error: String(e) }));`);
   console.log('sound', JSON.stringify(snd));
   // v4 photo mode: the full effects stack (DoF, motion, filter, particles, Fuji night, lamps) in WebKit
+  await js("document.querySelector('#btnMenu').click()"); await new Promise((r2) => setTimeout(r2, 500));
   const pb = await S('POST', '/element', { using: 'css selector', value: '#btnPhoto' });
   await S('POST', `/element/${Object.values(pb)[0]}/click`, {});
   await new Promise((r2) => setTimeout(r2, 1500));
@@ -125,9 +126,9 @@ try {
     document.querySelector('.tw-go').click(); await wait(1500);
     const h = document.querySelector('.tc-hole').getBoundingClientRect();
     const mid = document.elementFromPoint(h.left + h.width / 2, h.top + h.height / 2);
-    const pb = document.getElementById('btnPhoto').getBoundingClientRect();
+    const pb = document.getElementById('btnMenu').getBoundingClientRect();
     const onPhoto = document.elementFromPoint(pb.left + pb.width / 2, pb.top + pb.height / 2);
-    const r = { card: card.bottom <= innerHeight && card.top > 0, step: document.querySelector('.tc').dataset.step, carGetsDrag: mid && mid.id === 'view', photoBlocked: !!onPhoto && !onPhoto.closest('#btnPhoto') };
+    const r = { card: card.bottom <= innerHeight && card.top > 0, step: document.querySelector('.tc').dataset.step, carGetsDrag: mid && mid.id === 'view', photoBlocked: !!onPhoto && !onPhoto.closest('#btnMenu') };
     document.querySelector('.tc-skip').click(); await wait(700);
     r.closed = !document.getElementById('tour'); done(r);
   })().catch(e => done({ error: String(e) }));`);
@@ -155,7 +156,7 @@ try {
   await shot('wk-02-reloaded');
   // the car picker: drive each car into the bay through the Garage
   for (const id of ['saloon', 'coupe', 'muscle', 'razor', 'badger', 'hatch']) {
-    await clickEl('#btnGarage'); await new Promise((r2) => setTimeout(r2, 600));
+    await js("document.querySelector('#btnGarage').click()"); await new Promise((r2) => setTimeout(r2, 600));
     await clickEl(`.car-card[data-car="${id}"]`);
     const t2 = Date.now();
     await new Promise((r2) => setTimeout(r2, 1500));

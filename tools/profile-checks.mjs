@@ -3,7 +3,7 @@ export default async function (p, out) {
   const ok = (c, m) => console.log(`${c ? 'PASS' : 'FAIL'} ${m}`);
   const m = await p.evaluate(() => {
     const R = (s) => document.querySelector(s).getBoundingClientRect();
-    const wm = R('#topbar .wordmark'), bn = R('#btnGarage'), pf = R('#profileBtn'), mu = R('#btnGarage'), ph = R('#btnPhoto');
+    const wm = R('#topbar .wordmark'), bn = R('#topbar .wordmark'), pf = R('#profileBtn'), mu = R('#btnMenu'), ph = R('#btnMenu');
     return { stackTop: wm.top, stackBot: bn.bottom, iconTop: mu.top, iconBot: mu.bottom, iconW: mu.width, pfCx: pf.left + pf.width / 2, vw: innerWidth,
       leftRight: Math.max(wm.right, bn.right), pfL: pf.left, pfR: pf.right, muL: mu.left, phR: ph.right,
       pfCy: pf.top + pf.height / 2, iconCy: (mu.top + mu.bottom) / 2, stackCy: (wm.top + bn.bottom) / 2 };

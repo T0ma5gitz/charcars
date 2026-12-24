@@ -15,7 +15,7 @@ export default async function (p, out) {
       await p.evaluate((i) => window.__charcars.switchCar(i), id);
       await p.waitForFunction(() => !window.__charcars.switching && document.documentElement.dataset.ready === '1', null, { timeout: 90000 });
     }
-    await p.click('#btnPhoto'); await p.waitForTimeout(1200);
+    await p.evaluate(() => document.querySelector('#btnPhoto').click()); await p.waitForTimeout(1200);
     await p.click('#photoShutter');
     await p.waitForFunction(() => document.querySelector('#photoImg').classList.contains('is-card'), null, { timeout: 30000 });
     await p.click('#photoLast'); await p.waitForTimeout(600);

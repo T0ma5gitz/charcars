@@ -39,7 +39,7 @@ export default async function (p, out) {
   await p.evaluate(() => window.__charcars.audio.stop && window.__charcars.audio.stop());
 
   // Photo Mode: every tool, both scenes for Light, with and without particles for FX
-  await p.tap('#btnPhoto'); await p.waitForTimeout(900);
+  await p.evaluate(() => document.querySelector('#btnPhoto').click()); await p.waitForTimeout(900);
   const tool = async (t) => { await p.tap(`#phTools button[data-tool="${t}"]`); await p.waitForTimeout(350); };
   const geom = () => p.evaluate(async () => { await Promise.all(document.getAnimations().filter((a) => a.effect && a.effect.target && a.effect.target.closest && a.effect.target.closest('#photoUI')).map((a) => a.finished.catch(() => {}))); const r = (s) => document.querySelector(s).getBoundingClientRect(); let low = 0; for (const e of document.querySelectorAll('#phPanel .ph-layer:not(.ghost) *, #phPanel > :not(.ph-stack) *')) { const b = e.getBoundingClientRect(); if (b.height && e.closest('#phPanel').scrollHeight <= e.closest('#phPanel').clientHeight + 1) low = Math.max(low, b.bottom); } return { pTop: Math.round(r('#phPanel').top), pBot: Math.round(r('#phPanel').bottom), tabs: Math.round(r('#phTools').top), low: Math.round(low) }; });
   for (const t of ['lens', 'focus', 'motion', 'filter', 'fx', 'light']) {

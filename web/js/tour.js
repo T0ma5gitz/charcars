@@ -1,14 +1,13 @@
 // First-run welcome and a short tour. A welcome card greets Charlie over the live garage (the car
-// turns slowly behind it), then four quick spotlights on the real controls: spin the car, the
-// tabs, Photo Mode and the garage (top right). It plays once (localStorage), can be skipped at any point,
+// turns slowly behind it), then three quick spotlights on the real controls: spin the car, the
+// tabs and the menu (top right). It plays once (localStorage), can be skipped at any point,
 // and can be replayed from the Garage. Automated test browsers skip it unless the URL has ?tour.
 const KEY = 'charcars.toured';
 
 const STEPS = [
   { id: 'car', title: 'Spin it', text: 'Drag to spin the car and pinch to zoom. Tap a door, the bonnet or the boot to open it.', live: true },
   { id: 'tabs', sel: '#tabs', title: 'Mod it', text: 'Parts, stance, paint, livery, lights, cabin, sound and scene. Pick a tab, then pick a part.' },
-  { id: 'photo', sel: '#btnPhoto', title: 'Show it off', text: 'Photo Mode: pick a lens, add effects, then share a card with your mates.' },
-  { id: 'garage', sel: '#btnGarage', title: 'Your garage', text: 'Every build you make gets a card in here. Tap + at the end to start a new one on any of the six cars.' },
+  { id: 'menu', sel: '#btnMenu', title: 'Show it off', text: 'Everything else is in here. Start new builds in the Garage, take pictures in Photo Mode, then race, jump and crash your cars in the Playground.' },
 ];
 
 export function tourDue() {
@@ -34,7 +33,7 @@ export function runTour(hooks) {
         <div class="tw-ring"><img src="${hooks.profileSrc}" alt="" width="112" height="112"></div>
         <div class="tw-kick">WELCOME TO</div>
         <h1 id="twTitle" class="tw-mark"><span>Char</span><span class="acc">Cars</span></h1>
-        <p class="tw-sub">Your garage, Charlie. Five cars, hundreds of parts, all yours.</p>
+        <p class="tw-sub">Your garage, Charlie. Six cars, hundreds of parts, all yours.</p>
         <button class="tw-go" type="button">Show me around</button>
         <button class="tw-skip" type="button">Skip</button>
       </div>
@@ -78,7 +77,7 @@ export function runTour(hooks) {
   function place() {
     if (i < 0 || closed) return;
     const s = STEPS[i], r = rectFor(s), W = innerWidth, H = innerHeight;
-    const round = s.id === 'photo' ? Math.max(r.width, r.height) / 2 : s.id === 'garage' ? r.height / 2 : 22;
+    const round = s.id === 'menu' ? Math.max(r.width, r.height) / 2 : 22;
     Object.assign(hole.style, { left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px`, borderRadius: `${round}px` });
     // on the live step the blocker gets a hole, so drags over the car reach it
     if (s.live) {

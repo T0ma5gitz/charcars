@@ -37,10 +37,10 @@ export default async function (p, out) {
   ok(g.step === 'car' && g.onScreen, 'step 1 spotlights the car, caption on screen', g);
   ok(!(await p.evaluate(() => window.__charcars.controls.autoRotate)), 'the auto-turn stops for the tour');
 
-  // a tap on the photo button (outside the spotlight) is swallowed
-  await p.mouse.click(...(await p.evaluate(() => { const b = document.getElementById('btnPhoto').getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; })));
+  // a tap on the menu button (outside the spotlight) is swallowed
+  await p.mouse.click(...(await p.evaluate(() => { const b = document.getElementById('btnMenu').getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; })));
   await p.waitForTimeout(400);
-  ok(!(await p.evaluate(() => document.body.classList.contains('photo'))), 'controls outside the spotlight ignore taps');
+  ok(await p.evaluate(() => document.getElementById('menu').hidden), 'controls outside the spotlight ignore taps');
 
   // drag across the car: the tour moves on by itself
   const cx = (g.hole.l + g.hole.r) / 2, cy = (g.hole.t + g.hole.b) / 2;
@@ -52,8 +52,8 @@ export default async function (p, out) {
   g = await geo();
   ok(g.step === 'tabs', 'turning the car moves the tour on', g.step);
 
-  const want = { tabs: '#tabs', garage: '#btnGarage', photo: '#btnPhoto' };
-  for (const id of ['tabs', 'garage', 'photo']) {
+  const want = { tabs: '#tabs', menu: '#btnMenu' };
+  for (const id of ['tabs', 'menu']) {
     g = await geo();
     await p.screenshot({ path: `${out}/t-${id}.png` });
     const tgt = await p.evaluate((s) => { const b = document.querySelector(s).getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom }; }, want[id]);
@@ -70,7 +70,7 @@ export default async function (p, out) {
   ok(again === true, '?tour still forces it (for testing)');
 
   // replay from the garage, then skip from the welcome card
-  await p.tap('#btnGarage'); await p.waitForTimeout(500);
+  await p.evaluate(() => document.querySelector('#btnGarage').click()); await p.waitForTimeout(500);
   await p.tap('#libTour'); await p.waitForSelector('#tour.in', { timeout: 5000 }).catch(() => {});
   ok(!!(await p.$('#tour.in')) && (await p.evaluate(() => document.getElementById('library').hidden)), 'Replay in the Garage shows it again');
   await p.waitForTimeout(1200);

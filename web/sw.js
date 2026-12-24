@@ -4,11 +4,12 @@
 // page fills it (keepCar in main.js), and each car's address carries its content hash, so a car is fetched
 // again only when it has changed.
 // Install fetches with cache:'reload' so a new version never copies stale files from the HTTP cache.
-const CACHE = 'charcars-v4.29.1';
+const CACHE = 'charcars-v5.0.0';
 const CARS = 'charcars-cars';
 const CORE = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
   'js/main.js', 'js/cars.js', 'js/car.js', 'js/materials.js', 'js/decals.js', 'js/audio.js', 'js/scenes.js', 'js/garage.js', 'js/splash.js', 'js/sheet.js', 'js/sound.js', 'js/photofx.js', 'js/underglow.js', 'js/tops.js', 'js/sharecard.js', 'js/scenekit.js', 'js/scene-fuji.js', 'js/fuji-meet.js', 'js/fuji-life.js', 'js/kanji.js', 'js/scene-whilton.js', 'js/scene-home.js', 'js/home-props.js', 'js/scene-workshop.js', 'js/tour.js', 'js/kitlock.js', 'js/pace.js', 'js/pics.js', 'js/texcare.js', 'js/surface.js', 'js/stickers.js', 'js/version.js',
+  'css/play.css', 'js/play.js', 'js/play-ride.js', 'js/play-world.js', 'js/play-damage.js', 'js/play-fx.js', 'js/play-sound.js', 'js/play-ui.js',
   'vendor/three/three.module.min.js',
   'vendor/three/addons/controls/OrbitControls.js', 'vendor/three/addons/loaders/GLTFLoader.js',
   'vendor/three/addons/libs/meshopt_decoder.module.js',
@@ -31,6 +32,11 @@ self.addEventListener('fetch', (e) => {
   if (req.url.includes('/assets/cars/')) {
     // this exact car, else the network, else (offline) whichever version of it we have
     e.respondWith(caches.open(CARS).then(async (c) => (await c.match(req.url)) || fetch(req).catch(async () => (await c.match(req.url, { ignoreSearch: true })) || Response.error())));
+    return;
+  }
+  // the Playground's physics engine: big, never changes (its version is in its name), so it's kept with the cars
+  if (req.url.includes('/vendor/rapier/')) {
+    e.respondWith(caches.open(CARS).then(async (c) => (await c.match(req.url)) || fetch(req).then((res) => { if (res.ok) e.waitUntil(c.put(req.url, res.clone()).catch(() => {})); return res; })));
     return;
   }
   e.respondWith(caches.open(CACHE).then((c) => c.match(req, { ignoreSearch: true }).then((hit) => hit || fetch(req).then((res) => {
