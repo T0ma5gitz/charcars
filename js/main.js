@@ -259,7 +259,7 @@ function onTap(x, y) {
   }
   if (car.tops && car.tops.isTop(hit.object)) { toggleTop(); return; }
   if (tab === 'paint' && build.paint.mode === 'panels' && mat.startsWith('paint_')) {
-    paintPanel = mat.slice(6); sfx.click(); renderPanel(); toast(PANELS.find((p) => p[0] === paintPanel)[1]);
+    paintPanel = mat.slice(6); sfx.click(); renderPanel(); toast(panelName(paintPanel));
     return;
   }
   const hk = hingeOf(hit.object);
@@ -528,9 +528,13 @@ function renderPanel() {
 }
 
 const LOCK = '\u{1F512}\uFE0E';
+// a car can have its own names for its slots and panels (cars.js)
+const slotName = (slot) => car.spec.names?.[slot] || SLOTS.find((s) => s[0] === slot)[1];
+const panelName = (k) => car.spec.panels?.[k] || PANELS.find((p) => p[0] === k)?.[1] || k;
 function panelParts(P) {
   const chips = h('div', { class: 'hscroll', 'data-key': 'slots', 'data-reveal': '' });
-  const list = car.kits.length ? [...SLOTS, ['kit', 'Body kit']] : SLOTS;
+  const own = SLOTS.map(([s]) => [s, slotName(s)]);
+  const list = car.kits.length ? [...own, ['kit', 'Body kit']] : own;
   if (activeSlot === 'kit' && !car.kits.length) activeSlot = SLOTS[0][0];
   if (build.kit) unlockKits();   // a build that already wears a kit has nothing left to unlock
   for (const [slot, name] of list) {
@@ -555,7 +559,7 @@ function panelParts(P) {
   const opts = car.labels[activeSlot] || [];
   const cur = build.parts[activeSlot];
   const idx = opts.findIndex((o) => o.code === cur);
-  P.append(secLabel(SLOTS.find((s) => s[0] === activeSlot)[1].toUpperCase(), `${String(idx + 1).padStart(2, '0')} / ${opts.length}`));
+  P.append(secLabel(slotName(activeSlot).toUpperCase(), `${String(idx + 1).padStart(2, '0')} / ${opts.length}`));
   const row = h('div', { class: 'hscroll prime', 'data-key': `opts-${activeSlot}`, 'data-reveal': '' });
   opts.forEach((o, i) => {
     const lvl = intensity(activeSlot)[i] || i + 1;
@@ -643,10 +647,10 @@ function panelPaint(P) {
   let target;
   if (paint.mode === 'panels') {
     const chips = h('div', { class: 'hscroll', style: 'margin-top:10px', 'data-key': 'panels', 'data-reveal': '' });
-    for (const [k, n] of panelsFor(car)) chips.append(h('button', { class: 'chip' + (k === paintPanel ? ' on' : ''), onclick: () => { paintPanel = k; sfx.click(); frame(PANEL_VIEW[k], SIDE_LOCKED[k]); renderPanel(); } }, h('span', { class: 'sw', style: `width:14px;height:14px;border-width:1px;background:${(paint.panels[k] || paint.all).color}` }), n));
+    for (const [k] of panelsFor(car)) chips.append(h('button', { class: 'chip' + (k === paintPanel ? ' on' : ''), onclick: () => { paintPanel = k; sfx.click(); frame(PANEL_VIEW[k], SIDE_LOCKED[k]); renderPanel(); } }, h('span', { class: 'sw', style: `width:14px;height:14px;border-width:1px;background:${(paint.panels[k] || paint.all).color}` }), panelName(k)));
     P.append(chips);
     target = paint.panels[paintPanel] || (paint.panels[paintPanel] = { ...paint.all });
-    P.append(secLabel(PANELS.find((p) => p[0] === paintPanel)[1].toUpperCase(), FINISHES.find((f) => f[0] === target.finish)[1].toUpperCase()));
+    P.append(secLabel(panelName(paintPanel).toUpperCase(), FINISHES.find((f) => f[0] === target.finish)[1].toUpperCase()));
   } else {
     target = paint.all;
     P.append(secLabel('ALL BODY PANELS', FINISHES.find((f) => f[0] === target.finish)[1].toUpperCase()));
@@ -734,12 +738,12 @@ function panelDecals(P) {
   for (const d of build.decals) {
     const name = d.kind === 'text' ? `“${d.text}”` : SHAPES.find((s) => s[0] === d.kind)[1];
     list.append(h('button', { class: 'decal-item' + (d.id === selDecal ? ' on' : ''), onclick: () => { selDecal = d.id === selDecal ? null : d.id; renderPanel(); } },
-      h('span', { class: 'dot', style: `background:${d.color}` }), name, h('span', { class: 'meta' }, PANELS.find((p) => p[0] === d.panel)?.[1] || d.panel)));
+      h('span', { class: 'dot', style: `background:${d.color}` }), name, h('span', { class: 'meta' }, panelName(d.panel))));
   }
   P.append(list);
   const d = build.decals.find((x) => x.id === selDecal);
   if (!d) return;
-  P.append(secLabel('EDIT', (PANELS.find((p) => p[0] === d.panel)?.[1] || '').toUpperCase()));
+  P.append(secLabel('EDIT', panelName(d.panel).toUpperCase()));
   if (d.kind === 'text' || d.kind === 'roundel') {
     P.append(h('div', { class: 'row' }, h('input', { class: 'text-in', value: d.text, maxlength: d.kind === 'roundel' ? 3 : 24, 'aria-label': 'Decal text', oninput: (e) => { d.text = e.target.value; decals.set(d); commit(false); } })));
   }
@@ -808,15 +812,16 @@ function stanceChanged(live, down) {
 }
 function panelStance(P) {
   const S = build.stance;
-  const st = car.stance;
-  const hOut = h('b', {}, S.height > 0.005 ? '−' + mm(st.max * S.height) : 'STOCK');
+  const up = !!car.spec.lift;   // an off-roader goes up
+  const fmtMM = (v) => (v > 0.005 ? (up ? '+' : '−') + mm(car.stance.max * v) : 'STOCK');
+  const hOut = h('b', {}, fmtMM(S.height));
   P.append(h('div', { class: 'sec-label' }, 'RIDE HEIGHT', hOut, h('span', { class: 'grow' })));
-  const fmtH = (v) => (v < 0.005 ? 'Stock' : v > 0.995 ? 'Slammed' : `${Math.round(v * 100)}%`);
+  const fmtH = (v) => (v < 0.005 ? 'Stock' : v > 0.995 ? (up ? 'Sky high' : 'Slammed') : `${Math.round(v * 100)}%`);
   let last = S.height;
-  P.append(slider('Drop', 0, 1, 0.01, S.height, fmtH, (v) => {
+  P.append(slider(up ? 'Lift' : 'Drop', 0, 1, 0.01, S.height, fmtH, (v) => {
     S.height = v; stanceChanged(true);
-    hOut.textContent = v > 0.005 ? '−' + mm(car.stance.max * v) : 'STOCK';
-    clearTimeout(stanceChanged.t); stanceChanged.t = setTimeout(() => { stanceChanged(false, v >= last); last = v; }, 220);
+    hOut.textContent = fmtMM(v);
+    clearTimeout(stanceChanged.t); stanceChanged.t = setTimeout(() => { stanceChanged(false, v >= last !== up); last = v; }, 220);
   }, 'prime'));
   P.append(secLabel('STANCE'));
   const fmtR = (v) => (Math.abs(v) < 0.04 ? 'Level' : v > 0 ? `Nose ↓ ${Math.round(v * 100)}%` : `Nose ↑ ${Math.round(-v * 100)}%`);
@@ -1309,7 +1314,7 @@ function cardInfo(img, focus) {
   const chips = [(fin ? fin[1] : 'Gloss').toUpperCase(), `${(build.stance && build.stance.size) || 18}" ALLOYS`];
   const kit = car.kits.find((k) => k.code === car.kit);
   if (kit) chips.push(kit.label.toUpperCase());
-  else if (build.stance && build.stance.height >= 0.6) chips.push('SLAMMED');
+  else if (build.stance && build.stance.height >= 0.6) chips.push(car.spec.lift ? 'LIFTED' : 'SLAMMED');
   return { photo: img, focus, model: car.spec.name, name: build.name || car.spec.name, paint: body.color, chips, date: new Date() };
 }
 const fileName = (ext, tag = '') => `charcars-${(build.name || 'build').toLowerCase().replace(/[^a-z0-9]+/g, '-')}${tag}-${Date.now().toString(36)}.${ext}`;
@@ -1512,7 +1517,7 @@ function renderLibrary() {
 function svgEl(tag, attrs) { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); return e; }
 // the car's name in its own lettering, small, on its cards
 function carMark(id) {
-  const t = { hatch: 'ROCKET', saloon: '浪人', coupe: 'キツネ', muscle: 'Outlaw', razor: 'RAZOR' }[id];
+  const t = { hatch: 'ROCKET', saloon: '浪人', coupe: 'キツネ', muscle: 'Outlaw', razor: 'RAZOR', badger: 'BADGER' }[id];
   return h('span', { class: `gc-mark m-${id}`, 'aria-hidden': 'true' }, t || '');
 }
 // open a saved build: it drives into the bay (the one on show drives out)
@@ -1574,9 +1579,10 @@ const SR_TITLES = {
   coupe: () => h('div', { class: 't-kitsune' }, h('b', { class: 'kana', lang: 'ja' }, ...[...'キツネ'].map((c, i) => h('span', { style: `--i:${i}` }, c))), h('em', {}, ...[...'KITSUNE'].map((c, i) => h('span', { style: `--i:${i}` }, c)))),
   muscle: () => h('div', { class: 't-outlaw' }, h('i', { class: 'smoke' }), h('b', {}, 'Outlaw'), h('i', { class: 'tail' }), h('em', {}, 'V8')),
   razor: () => h('div', { class: 't-razor' }, h('i', { class: 'grid' }), h('span', { class: 'cut a' }, h('b', {}, 'RAZOR')), h('span', { class: 'cut b', 'aria-hidden': 'true' }, h('b', {}, 'RAZOR')), h('i', { class: 'blade' })),
+  badger: () => h('div', { class: 't-badger' }, h('i', { class: 'track' }), h('b', {}, ...[...'BADGER'].map((c, i) => h('span', { style: `--i:${i}` }, c))), h('span', { class: 'mud', 'aria-hidden': 'true' }, ...[...Array(12)].map((_, i) => h('i', { style: `--i:${i};--x:${Math.round(Math.cos(i * 2.4) * (60 + i * 9))}px;--y:${-40 - (i * 37) % 70}px;--s:${5 + (i * 5) % 9}px` })))),
 };
 // the names' lettering is tiny and loaded up front, so a name never arrives in a stand-in font
-if (document.fonts) for (const [f, t] of [['70px "Yuji Boku"', '浪人'], ['60px "Mochiy Pop One"', 'キツネKITSUNE'], ['74px "Racing Sans One"', 'ROCKET'], ['80px "Yellowtail"', 'Outlaw'], ['64px "Monoton"', 'RAZOR']]) document.fonts.load(f, t).catch(() => {});
+if (document.fonts) for (const [f, t] of [['70px "Yuji Boku"', '浪人'], ['60px "Mochiy Pop One"', 'キツネKITSUNE'], ['74px "Racing Sans One"', 'ROCKET'], ['80px "Yellowtail"', 'Outlaw'], ['64px "Monoton"', 'RAZOR'], ['62px "Black Ops One"', 'BADGER']]) document.fonts.load(f, t).catch(() => {});
 let sr = null, srBusy = false;
 const inShowroom = () => !!sr;
 function srTitle(i, dir) {
