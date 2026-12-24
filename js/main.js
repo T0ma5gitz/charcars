@@ -291,8 +291,9 @@ const stickers = initStickers({
 });
 
 // ------------------------------------------------------------------ layout
-let visW = 1, fullH = 1;
+let visW = 1, fullH = 1, playing = null;
 function resize() {
+  if (playing) return;      // (the Playground sizes its own view)
   renderer.setSize(window.innerWidth, window.innerHeight, false);
   layout();
 }
@@ -1117,7 +1118,7 @@ function exitPhoto() {
   resize();
   photoFX.dispose(); backdrops.trim();     // its buffers are big: made again next time
 }
-$('#btnPhoto').addEventListener('click', enterPhoto);
+$('#btnPhoto').addEventListener('click', () => { closeMenu(); if (!switching && !inShowroom()) enterPhoto(); });
 $('#photoExit').addEventListener('click', exitPhoto);
 $('#photoHide').addEventListener('click', () => { photoUI.classList.toggle('min'); sfx.click(); });
 $('#photoGrid').addEventListener('click', () => { ph.grid = !ph.grid; savePh(); $('#phGrid').hidden = !ph.grid; $('#photoGrid').classList.toggle('on', ph.grid); sfx.click(); });
@@ -1605,7 +1606,52 @@ function closeLibrary() {
   m.classList.add('closed'); clearTimeout(libTimer);
   libTimer = setTimeout(() => { m.hidden = true; }, 460);
 }
-$('#btnGarage').addEventListener('click', () => { if (!switching && !inShowroom() && !inPhoto()) { sfx.click(); openLibrary(); } });
+$('#btnGarage').addEventListener('click', () => { closeMenu(); if (!switching && !inShowroom() && !inPhoto()) { sfx.click(); openLibrary(); } });
+
+// ------------------------------------------------------------------ the menu and the Playground
+function closeMenu() { const m = $('#menu'); if (m.hidden) return; m.classList.add('closed'); $('#btnMenu').setAttribute('aria-expanded', 'false'); setTimeout(() => { if (m.classList.contains('closed')) m.hidden = true; }, 280); }
+$('#btnMenu').addEventListener('click', () => {
+  const m = $('#menu'); if (!m.hidden && !m.classList.contains('closed')) { sfx.click(); closeMenu(); return; }
+  if (switching || inShowroom() || inPhoto()) return;
+  sfx.click(); m.hidden = false; void m.offsetWidth; m.classList.remove('closed'); $('#btnMenu').setAttribute('aria-expanded', 'true');
+});
+$('#menu').addEventListener('click', (e) => { if (e.target.id === 'menu') closeMenu(); });
+addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMenu(); });
+// the Rocket every garage starts with isn't one of Charlie's own until it has been changed
+const STOCK_KEYS = ['parts', 'paint', 'wheels', 'cabin', 'decals', 'kit', 'stance', 'glow', 'plates', 'engine'];
+const untouched = (b) => { const s = stockBuild(b.name, b.car); return b.car === 'hatch' && b.name === s.name && b.name === "Charlie's Rocket" && STOCK_KEYS.every((k) => JSON.stringify(b[k] ?? null) === JSON.stringify(s[k] ?? null)); };
+let play = null;
+const playHooks = {
+  renderer, audio, sfx, spec: carSpec, flames: () => flameObjs, build: () => build, current: () => build.id,
+  builds() { const l = garage.builds.filter((b) => !b.preview).sort((a, b) => (b.updated || 0) - (a.updated || 0)); return l.every(untouched) ? [] : l; },
+  level: (b, slot) => ((carSpec(b.car).intensity || {})[slot] || INTENSITY[slot] || [])[+String(b.parts[slot] || '').slice(2)] || 1,
+  // the chosen build becomes the one in the garage; its car, shut up and at rest, goes out to play
+  async take(id) {
+    if (id !== build.id) {
+      const nb = garage.get(id), c = await loadCar(nb.car); if (!c) throw new Error('car');
+      if (c !== car) { scene.remove(car.root); car = c; decals = car.decals; if (!panelsFor(car).some((p) => p[0] === paintPanel)) paintPanel = 'body'; }
+      build = garage.open(id); build.scene = backdrops.id; await Promise.race([loadPics(build), sleep(1500)]); fitShadow(); applyBuild(true);
+    }
+    for (const g of Object.values(car.hinge)) { g.t = g.target = 0; g.obj.rotation[g.axis] = g.base; }
+    bodyRoll.a = bodyRoll.v = 0; car.setBodyAttitude(0, 0, 0); scene.remove(car.root); return car;
+  },
+  giveBack() { scene.add(car.root); applyBuild(true); car.setBodyAttitude(0, 0, 0); for (const k of Object.keys(scrollMem)) delete scrollMem[k]; delete $('#panel').dataset.tab; renderPanel(); },
+  closed(make) {
+    playing = null; document.body.classList.remove('playing'); controls.enabled = true; renderer.setPixelRatio(DPR); if (backdrops.current) renderer.toneMappingExposure = backdrops.current.exposure;
+    if (!car.root.parent) scene.add(car.root); resize(); frame(overviewKey(), 1, true); updatePill(); sfx.releaseBg(); careSoon(); requestRender(); if (make) setTimeout(enterShowroom, 60);
+  },
+};
+async function openPlay() {
+  if (playing || switching || inPhoto() || inShowroom()) return;
+  saveNow(); stickers.select(null); if (audio.running) { audio.stop(); renderPanelSoundState(); }
+  sfx.holdBg = true; if (sfx.music) { sfx.music.stop(); sfx.amb.stop(0.6); }
+  controls.enabled = false; tween = null;
+  try { const { Play } = await import('./play.js'); play ||= new Play(playHooks); playing = play; document.body.classList.add('playing'); await play.open(); }
+  catch (e) { console.error(e); if (play) { play.state = 'off'; play.ui.hideSplash(); play.ui.show(''); } playHooks.closed(); toast('The Playground could not load. Check your connection.'); }
+}
+$('#btnPlay').addEventListener('click', () => { closeMenu(); openPlay(); });
+// its physics engine is fetched quietly after launch, so the Playground works offline too (sw.js keeps it)
+appReady.then(() => setTimeout(() => { if (navigator.serviceWorker && navigator.serviceWorker.controller) fetch('vendor/rapier/rapier-0.14.0.js').catch(() => {}); }, 9000));
 
 // ------------------------------------------------------------------ showroom
 // A new build starts here: the UI slides away, a stock car (gloss white) rolls in, and the arrows
@@ -1767,6 +1813,7 @@ function paceView(moving, ms) {
 }
 function loop() {
   requestAnimationFrame(loop);
+  if (playing) { playing.frame(clock.getDelta()); return; }      // the Playground has the screen
   const raw = clock.getDelta(), dt = Math.min(raw, 0.05);
   let anim = false, rock = false;
   const camTween = stepTween(dt);
@@ -2244,7 +2291,7 @@ function revealApp() {
   document.body.classList.add('arrive');
   document.body.classList.remove('booting');
   splashDone.then(() => {
-    window.__charcars = { get car() { return car; }, garage, get build() { return build; }, frame, get decals() { return decals; }, switchCar, get switching() { return switching; }, CARS, audio, sfx, sheet: sheetCtl, renderer, scene, camera, controls, backdrops, capture, openBuild, applyBuild, PRESETS, THREE, requestRender, tour: startTour, photo: { ph, light, renderPhotoPanel, particles, photoFX, enterPhoto, exitPhoto, requestRender } };
+    window.__charcars = { get play() { return play; }, get car() { return car; }, garage, get build() { return build; }, frame, get decals() { return decals; }, switchCar, get switching() { return switching; }, CARS, audio, sfx, sheet: sheetCtl, renderer, scene, camera, controls, backdrops, capture, openBuild, applyBuild, PRESETS, THREE, requestRender, tour: startTour, photo: { ph, light, renderPhotoPanel, particles, photoFX, enterPhoto, exitPhoto, requestRender } };
     setTimeout(() => { document.body.classList.remove('arrive'); document.documentElement.dataset.ready = '1'; prepareCard(); }, 900);
     if (tourDue()) setTimeout(startTour, 1300);
   });

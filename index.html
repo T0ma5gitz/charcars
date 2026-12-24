@@ -25,6 +25,7 @@
 <link rel="preload" href="fonts/unbounded-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/manrope-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/play.css">
 <script type="importmap">
 { "imports": {
   "three": "./vendor/three/three.module.min.js",
@@ -82,10 +83,16 @@
   </div>
   <button id="profileBtn" class="profile" aria-label="Show profile picture"><img src="assets/profile-sm.webp" alt="" width="56" height="56" decoding="async"></button>
   <div class="top-actions">
-    <button id="btnPhoto" class="icon-btn accent" aria-label="Photo mode"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
-    <button id="btnGarage" class="icon-btn" aria-label="Garage"><svg viewBox="0 0 24 24"><path d="M3 20V9.5L12 4l9 5.5V20"/><path d="M6.5 20v-8.5h11V20"/><path d="M6.5 14.5h11M6.5 17.3h11"/></svg></button>
+    <button id="btnMenu" class="icon-btn" aria-label="Menu" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24"><path class="m1" d="M4.5 7h15"/><path class="m2" d="M4.5 12h15"/><path class="m3" d="M4.5 17h15"/></svg></button>
   </div>
 </header>
+<div id="menu" class="closed" hidden>
+  <nav aria-label="Menu">
+    <button id="btnPlay" class="mn play" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 19.5h9c4 0 6-2.5 8.5-8.5v8.5z"/><path d="m5 11.5 1.300-3.600 5.600-2 3.200 1.300 2.400-.4.7 2-11.600 4.200z"/></svg><span>Playground</span></button>
+    <button id="btnGarage" class="mn" type="button" aria-label="Garage"><svg viewBox="0 0 24 24"><path d="M3 20V9.5L12 4l9 5.5V20"/><path d="M6.5 20v-8.5h11V20"/><path d="M6.5 14.5h11M6.5 17.3h11"/></svg><span>Garage</span></button>
+    <button id="btnPhoto" class="mn" type="button"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span>Photo Mode</span></button>
+  </nav>
+</div>
 <div id="profileZoom" hidden><img src="assets/profile.webp" alt="Profile picture" width="1200" height="1200" decoding="async"></div>
 
 <!-- Bottom sheet -->
