@@ -16,6 +16,7 @@ import { Underglow } from './underglow.js';
 import { makeCard, prepareCard } from './sharecard.js';
 import { runTour, tourDue, resetTour } from './tour.js';
 import { Pace } from './pace.js';
+import { VERSION } from './version.js';
 import { choosePic, addPic, pic, loadPics, tidyPics } from './pics.js';
 import { kitsUnlocked, unlockKits, glassChip, kitSplash } from './kitlock.js';
 
@@ -1859,18 +1860,30 @@ async function loadCar(id) {
 }
 const carLoading = {}, carBytes = {}, carGot = {}, warmKeep = [];
 // download a car's GLB, reporting progress (the launch fetches every car while the logo plays)
-async function fetchCar(id) {
+async function fetchCar(id, onProgress) {
   const url = carSpec(id).url;
   try {
     const r = await fetch(url), n = +r.headers.get('content-length') || 0;
     if (!r.ok) throw new Error(r.status);
-    if (!r.body || !n) { const b = await r.arrayBuffer(); carGot[id] = 1; return b; }
+    if (!r.body || !n) { const b = await r.arrayBuffer(); carGot[id] = 1; keepCar(url, b); return b; }
     const rd = r.body.getReader(), parts = []; let got = 0;
-    for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length; carGot[id] = Math.min(1, got / n); }
+    for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length; carGot[id] = Math.min(1, got / n); onProgress?.(carGot[id]); }
     const out = new Uint8Array(got); let o = 0;
     for (const p of parts) { out.set(p, o); o += p.length; }
-    carGot[id] = 1; return out.buffer;
+    carGot[id] = 1; keepCar(url, out.buffer); return out.buffer;
   } catch (e) { carGot[id] = 1; return null; }   // loadCar then fetches it the usual way
+}
+// keep a downloaded car for next time and offline, one at a time, dropping its older versions (sw.js
+// serves them from this cache; app updates leave it alone)
+let keeping = Promise.resolve();
+function keepCar(url, buf) {
+  if (!('caches' in window) || !('serviceWorker' in navigator)) return;
+  keeping = keeping.then(async () => {
+    const c = await caches.open('charcars-cars');
+    if (await c.match(url)) return;
+    await c.put(url, new Response(buf, { headers: { 'content-type': 'model/gltf-binary', 'content-length': String(buf.byteLength) } }));
+    for (const old of await c.keys(url, { ignoreSearch: true })) if (!old.url.endsWith(url)) await c.delete(old);
+  }).catch((e) => console.warn('car cache', e));
 }
 
 // ------------------------------------------------------------------ launch preload
@@ -2117,7 +2130,8 @@ async function boot() {
   // the other cars download while the logo plays
   for (const c of CARS) if (c.id !== car.id) carBytes[c.id] = fetchCar(c.id);
   try {
-    await car.load(car.spec.url, (p) => { carGot[car.id] = p; $('#ldPct').textContent = `${Math.round(p * 100)}%`; });
+    const pct = (p) => { carGot[car.id] = p; $('#ldPct').textContent = `${Math.round(p * 100)}%`; };
+    await car.load(await fetchCar(car.id, pct) || car.spec.url, pct);
     carGot[car.id] = 1;
   } catch (e) {
     console.error(e);
@@ -2256,15 +2270,23 @@ function startTour() {
   });
 }
 
+// the version, small in the bottom left corner. Once a newer one is in, tapping it goes straight there
+const verEl = $('#ver');
+verEl.textContent = `v${VERSION}`;
+verEl.onclick = () => { saveNow(); location.reload(); };
+
 boot();
 
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
   // A new release installs in the background. If it takes over while the launch splash is still
-  // waiting for its tap, reload straight into the new version; otherwise it shows next launch.
+  // waiting for its tap, reload straight into the new version; otherwise the version label offers it, and it
+  // shows next launch.
   const hadController = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     const sp = document.getElementById('splash');
-    if (hadController && sp && !sp.matches('.intro, .gone')) location.reload();
+    if (!hadController) return;
+    if (sp && !sp.matches('.intro, .gone')) location.reload();
+    else { verEl.textContent = 'Update ready'; verEl.classList.add('new'); }
   });
   window.addEventListener('load', () => navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then((reg) => {
     // a Home Screen app is often resumed rather than relaunched: look for updates when it comes back
