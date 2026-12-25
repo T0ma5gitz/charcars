@@ -615,3 +615,10 @@ tests. `VW=420 VH=912 node apptest.mjs ../test-shots car-checks.mjs` runs the mu
 - Anything that turns a screen point into a ray, or a 3D point into a screen point, in Photo Mode must run inside
   `fishEye()` and use `fishScale()` (see the tap to focus and `carFocus`).
 - With the fisheye on, the buffers are 1.25 times bigger with half the antialiasing samples (`fishSS`): about the same memory.
+
+## Scene changes (v5.2.1)
+
+- Every change of scene on show goes through `sceneMove()`, never `zoomLimit()` + `frame()`: the scenes have different limits,
+  and a limit put on at once is a camera snap. `sceneMove` works the whole way out first (`tween.path`): it eases inside
+  the new scene's limits while the old picture fades. Until it arrives, `homeKeepOut`, `landKeepOut` and
+  `controls.maxDistance` are held off. `tools/scene-move-checks.mjs` guards it.
