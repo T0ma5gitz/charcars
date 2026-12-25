@@ -202,16 +202,44 @@ function landKeepOut(ease = 0) {
   return true;
 }
 
+// To another scene. Each scene has limits of its own (the workshop's walls, the garage at Home, Fuji's hillside)
+// and the camera may be standing well outside the new one's. So the whole way there is worked out first: it eases
+// inside the limits while the old scene still shows, and nothing else holds the camera until it arrives.
+const PATH_N = 60, ease3 = (t) => t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2;
+function sceneMove() {
+  zoomLimit(); frame(overviewKey(), undefined, false, SCENE_FADE);
+  const tw = tween; if (!tw) return;
+  const T = V3([0, 0, 0]), d = V3([0, 0, 0]), S = new THREE.Spherical(), base = [], lim = [];
+  for (let i = 0; i <= PATH_N; i++) {
+    const k = ease3(i / PATH_N), R = THREE.MathUtils.lerp(tw.sFrom.radius, tw.sTo.radius, k);
+    T.lerpVectors(tw.fromT, tw.toT, k);
+    d.setFromSpherical(S.set(1, THREE.MathUtils.lerp(tw.sFrom.phi, tw.sTo.phi, k), tw.sFrom.theta + tw.dθ * k));
+    let L = Math.min(R, zoomMax);
+    if (build.scene === 'home' && d.z > 0.01) L = Math.min(L, Math.max(1.2, (HOME_ZMAX - T.z) / d.z));
+    base.push(R); lim.push(landLimit(T, d, L));
+  }
+  // drawn in ahead of the tight spots and let out after them, rather than right at them
+  const wide = (i) => Math.min(12, PATH_N - i);
+  const over = (a, i, fn) => fn(a.slice(Math.max(0, i - wide(i)), i + wide(i) + 1));
+  const low = lim.map((_, i) => over(lim, i, (w) => Math.min(...w)));
+  const soft = low.map((_, i) => over(low, i, (w) => w.reduce((x, y) => x + y, 0) / w.length));
+  tw.path = soft.map((v, i) => THREE.MathUtils.lerp(base[i], v, THREE.MathUtils.smoothstep(i / PATH_N, 0, 0.5)));
+}
+
 function stepTween(dt) {
   if (!tween) return false;
   tween.t = Math.min(1, tween.t + dt / tween.dur);
-  const k = tween.t < 0.5 ? 4 * tween.t ** 3 : 1 - (-2 * tween.t + 2) ** 3 / 2;
+  const k = ease3(tween.t);
   const T = tween.fromT.clone().lerp(tween.toT, k);
   const s = new THREE.Spherical(
     THREE.MathUtils.lerp(tween.sFrom.radius, tween.sTo.radius, k),
     THREE.MathUtils.lerp(tween.sFrom.phi, tween.sTo.phi, k),
     tween.sFrom.theta + tween.dθ * k,
   );
+  if (tween.path) {
+    const x = tween.t * PATH_N, i = Math.min(PATH_N - 1, Math.floor(x));
+    s.radius = THREE.MathUtils.lerp(tween.path[i], tween.path[i + 1], x - i);
+  }
   controls.target.copy(T);
   camera.position.copy(T).add(new THREE.Vector3().setFromSpherical(s));
   camera.lookAt(T);
@@ -273,11 +301,12 @@ const controls = new OrbitControls(camera, canvas);
 controls.enableDamping = true; controls.dampingFactor = 0.09;
 controls.target.set(0, 0.55, 0);
 controls.minDistance = 1.2; controls.maxDistance = 9;
+let zoomMax = 9;   // put to work in the loop: a scene change holds it off until the camera has arrived
 controls.maxPolarAngle = Math.PI * 0.64;
 controls.enablePan = true; controls.panSpeed = 0.6; controls.rotateSpeed = 0.75;
 controls.screenSpacePanning = true;
-controls.addEventListener('start', () => { tween = null; });
-controls.addEventListener('change', () => { homeKeepOut(); landKeepOut(); dirty = true; });   // the camera alone never changes the shadows
+controls.addEventListener('start', () => { if (!(tween && tween.path)) tween = null; });   // a scene change always arrives
+controls.addEventListener('change', () => { if (!(tween && tween.path)) { homeKeepOut(); landKeepOut(); } dirty = true; });   // the camera alone never changes the shadows
 
 // stickers: picked up, dragged, pinched and turned right on the car (js/stickers.js)
 const stickers = initStickers({
@@ -330,7 +359,7 @@ function layout() {
 function zoomLimit() {
   let out = false; try { out = OUTDOOR.has(build.scene); } catch { /* not set up yet */ }
   const photo = document.body.classList.contains('photo');
-  controls.maxDistance = (out ? (photo ? 42 : 30) : (photo ? 16 : 9)) * fitScale();
+  zoomMax = (out ? (photo ? 42 : 30) : (photo ? 16 : 9)) * fitScale();
 }
 // Presets are composed for a landscape-ish frame; push the camera back on narrow screens
 function fitScale() {
@@ -1025,7 +1054,7 @@ function panelScene(P) {
   P.append(secLabel('BACKDROP'));
   const g = h('div', { class: 'grid2 prime', 'data-key': 'scenes' });
   for (const s of SCENES.filter((x) => x.ready)) {
-    g.append(h('button', { class: 'scene-card' + (build.scene === s.id ? ' on' : ''), style: `--pic:url(${new URL(`../assets/scenery/${s.id}.webp`, import.meta.url).href})`, onclick: () => { build.scene = s.id; backdrops.set(s.id, SCENE_FADE); zoomLimit(); sfx.setScene(s.id, SCENE_FADE); sfx.whoosh(); frame(overviewKey(), undefined, false, SCENE_FADE); commit(false); renderPanel(); requestRender(); } }, h('b', {}, s.name)));
+    g.append(h('button', { class: 'scene-card' + (build.scene === s.id ? ' on' : ''), style: `--pic:url(${new URL(`../assets/scenery/${s.id}.webp`, import.meta.url).href})`, onclick: () => { build.scene = s.id; backdrops.set(s.id, SCENE_FADE); sfx.setScene(s.id, SCENE_FADE); sfx.whoosh(); sceneMove(); commit(false); renderPanel(); requestRender(); } }, h('b', {}, s.name)));
   }
   P.append(g);
 }
@@ -1232,7 +1261,7 @@ function renderPhotoPanel() {
   } else if (t === 'light') {
     const lightUI = (sceneId, colour) => (L) => {
       L.append(phChips(SCENES.filter((x) => x.ready).map((x) => ({ id: x.id, name: x.name })), sceneId, (v) => {
-        build.scene = v; photoSceneFade(); backdrops.set(v); zoomLimit(); sfx.setScene(v, SCENE_FADE); sfx.whoosh(); frame(overviewKey(), undefined, false, SCENE_FADE); commit(false);
+        build.scene = v; photoSceneFade(); backdrops.set(v); sfx.setScene(v, SCENE_FADE); sfx.whoosh(); sceneMove(); commit(false);
       }));
       const isOn = (key) => key === 'tail' ? (build.fx.tail ?? build.fx.lights) : key === 'sig' ? build.fx.sig !== false : key === 'glow' ? build.glow.on : build.fx.lights;
       const lamp = (key, label) => h('button', { class: 'ph-toggle' + (isOn(key) ? ' on' : ''), 'data-lamp': key, onclick: () => {
@@ -1888,6 +1917,7 @@ function loop() {
   if (anim || (rock && (loop.n = (loop.n || 0) + 1) % 8 === 0)) renderer.shadowMap.needsUpdate = true;
   if (camTween) anim = true;
   if (stickers.tick(dt)) anim = true;
+  controls.maxDistance = tween && tween.path ? Infinity : zoomMax;
   if (controls.update()) anim = true;
   if (!tween && landKeepOut(dt)) anim = true;
   if (backdrops.fade) anim = true;
